@@ -38,7 +38,7 @@ type DriveType = 'transfer' | 'harmonics';
 
 const LAB_SLOTS: Array<{ id: string; type: LabType; title: string; meta: string; label: string }> = [
   { id: 'bqst-eq-visual', type: 'eq', title: 'baxandall-style eq curves', meta: 'q 0.38 · all stepped shelf positions · +/-6 db', label: 'BQST low and high shelf frequency response' },
-  { id: 'bqst-transfer-visual', type: 'transfer', title: 'saturation transfer curve', meta: 'each mode traced from a 1 khz tone · follows the drive control', label: 'BQST Cream, Grit and Bloom saturation transfer curves, each traced from a 1 kHz sine at 1.5 peak' },
+  { id: 'bqst-transfer-visual', type: 'transfer', title: 'saturation transfer curve', meta: '1 khz tone · follows the drive control', label: 'BQST Cream, Grit and Bloom saturation transfer curves, each traced from a 1 kHz sine at 1.5 peak' },
   { id: 'bqst-harmonics-visual', type: 'harmonics', title: 'harmonic fingerprint', meta: 'sine at the test tone · follows the drive control', label: 'BQST Cream, Grit and Bloom harmonic profile' },
   { id: 'bqst-match-visual', type: 'match', title: 'cream against the hardware', meta: 'held-out audio · drive 14.2 db', label: 'BQST Cream compared with the hardware it was fitted to, across the spectrum, at 14.2 dB of drive' },
   { id: 'bqst-oversampling-visual', type: 'aliasing', title: 'why oversampling matters', meta: '6 khz tone · saturated · 44.1 khz session', label: 'BQST oversampling and aliasing visualization' },
