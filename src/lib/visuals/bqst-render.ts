@@ -8,10 +8,8 @@
 // clamped to the 280 minimum the backing store uses, because the originals
 // laid out against the raw width and the <520px caption variants depend on it.
 
-import {
-  biquadResponse, transformerSaturate, foldFrequency, gainToDb, drive01From,
-} from './dsp';
-import { CreamModel, toneHarmonicsDb, hybridGritHarmonicsDb } from './bqst-sat';
+import { biquadResponse, foldFrequency, gainToDb } from './dsp';
+import { toneHarmonicsDb, hybridGritHarmonicsDb, bloomHarmonicsDb, transferCurve } from './bqst-sat';
 import type { VisualPalette } from './palette';
 
 export interface BqstDrawOptions {
@@ -135,30 +133,25 @@ export function drawTransfer(
     ctx.beginPath(); ctx.moveTo(pad.l, yFor(v)); ctx.lineTo(pad.l + plotW, yFor(v)); ctx.stroke();
   });
 
-  function plot(fn: (x: number) => number, color: string, width: number, dash: boolean) {
+  function line(points: Array<[number, number]>, color: string, width: number, dash: boolean) {
     ctx.strokeStyle = color;
     ctx.lineWidth = width;
     ctx.setLineDash(dash ? [6, 6] : []);
     ctx.beginPath();
-    for (let i = 0; i <= 300; i++) {
-      const x = -1.5 + (i / 300) * 3;
-      const y = fn(x);
-      if (i === 0) ctx.moveTo(xFor(x), yFor(y)); else ctx.lineTo(xFor(x), yFor(y));
-    }
+    points.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(xFor(x), yFor(y)) : ctx.lineTo(xFor(x), yFor(y))));
     ctx.stroke();
     ctx.setLineDash([]);
   }
 
-  const drive01 = drive01From(driveDb);
-  // All three lines end at the same plot edge: the input sweep (+/-1.5) is
+  // All the lines end at the same plot edge: the input sweep (+/-1.5) is
   // wider than the output axis (+/-1.35), so unclipped lines overran it.
   ctx.save();
   ctx.beginPath(); ctx.rect(pad.l, pad.t, plotW, plotH); ctx.clip();
-  plot((x) => x, p.seriesReference, 1.8, true);
-  // Each mode's waveshaper alone, for a slow input: Cream's soft knee with its
-  // low even-harmonic path, and Grit's curve.
-  plot((x) => CreamModel.staticCurve(x, driveDb), p.seriesPrimary, 3, false);
-  plot((x) => transformerSaturate(x, drive01), p.seriesComparison, 3, false);
+  line([[-1.5, -1.5], [1.5, 1.5]], p.seriesReference, 1.8, true);
+  // Every mode measured from the plugin the same way, from a 1 kHz tone.
+  line(transferCurve('cream', driveDb), p.seriesPrimary, 3, false);
+  line(transferCurve('grit', driveDb), p.seriesComparison, 3, false);
+  line(transferCurve('bloom', driveDb), p.seriesBloom, 3, false);
   ctx.restore();
 
   ctx.fillStyle = textColor(0.58);
@@ -216,18 +209,20 @@ export function drawHarmonics(
   const cream = toneHarmonicsDb('cream', driveDb, toneHz, harmonics);
   // Grit is BQST 1.2.0's default Hybrid, measured from the plugin (the captured path is not ported).
   const grit = hybridGritHarmonicsDb(driveDb, toneHz, harmonics);
+  // Bloom, BQST 1.4.0's valve-style type, measured from the plugin the same way.
+  const bloom = bloomHarmonicsDb(driveDb, toneHz, harmonics);
+  const series: Array<[number[], string]> = [[cream, p.seriesPrimary], [grit, p.seriesComparison], [bloom, p.seriesBloom]];
   const groupW = plotW / harmonics.length;
-  const barW = Math.min(16, groupW * 0.26);
+  const barW = Math.min(12, groupW * 0.24);
   const yFor = (db: number) => pad.t + ((0 - Math.max(minHarmonicDb, db)) / Math.abs(minHarmonicDb)) * plotH;
 
   harmonics.forEach((hn, i) => {
     const x = pad.l + i * groupW + groupW * 0.5;
-    const cY = yFor(cream[i]);
-    const gY = yFor(grit[i]);
-    ctx.fillStyle = p.seriesPrimary;
-    ctx.fillRect(x - barW - 2, cY, barW, pad.t + plotH - cY);
-    ctx.fillStyle = p.seriesComparison;
-    ctx.fillRect(x + 2, gY, barW, pad.t + plotH - gY);
+    series.forEach(([levels, color], k) => {
+      const y = yFor(levels[i]);
+      ctx.fillStyle = color;
+      ctx.fillRect(x + (k - 1.5) * barW + (k - 1) * 2, y, barW, pad.t + plotH - y);
+    });
     ctx.fillStyle = textColor(0.62);
     ctx.font = `12px ${palette.fonts.ui}`;
     ctx.textAlign = 'center';
@@ -504,11 +499,11 @@ export function legendForBqstVisual(type: string, palette: VisualPalette): strin
     return `<span><i style="background:${p.seriesPrimary}"></i>low shelf positions</span><span><i style="background:${p.seriesComparison}"></i>high shelf positions</span><span><i style="background:${p.seriesReference}"></i>cut reference</span>`;
   }
   if (type === 'transfer') {
-    return `<span><i style="background:${p.seriesReference}"></i>dry signal</span><span><i style="background:${p.seriesPrimary}"></i>cream</span><span><i style="background:${p.seriesComparison}"></i>grit waveshaper</span>`;
+    return `<span><i style="background:${p.seriesReference}"></i>dry signal</span><span><i style="background:${p.seriesPrimary}"></i>cream</span><span><i style="background:${p.seriesComparison}"></i>grit</span><span><i style="background:${p.seriesBloom}"></i>bloom</span>`;
   }
   if (type === 'aliasing') return ''; // labelled directly on the chart
   if (type === 'match') {
     return `<span><i style="background:${p.seriesReference}"></i>hardware</span><span><i style="background:${p.seriesPrimary}"></i>cream</span>`;
   }
-  return `<span><i style="background:${p.seriesPrimary}"></i>cream</span><span><i style="background:${p.seriesComparison}"></i>grit</span>`;
+  return `<span><i style="background:${p.seriesPrimary}"></i>cream</span><span><i style="background:${p.seriesComparison}"></i>grit</span><span><i style="background:${p.seriesBloom}"></i>bloom</span>`;
 }

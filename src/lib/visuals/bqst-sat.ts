@@ -9,10 +9,14 @@
 // `src/BqtProcessorDsp.cpp`, unchanged in v1.2.0, where it is 75% of the
 // default Hybrid Grit; the captured LA500A branch is not ported. Both run at 4x a 44.1 kHz session, the plugin's
 // default render rate. Hybrid Grit's harmonics come instead from a table measured
-// on the v1.2.0 plugin (`hybridGritHarmonicsDb`, below).
+// on the v1.2.0 plugin (`hybridGritHarmonicsDb`, below), and Bloom's harmonics
+// and every mode's transfer curve from data measured on the 1.4.0 plugin
+// (`bloomHarmonicsDb`, `transferCurve`).
 
 import { dbToGain, transformerSaturate, DRIVE_MAX_DB } from './dsp';
 import gritHybridTable from '../../data/bqst-grit-harmonics.json';
+import bloomTable from './bqst-bloom-harmonics.json';
+import transferData from './bqst-transfer.json';
 
 export const SAT_RATE = 176400;
 
@@ -128,19 +132,6 @@ export class CreamModel {
     v = this.deemphasis.process(v);
     return v + (this.dcBlocker.process(v) - v) * this.color;
   }
-
-  /**
-   * Cream's curve for a slow input, before its filters: the soft-knee clip
-   * plus the even-harmonic path, which passes low frequencies whole.
-   */
-  static staticCurve(x: number, knobDb: number): number {
-    const drive = creamDriveForKnob(knobDb);
-    if (drive <= 0) return x;
-    const push = drive * CREAM.inputLevel;
-    const z = push * x;
-    const lowScale = CREAM.lf2Gain * Math.pow(drive, CREAM.lf2Slope) / push;
-    return (clip(z + CREAM.bias) - clip(CREAM.bias)) / push + lowScale * z * z;
-  }
 }
 
 // ---- Grit (src/BqtProcessorDsp.cpp) ------------------------------------
@@ -231,10 +222,10 @@ export function toneHarmonicsDb(type: SatType, driveDb: number, toneHz: number, 
   return out;
 }
 
-// ---- Hybrid Grit (measured) ---------------------------------------------
+// ---- Measured from the plugin: Hybrid Grit, Bloom, transfer curves -----
 interface HarmonicTable { harmonics: number[]; driveDb: number[]; toneHz: number[]; levels: number[][][] }
 const HYBRID = gritHybridTable as HarmonicTable;
-const HYBRID_LOG_TONES = HYBRID.toneHz.map(Math.log);
+const BLOOM = bloomTable as HarmonicTable;
 
 /** Index of the grid cell holding `v` and the fraction across it, clamped to the grid. */
 function cell(grid: number[], v: number): [number, number] {
@@ -247,22 +238,57 @@ function cell(grid: number[], v: number): [number, number] {
 }
 
 /**
- * BQST 1.2.0's default Grit (75% the chain above + 25% the captured LA500A
- * path), as `toneHarmonicsDb` would report it. The captured path has filter
- * memory and lookup tables and is not ported, so this reads a table rendered
- * from the plugin itself by `tools/measure_bqst_grit_harmonics.py` (same tone,
- * level, rate and dB reference) and interpolates in dB: linearly across drive,
- * and across log frequency for the tone. Levels below -90 dB read as -90.
+ * A measured table read as `toneHarmonicsDb` would report it, interpolated in
+ * dB: linearly across drive, and across log frequency for the tone.
  */
-export function hybridGritHarmonicsDb(driveDb: number, toneHz: number, harmonics: number[]): number[] {
-  const [i, a] = cell(HYBRID.driveDb, driveDb);
-  const [j, b] = cell(HYBRID_LOG_TONES, Math.log(Math.max(1e-9, toneHz)));
-  const L = HYBRID.levels;
+function tableHarmonicsDb(table: HarmonicTable, name: string, driveDb: number, toneHz: number, harmonics: number[]): number[] {
+  const [i, a] = cell(table.driveDb, driveDb);
+  const [j, b] = cell(table.toneHz.map(Math.log), Math.log(Math.max(1e-9, toneHz)));
+  const L = table.levels;
   return harmonics.map((hn) => {
-    const k = HYBRID.harmonics.indexOf(hn);
-    if (k < 0) throw new RangeError(`harmonic ${hn} is not in the measured Hybrid Grit table`);
+    const k = table.harmonics.indexOf(hn);
+    if (k < 0) throw new RangeError(`harmonic ${hn} is not in the measured ${name} table`);
     const tenths = (1 - a) * ((1 - b) * L[i][j][k] + b * L[i][j + 1][k])
       + a * ((1 - b) * L[i + 1][j][k] + b * L[i + 1][j + 1][k]);
     return tenths / 10;
   });
+}
+
+/**
+ * BQST 1.2.0's default Grit (75% the chain above + 25% the captured LA500A
+ * path), as `toneHarmonicsDb` would report it. The captured path has filter
+ * memory and lookup tables and is not ported, so this reads a table rendered
+ * from the plugin itself by `tools/measure_bqst_grit_harmonics.py` (same tone,
+ * level, rate and dB reference). Levels below -90 dB read as -90.
+ */
+export function hybridGritHarmonicsDb(driveDb: number, toneHz: number, harmonics: number[]): number[] {
+  return tableHarmonicsDb(HYBRID, 'Hybrid Grit', driveDb, toneHz, harmonics);
+}
+
+/**
+ * BQST 1.4.0's Bloom (valve-style), as `toneHarmonicsDb` would report it. Bloom
+ * is a circuit simulation and is not ported: this reads a table rendered from
+ * the plugin by `tools/measure_bqst_curves.py` (same tone, level, rate and dB
+ * reference, autogain off). Levels below -90 dB read as -90.
+ */
+export function bloomHarmonicsDb(driveDb: number, toneHz: number, harmonics: number[]): number[] {
+  return tableHarmonicsDb(BLOOM, 'Bloom', driveDb, toneHz, harmonics);
+}
+
+export type TransferMode = 'cream' | 'grit' | 'bloom';
+const TRANSFER = transferData as {
+  toneHz: number; peak: number; driveDb: number[]; input: number[]; curves: Record<TransferMode, number[][]>;
+};
+
+/**
+ * One mode's transfer curve as [input, output] points, measured from the plugin
+ * by `tools/measure_bqst_curves.py` with a 1 kHz, 1.5-peak sine: the mean of
+ * the steady-state rising and falling halves (filters and memory open each
+ * mode's trace into a loop, slightly for Cream and Bloom, widely for Grit at
+ * high drive), interpolated linearly across drive.
+ */
+export function transferCurve(mode: TransferMode, driveDb: number): Array<[number, number]> {
+  const [i, a] = cell(TRANSFER.driveDb, driveDb);
+  const [lo, hi] = [TRANSFER.curves[mode][i], TRANSFER.curves[mode][i + 1]];
+  return TRANSFER.input.map((x, n) => [x, ((1 - a) * lo[n] + a * hi[n]) / 1000]);
 }

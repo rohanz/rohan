@@ -60,13 +60,13 @@ test('BQST defers WAVs on phones, then plays and switches versions', async ({ pa
   await expect(play).toBeAttached();
   expect(wavRequests).toEqual([]);
   await demo.scrollIntoViewIfNeeded();
-  await expect.poll(() => wavRequests.length).toBe(3);
+  await expect.poll(() => wavRequests.length).toBe(4);
   expect(wavRequests.map((url) => new URL(url).pathname).sort()).toEqual([
-    '/assets/audio/bqst/drums-bqst.wav', '/assets/audio/bqst/drums-clean.wav', '/assets/audio/bqst/drums-grit.wav',
+    '/assets/audio/bqst/drums-bloom.wav', '/assets/audio/bqst/drums-bqst.wav', '/assets/audio/bqst/drums-clean.wav', '/assets/audio/bqst/drums-grit.wav',
   ]);
   const toggle = demo.locator('.bqst-audio-toggle button');
-  await expect(toggle).toHaveText(['clean', 'cream', 'grit']);
-  // All three on one row beside the play button, inside the demo at phone width.
+  await expect(toggle).toHaveText(['clean', 'cream', 'grit', 'bloom']);
+  // All four on one row beside the play button, inside the demo at phone width.
   const boxes = await Promise.all([play, ...await toggle.all()].map(async (el) => (await el.boundingBox())!));
   const demoBox = (await demo.boundingBox())!;
   for (const box of boxes) {
@@ -82,7 +82,7 @@ test('BQST defers WAVs on phones, then plays and switches versions', async ({ pa
   const head = demo.locator('.bqst-audio-head');
   const before = await head.evaluate((el) => getComputedStyle(el).transform);
   await expect.poll(() => head.evaluate((el) => getComputedStyle(el).transform)).not.toBe(before);
-  for (const [name, mode, drive] of [['cream', 'Cream', '9.7'], ['grit', 'Grit', '11.5']]) {
+  for (const [name, mode, drive] of [['cream', 'Cream', '9.7'], ['grit', 'Grit', '11.5'], ['bloom', 'Bloom', '10.0']]) {
     await demo.getByRole('button', { name, exact: true }).click();
     await expect(demo.getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(demo.locator('.bqst-audio-toggle [aria-pressed="true"]')).toHaveCount(1);
@@ -93,7 +93,7 @@ test('BQST defers WAVs on phones, then plays and switches versions', async ({ pa
   await demo.getByRole('button', { name: 'clean', exact: true }).click();
   await expect(demo.getByRole('button', { name: 'clean', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(meters).toHaveClass(/is-bypassed/);
-  await expect(meta).toHaveText('2.1 kHz +2.2 dB · 116 Hz +1.7 dB · Grit Drive 11.5 dB');
+  await expect(meta).toHaveText('2.1 kHz +2.2 dB · 116 Hz +1.7 dB · Bloom Drive 10.0 dB');
   await play.click();
   await expect(play).toHaveAttribute('aria-pressed', 'false');
 });

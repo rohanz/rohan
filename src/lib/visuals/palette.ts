@@ -34,6 +34,8 @@ export interface BqstPalette {
   seriesPrimary: string;
   /** High-shelf curves, "grit" transfer curve, grit harmonic bars. */
   seriesComparison: string;
+  /** Bloom's transfer trace and harmonic bars: a third series, apart from both. */
+  seriesBloom: string;
   /** Dry signal / cut-reference dashed curves. */
   seriesReference: string;
   /** Alpha the cut-reference curves are drawn at (blueprint lifts it). */

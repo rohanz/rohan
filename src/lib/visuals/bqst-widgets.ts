@@ -38,8 +38,8 @@ type DriveType = 'transfer' | 'harmonics';
 
 const LAB_SLOTS: Array<{ id: string; type: LabType; title: string; meta: string; label: string }> = [
   { id: 'bqst-eq-visual', type: 'eq', title: 'baxandall-style eq curves', meta: 'q 0.38 · all stepped shelf positions · +/-6 db', label: 'BQST low and high shelf frequency response' },
-  { id: 'bqst-transfer-visual', type: 'transfer', title: 'saturation transfer curve', meta: 'static input sweep · follows the drive control', label: 'BQST Cream and Grit waveshaper saturation transfer curves' },
-  { id: 'bqst-harmonics-visual', type: 'harmonics', title: 'harmonic fingerprint', meta: 'sine at the test tone · follows the drive control', label: 'BQST Cream and Grit harmonic profile' },
+  { id: 'bqst-transfer-visual', type: 'transfer', title: 'saturation transfer curve', meta: 'each mode traced from a 1 khz tone · follows the drive control', label: 'BQST Cream, Grit and Bloom saturation transfer curves, each traced from a 1 kHz sine at 1.5 peak' },
+  { id: 'bqst-harmonics-visual', type: 'harmonics', title: 'harmonic fingerprint', meta: 'sine at the test tone · follows the drive control', label: 'BQST Cream, Grit and Bloom harmonic profile' },
   { id: 'bqst-match-visual', type: 'match', title: 'cream against the hardware', meta: 'held-out audio · drive 14.2 db', label: 'BQST Cream compared with the hardware it was fitted to, across the spectrum, at 14.2 dB of drive' },
   { id: 'bqst-oversampling-visual', type: 'aliasing', title: 'why oversampling matters', meta: '6 khz tone · saturated · 44.1 khz session', label: 'BQST oversampling and aliasing visualization' },
 ];
@@ -404,28 +404,37 @@ export function initBqstAudioDemo(options: BqstAudioDemoOptions): () => void {
   const placeholder = options.root.querySelector<HTMLElement>('#bqst-audio-demo');
   if (!placeholder) return () => {};
   const abs = (u?: string) => (u && !/^(https?:)?\//.test(u) ? `/${u}` : u);
-  // data-processed is the Cream take. With data-grit too, the player offers
-  // clean / cream / grit; without it, the original clean / bqst pair.
+  // data-processed is the Cream take. data-grit and data-bloom add those
+  // takes (clean / cream / grit / bloom); with neither, the player is the
+  // original clean / bqst pair.
   const cleanUrl = abs(placeholder.dataset.clean);
   const creamUrl = abs(placeholder.dataset.processed);
   const gritUrl = abs(placeholder.dataset.grit);
+  const bloomUrl = abs(placeholder.dataset.bloom);
   const bpm = Number.parseFloat(placeholder.dataset.bpm || '90');
   if (!cleanUrl || !creamUrl || !hasWebAudio()) return () => {};
-  const labels: Partial<Record<BqstVersion, string>> = gritUrl
-    ? { clean: 'clean', cream: 'cream', grit: 'grit' }
-    : { clean: 'clean', cream: 'bqst' };
+  const labels: Partial<Record<BqstVersion, string>> = {
+    clean: 'clean',
+    cream: gritUrl || bloomUrl ? 'cream' : 'bqst',
+    ...(gritUrl ? { grit: 'grit' } : {}),
+    ...(bloomUrl ? { bloom: 'bloom' } : {}),
+  };
   const versions = Object.keys(labels) as BqstVersion[];
 
   // Meta line: data-settings is the shared EQ part. With data-drive (Cream's
-  // drive; data-grit-drive overrides it for the grit take) it is followed by
+  // drive; data-grit-drive and data-bloom-drive override it for those takes) it is followed by
   // the selected saturation mode's drive (clean is the bypass, so it keeps
   // showing the processed take it is compared against); without data-drive,
   // data-settings is shown as written.
   const plainText = (text: string) => text.replace(/[<>&]/g, '');
   const settings = plainText(placeholder.dataset.settings ?? '');
   const drive = plainText(placeholder.dataset.drive ?? '');
-  const drives: Partial<Record<BqstVersion, string>> = { cream: drive, grit: plainText(placeholder.dataset.gritDrive ?? '') || drive };
-  const modeNames: Partial<Record<BqstVersion, string>> = { cream: 'Cream', grit: 'Grit' };
+  const drives: Partial<Record<BqstVersion, string>> = {
+    cream: drive,
+    grit: plainText(placeholder.dataset.gritDrive ?? '') || drive,
+    bloom: plainText(placeholder.dataset.bloomDrive ?? '') || drive,
+  };
+  const modeNames: Partial<Record<BqstVersion, string>> = { cream: 'Cream', grit: 'Grit', bloom: 'Bloom' };
   const settingsFor = (mode: BqstVersion) =>
     drive ? [settings, `${modeNames[mode]} Drive ${drives[mode]}`].filter(Boolean).join(' · ') : settings;
 
@@ -442,7 +451,7 @@ export function initBqstAudioDemo(options: BqstAudioDemoOptions): () => void {
         <div class="bqst-audio-main">
           <div class="bqst-audio-controls">
             <button class="bqst-audio-play" type="button" aria-label="Play BQST audio demo" aria-pressed="false">${PLAY}</button>
-            <div class="bqst-audio-toggle${versions.length > 2 ? ' bqst-audio-toggle-3' : ''}" role="group" aria-label="Choose audio demo version">
+            <div class="bqst-audio-toggle${versions.length > 2 ? ' bqst-audio-toggle-multi' : ''}" style="--bqst-versions:${versions.length}" role="group" aria-label="Choose audio demo version">
               ${versions.map((version) => `<button type="button"${version === 'clean' ? ' class="is-active"' : ''} data-version="${version}" aria-pressed="${version === 'clean'}">${labels[version]}</button>`).join('')}
             </div>
           </div>
@@ -473,11 +482,11 @@ export function initBqstAudioDemo(options: BqstAudioDemoOptions): () => void {
 
   const waveformForVersion = (version: BqstVersion) => rawWaveforms[version] ?? null;
 
-  // Each processed take in its own colour (grit in the red twin of cream's),
-  // the clean one in the reference grey.
+  // Each processed take in its own colour (grit in the red twin of cream's,
+  // bloom in its chart series colour), the clean one in the reference grey.
   function waveColors(version: BqstVersion, alpha: number) {
     const { bqst } = options.palette();
-    const colors: Record<BqstVersion, string> = { clean: bqst.seriesReference, cream: bqst.waveProcessed, grit: bqst.waveGrit };
+    const colors: Record<BqstVersion, string> = { clean: bqst.seriesReference, cream: bqst.waveProcessed, grit: bqst.waveGrit, bloom: bqst.seriesBloom };
     const tone = withAlpha(colors[version]);
     return version === 'clean'
       ? { line: tone(0.72 * alpha), fill: tone(0.13 * alpha) }
@@ -605,7 +614,7 @@ export function initBqstAudioDemo(options: BqstAudioDemoOptions): () => void {
 
   // -- engine ---------------------------------------------------------
   const engine = new BqstEngine({
-    urls: { clean: cleanUrl, cream: creamUrl, ...(gritUrl ? { grit: gritUrl } : {}) },
+    urls: { clean: cleanUrl, cream: creamUrl, ...(gritUrl ? { grit: gritUrl } : {}), ...(bloomUrl ? { bloom: bloomUrl } : {}) },
     autoLoad: false,
     getAudioContext: sharedAudioContext,
     mediaSession: {

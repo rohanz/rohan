@@ -30,6 +30,7 @@ export function classicPalette(isLight: boolean): VisualPalette {
     bqst: {
       seriesPrimary: CLASSIC_AMBER,
       seriesComparison: CLASSIC_RED,
+      seriesBloom: isLight ? '#2E8B7E' : '#5CC4B4',
       seriesReference: CLASSIC_BROWN,
       seriesReferenceAlpha: 0.48,
       aliasAudible: isLight ? CLASSIC_BROWN : '#A98778',
@@ -82,6 +83,7 @@ export const transitPalette: VisualPalette = (() => {
     bqst: {
       seriesPrimary: TRANSIT_BLUE,
       seriesComparison: TRANSIT_RED,
+      seriesBloom: '#2e9e5b',
       seriesReference: TRANSIT_MUTED,
       seriesReferenceAlpha: 0.48,
       aliasAudible: TRANSIT_MUTED,
@@ -137,6 +139,7 @@ export const blueprintPalette: VisualPalette = (() => {
     bqst: {
       seriesPrimary: BP_RED,
       seriesComparison: BP_LIGHT_NAVY,
+      seriesBloom: '#C98A1B',
       seriesReference: BP_CHROME_GREY,
       seriesReferenceAlpha: 0.72,
       aliasAudible: BP_LIGHT_NAVY,
@@ -187,6 +190,7 @@ export function swissPalette(accent = '#5f66c2'): VisualPalette {
     bqst: {
       seriesPrimary: accent,
       seriesComparison: SWISS_COMPARE,
+      seriesBloom: '#2f6b52',
       seriesReference: SWISS_MUTED,
       seriesReferenceAlpha: 1,
       aliasAudible: '#141414',

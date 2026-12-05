@@ -12,9 +12,6 @@ export const gainToDb = (gain: number): number => 20 * Math.log10(Math.max(1e-12
 /** The lab's drive control runs 0..18 dB; the shapers take a 0..1 amount. */
 export const DRIVE_MAX_DB = 18;
 
-export const drive01From = (driveDb: number): number =>
-  Math.max(0, Math.min(1, driveDb / DRIVE_MAX_DB));
-
 /**
  * Magnitude response of an RBJ low/high shelf at `hz`, as a linear gain.
  * `type` is 'low' or anything else (= high), matching the original callers.

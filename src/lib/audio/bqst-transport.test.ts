@@ -78,9 +78,10 @@ describe('linearRampValue', () => {
 
 describe('crossfadeTargets', () => {
   test('exactly one version is 1, every other 0', () => {
-    expect(crossfadeTargets('clean')).toEqual({ clean: 1, cream: 0, grit: 0 });
-    expect(crossfadeTargets('cream')).toEqual({ clean: 0, cream: 1, grit: 0 });
-    expect(crossfadeTargets('grit')).toEqual({ clean: 0, cream: 0, grit: 1 });
+    expect(crossfadeTargets('clean')).toEqual({ clean: 1, cream: 0, grit: 0, bloom: 0 });
+    expect(crossfadeTargets('cream')).toEqual({ clean: 0, cream: 1, grit: 0, bloom: 0 });
+    expect(crossfadeTargets('grit')).toEqual({ clean: 0, cream: 0, grit: 1, bloom: 0 });
+    expect(crossfadeTargets('bloom')).toEqual({ clean: 0, cream: 0, grit: 0, bloom: 1 });
   });
   test('covers every version, and the targets always sum to 1', () => {
     for (const version of BQST_VERSIONS) {

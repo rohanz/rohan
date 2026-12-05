@@ -41,13 +41,13 @@ export function linearRampValue(v0: number, t0: number, v1: number, t1: number, 
 }
 
 /** The drum-loop takes: the unprocessed loop and one per BQST saturation mode. */
-export const BQST_VERSIONS = ['clean', 'cream', 'grit'] as const;
+export const BQST_VERSIONS = ['clean', 'cream', 'grit', 'bloom'] as const;
 export type BqstVersion = (typeof BQST_VERSIONS)[number];
 
 /** Per-version gain targets for a crossfade: 1 for the version becoming
  *  active, 0 for every other. */
 export function crossfadeTargets(version: BqstVersion): Record<BqstVersion, number> {
-  return { clean: version === 'clean' ? 1 : 0, cream: version === 'cream' ? 1 : 0, grit: version === 'grit' ? 1 : 0 };
+  return Object.fromEntries(BQST_VERSIONS.map((v) => [v, v === version ? 1 : 0])) as Record<BqstVersion, number>;
 }
 
 /** Seconds a version-toggle crossfade ramps over. */
