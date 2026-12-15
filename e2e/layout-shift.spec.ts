@@ -11,7 +11,7 @@ const ALL_ROUTES = [...CLASSIC_ROUTES, ...TRANSIT_ROUTES];
 /** Elements sampled every frame for positional stability. */
 const TRACKED = [
   '.sw-nav',
-  '.sw-hero-copy',
+  '.sw-home-hero-copy',
   'nav.train-toc',
 
   '.article',

@@ -18,8 +18,8 @@ for (const route of routes) {
     expect(response?.ok()).toBe(true);
     await expect(page.locator('html')).toHaveClass(/theme-swiss/);
     if (route === '/') {
-      await expect(page.locator('.sw-nav')).toBeAttached();
-      await expect(page.locator('.sw-nav')).toHaveCSS('opacity', '0');
+      // The home page has no site header (see swiss-home.spec.ts).
+      await expect(page.locator('.sw-nav')).toHaveCount(0);
     } else {
       await expect(page.locator('.sw-nav')).toBeVisible();
     }
@@ -121,28 +121,4 @@ test('reduced motion leaves swatch cards visible without pointer tilt', async ({
   await expect(card).not.toHaveClass(/is-hover/);
   await expect(card).toHaveCSS('opacity', '1');
   await expect(card).toHaveCSS('transform', 'none');
-});
-
-test('home uses native mandatory scroll snap on desktop and none under reduced motion', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
-  await expect(page.locator('.sw-nav')).toHaveCSS('opacity', '0');
-  expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType)).toMatch(/y mandatory/);
-  expect(await page.locator('.sw-selected-work').evaluate((el) => getComputedStyle(el).scrollSnapAlign)).toMatch(/start/);
-  // Mandatory snap pulls a mid-scroll back to a snap point, so land on one.
-  await page.evaluate(() => window.scrollTo({ top: document.querySelector('.sw-selected-work')!.getBoundingClientRect().top + window.scrollY, behavior: 'instant' }));
-  await page.waitForTimeout(600);
-  await expect(page.locator('.sw-nav')).toHaveCSS('opacity', '1');
-  // The panel carries the footer, so landing on it is the end of the page.
-  expect(await page.evaluate(() => document.documentElement.scrollHeight - (window.scrollY + innerHeight))).toBe(0);
-  const footer = (await page.locator('.sw-footer').boundingBox())!;
-  expect(footer.y).toBeGreaterThanOrEqual(0);
-  expect(footer.y + footer.height).toBeLessThanOrEqual(900);
-  await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'music', exact: true }).click();
-  await expect(page).toHaveURL(/\/music\/?$/);
-  await expect(page.locator('.sw-nav')).toHaveCSS('position', 'sticky');
-  await expect(page.locator('.sw-nav')).toHaveCSS('opacity', '1');
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
-  expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType)).toBe('none');
 });

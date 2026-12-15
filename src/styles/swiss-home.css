@@ -1,0 +1,307 @@
+/* The classic home page (src/pages/index.astro, scripts/swiss/home.ts), scoped
+   under body.sw-home. One disc: three fields (paper, purple, ink); each arrives
+   as a disc that grows from the hero disc's axis until it covers the screen.
+   Contrast: paper on purple 4.6:1, paper on ink 16.9:1, #c9c6bf on ink 10.8:1.
+   Ink on purple (3.65:1) is used for display type and graphics only. */
+.sw-home {
+  --disc: min(54vw, 92svh);                     /* hero disc: cropped by the right edge, and a little by the bottom */
+  --axis: calc(100vw - var(--disc) * .3);       /* its centre line; the later discs grow from it, or from its mirror (--sx) */
+  --hero-y: 69svh;                              /* its centre, from the top of the page: below the middle, level with the name's second line */
+  --first-x: var(--axis); --first-y: var(--hero-y); --first-r: calc(var(--disc) / 2); /* the first field's disc */
+  --dome: min(20svh, 34vw);                     /* without motion: the next field's disc, half sunk in the boundary */
+  /* with motion: the next field's disc at rest. Capped so the row of five with one-disc gaps (18 radii) fits a phone. */
+  --seed: min(4.5svh, (100vw - var(--gutter) * 2) / 18);
+  /* with motion: how far a field runs on under the next one. It must still reach the bottom of the screen when the
+     next field's circle finishes growing, or the old colour ends in a straight edge inside the screen. The circle
+     finishes with its seed 3svh from the top of the screen (`to` in home.ts) and the seed starts 1rem into the overlap
+     (--seed-y), so the screen's bottom is then 97svh + 1rem into it; the other 2svh are slack. */
+  --under: calc(99svh + 1rem);
+  --lift: 100svh;                               /* ...and how far the next one's box reaches up over it, so its circle is never cut */
+  --seed-y: calc(var(--lift) + 1rem + var(--seed)); /* the resting disc's centre, from the top of that box */
+  --sx: var(--axis);                            /* ...and from its left */
+}
+.sw-home .sw-home-paper { --field: var(--paper); --m: var(--accent); --hot: var(--ink); --soft: var(--muted); background: var(--paper); color: var(--ink); }
+.sw-home .sw-home-purple { --field: var(--accent); --m: var(--ink); --hot: var(--paper); --soft: var(--paper); background: var(--accent); color: var(--paper); }
+.sw-home .sw-home-ink { --field: var(--ink); --m: var(--accent); --hot: var(--paper); --soft: #c9c6bf; background: var(--ink); color: var(--paper); }
+.sw-home .sw-home-purple .sw-home-art { --accent: var(--ink); --card-surface: var(--field); }
+.sw-home .sw-home-ink .sw-home-art { --accent: var(--accent-on-ink); --card-surface: var(--field); }
+html.theme-swiss .sw-home .sw-label { color: inherit; }
+/* Project drawings at this size: the strokes are thinned so they keep the hairline weight of a card instead of
+   growing with the frame. --k is the factor. The wrapper carries .swiss-card only so each drawing's own
+   `.swiss-card.is-hover` motion applies; swiss-cards.css is not loaded here. */
+.sw-home .sw-home-art { --k: 1; position: relative; color: inherit; }
+.sw-home .sw-home-art svg { display: block; width: 100%; height: 100%; overflow: visible; stroke-width: calc(2px * var(--k)); text-rendering: geometricPrecision; }
+.sw-home .sw-home-art svg [stroke-width="2"] { stroke-width: calc(2px * var(--k)); }
+.sw-home .sw-home-art svg [stroke-width="2.5"] { stroke-width: calc(2.5px * var(--k)); }
+.sw-home .sw-home-art svg [stroke-width="1.5"] { stroke-width: calc(1.5px * var(--k)); }
+.sw-home .sw-home-art svg [stroke-width="1.25"] { stroke-width: calc(1.25px * var(--k)); }
+.sw-home .sw-home-art svg [stroke-width="1"] { stroke-width: calc(1px * var(--k)); }
+/* Later fields sit over earlier ones (by a pixel at rest, so no seam shows; by much more with motion). */
+.sw-home :is(.sw-home-sec, .sw-home-end) { position: relative; z-index: 2; margin-top: -1px; }
+.sw-home :is(.sw-home-purple, .sw-home-ink) :focus-visible { outline-color: var(--paper); }
+
+/* The line graphics (SwissHomeLine.astro): hairlines in the field's light colour, one firm line carrying the idea.
+   Motifs are drawn on a 400 box, the hero figure on a 250 one, hence the two sets of widths. */
+.sw-home .sw-home-draw { fill: none; stroke: var(--hot); stroke-width: 1.6; stroke-linecap: butt; }
+.sw-home .sw-home-draw.sw-home-firm { stroke-width: 3.5; }
+.sw-home .sw-home-draw.sw-home-faint { opacity: .55; }
+.sw-home .sw-home-fig .sw-home-draw { stroke-width: .9; }
+.sw-home .sw-home-fig .sw-home-draw.sw-home-firm { stroke-width: 2; }
+.sw-home .sw-home-far { visibility: hidden; } /* the figure's continuation: only with motion, as its disc grows */
+
+/* ---------- hero ---------- */
+.sw-home .sw-home-hero { position: relative; display: flex; flex-direction: column; justify-content: center; height: 100svh; overflow: hidden; padding: calc(2rem + 13svh) var(--gutter) 2rem; } /* the extra at the top sets the copy below the middle, nearer the disc's level */
+.sw-home .sw-home-hero-disc { position: absolute; left: calc(var(--first-x) - var(--first-r)); top: calc(var(--first-y) - var(--first-r)); width: calc(var(--first-r) * 2); aspect-ratio: 1; border-radius: 50%; background: var(--accent); }
+/* The figure sits at the disc's centre, below the name. */
+.sw-home .sw-home-figs { --fig: calc(var(--disc) * .38); --fig-y: calc(var(--hero-y) + var(--disc) * .04 - var(--fig) / 2); position: absolute; z-index: 3; left: calc(var(--first-x) - var(--fig) / 2); top: var(--fig-y); width: var(--fig); height: var(--fig); background: none; pointer-events: none; }
+.sw-home .sw-home-sec .sw-home-figs { display: none; z-index: -1; } /* the first field's copy: only with motion, and behind that field's content */
+.sw-home .sw-home-fig { display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* The hero is a poster in three zones: label on the top margin, socials on the bottom margin, the rest centred between. */
+.sw-home .sw-home-hero-label { position: absolute; left: var(--gutter); top: 2rem; margin: 0; }
+.sw-home .sw-home-socials-row { display: flex; flex-wrap: wrap; gap: 0 1.75rem; margin: 0; padding: 0; list-style: none; }
+.sw-home .sw-home-socials-row a { display: inline-flex; align-items: center; gap: .35em; min-height: 44px; }
+.sw-home .sw-home-hero > .sw-home-socials-row { position: absolute; left: var(--gutter); bottom: 1.25rem; }
+/* Says there is more below, and goes there. On the disc's corner of the bottom margin, in the running head's type. */
+/* The scroll cue: a solid chip, so it reads on the paper and on the purple disc alike. In the middle of the bottom
+   edge where there is room beside the socials, on the right otherwise. */
+.sw-home .sw-home-cue { position: absolute; z-index: 3; right: var(--gutter); bottom: 1.25rem; display: inline-flex; align-items: center; gap: .6em; min-height: 48px; padding: 0 1.15rem; background: var(--ink); color: var(--paper); font-family: var(--font-display); font-weight: 500; font-size: clamp(1.15rem, 1.5vw, 1.6rem); letter-spacing: -0.02em; }
+.sw-home .sw-home-cue:focus-visible { outline: 2px solid var(--paper); outline-offset: 4px; }
+@media (min-width: 1200px) { .sw-home .sw-home-cue { right: auto; left: 50%; translate: -50% 0; } }
+/* Poster size: the second half of the name runs onto the disc (ink on purple, display type only).
+   It stays above the disc while the rest of the copy is covered by it. */
+.sw-home .sw-home-name { position: relative; z-index: 3; width: max-content; margin: 0; font-family: var(--font-display); font-weight: 600; font-size: clamp(3.5rem, 8.1vw, 10.7rem); line-height: .86; letter-spacing: -0.05em; }
+/* Everything small stays on paper, left of the disc: this is the width clear of it. Two lines at 1440. */
+.sw-home .sw-home-hero-line { margin: 2.75rem 0 1.5rem; max-width: min(100vw - var(--disc) * .76 - var(--gutter) - 1.5rem, 50vw - var(--gutter) - 2rem); /* ...and short of the centre line */ font-size: clamp(1.15rem, 1.6vw, 1.6rem); line-height: 1.3; font-weight: 500; text-wrap: balance; }
+/* With no menu bar these three are the site's navigation: chips in the scroll cue's type, projects filled purple
+   as the one that leads, the other two outlined. Hover fills any of them ink. z-index 1 and the paper fill keep
+   them above the centre line but under the fields that follow (z-index 2), so the growing disc covers them. */
+.sw-home .sw-home-ways { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: .625rem; margin-top: 1rem; }
+.sw-home .sw-home-ways a { display: inline-flex; align-items: center; min-height: 3.5rem; padding: 0 1.4rem; border: 1px solid var(--ink); background: var(--paper); font-family: var(--font-display); font-weight: 500; font-size: clamp(1.15rem, 1.5vw, 1.6rem); letter-spacing: -0.02em; transition: background-color var(--dur-fade) ease, color var(--dur-fade) ease, border-color var(--dur-fade) ease; }
+.sw-home .sw-home-ways a:first-child { border-color: var(--accent); background: var(--accent); color: var(--paper); }
+.sw-home .sw-home-ways a:is(:focus-visible, :active) { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.sw-home .sw-home-ways a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+@media (hover: hover) { .sw-home .sw-home-ways a:hover { border-color: var(--ink); background: var(--ink); color: var(--paper); } }
+
+/* ---------- sections: label, statement and motif, then the projects in turn ---------- */
+.sw-home .sw-home-sec { overflow: hidden; padding: 3rem var(--gutter) calc(var(--dome) + 3rem); } /* clips its dome to the field */
+/* Set in the display face, a size up from the label under it, so it reads as the page's heading for all four sections. */
+.sw-home .sw-home-head { margin: 0 0 .6rem; font-family: var(--font-display); font-weight: 500; font-size: clamp(1.25rem, 1.6vw, 1.75rem); line-height: 1; letter-spacing: -0.02em; }
+.sw-home .sw-home-lead { display: grid; grid-template-columns: minmax(0, 9fr) minmax(0, 4fr); column-gap: clamp(2rem, 4vw, 5rem); align-items: center; margin-top: 1.25rem; }
+.sw-home .sw-home-statement { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: clamp(2.75rem, 6.2vw, 8.5rem); line-height: .92; letter-spacing: -0.05em; }
+.sw-home .sw-home-slot { display: grid; }
+.sw-home .sw-home-motif { display: block; width: 100%; max-width: 26rem; height: auto; justify-self: end; overflow: visible; }
+
+/* Without motion: the next field's disc as a dome on the boundary. */
+.sw-home .sw-home-dome { position: absolute; left: calc(var(--axis) - var(--dome)); bottom: calc(var(--dome) * -1); width: calc(var(--dome) * 2); aspect-ratio: 1; border-radius: 50%; }
+.sw-home .sw-home-to-purple { background: var(--accent); }
+.sw-home .sw-home-to-ink { background: var(--ink); }
+.sw-home .sw-home-to-paper { background: var(--paper); }
+/* With motion: where the section's circle rests. Invisible; home.ts reads its box, CSS draws the same circle. */
+.sw-home :is(.sw-home-seeds, .sw-home-path) { display: none; } /* with motion only, see the motion block */
+.sw-home .sw-home-seeds .sw-home-draw { stroke-width: 1.5; opacity: .6; }
+.sw-home .sw-home-seed { position: absolute; left: calc(var(--sx) - var(--seed)); top: calc(var(--seed-y) - var(--seed)); width: calc(var(--seed) * 2); aspect-ratio: 1; visibility: hidden; }
+.sw-home .sw-home-first .sw-home-seed { left: calc(var(--first-x) - var(--first-r)); top: calc(var(--first-y) - var(--first-r)); width: calc(var(--first-r) * 2); }
+
+.sw-home .sw-home-rows { display: grid; row-gap: clamp(1.5rem, 2.5vw, 2.5rem); margin: clamp(4rem, 7vw, 7rem) 0 0; padding: 0; list-style: none; }
+.sw-home .sw-home-row { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: clamp(2rem, 7vw, 8rem); align-items: center; }
+/* Rows alternate sides. Which way round depends on the field: its last row keeps its text on the side away from
+   where the next field's disc rises (left under a .sw-home-flip field's successor, see --sx), so the text is covered last. */
+@media (min-width: 900px) { /* phones stack every row the same way */
+  .sw-home :is(.sw-home-flip .sw-home-row:nth-child(even), .sw-home-sec:not(.sw-home-flip) .sw-home-row:nth-child(odd)) { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+  .sw-home :is(.sw-home-flip .sw-home-row:nth-child(even), .sw-home-sec:not(.sw-home-flip) .sw-home-row:nth-child(odd)) .sw-home-row-art { order: 1; }
+}
+.sw-home .sw-home-row-art { height: clamp(13rem, 34svh, 22rem); } /* about half a screen a row with its text */
+.sw-home .sw-home-row-art .sw-home-art { width: 100%; height: 100%; }
+.sw-home .sw-home-row-art .sw-home-art { --k: .85; }
+
+/* The site's award chip, filled so it is the first thing read in its row. */
+.sw-home .sw-home-award { display: flex; flex-direction: column; align-items: flex-start; gap: .6rem; margin: 0 0 1.25rem; }
+.sw-home .sw-home-award > :first-child { padding: .3rem .6rem; background: var(--hot); }
+html.theme-swiss .sw-home .sw-home-award > :first-child { color: var(--field); }
+.sw-home .sw-home-row-name { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: clamp(1.85rem, 3.3vw, 4rem); line-height: .95; letter-spacing: -0.045em; }
+.sw-home .sw-home-row-desc { max-width: 34ch; margin: 1rem 0 0; font-size: clamp(1.05rem, 1.3vw, 1.35rem); line-height: 1.45; font-weight: 500; color: var(--soft); }
+/* The whole row opens the project: the name's link is stretched over it, so there is one tab stop and the drawing
+   is clickable too. (.sw-home-row-text must not be transformed, or it would become the box the link stretches to.) */
+.sw-home .sw-home-row { position: relative; }
+/* Each project is a card: a hairline box round its drawing and text. Rows alternate sides, so without it one
+   project's name sits right under the drawing of the one above and reads as its caption. */
+.sw-home .sw-home-row { padding: clamp(1.5rem, 3vw, 3rem); border: 1px solid rgb(from var(--hot) r g b / .3); transition: border-color .3s var(--ease-house); }
+.sw-home .sw-home-row-name a::after { content: ''; position: absolute; z-index: 1; inset: 0; }
+.sw-home .sw-home-row-name a { text-decoration: underline 2px transparent; text-underline-offset: .14em; transition: text-decoration-color var(--dur-fade) ease; }
+.sw-home .sw-home-row-name a:focus-visible { outline: none; } /* the row shows the focus, below */
+/* What says "this opens": an outlined button like the hero's, since touch has no hover to show it. */
+.sw-home .sw-home-row-go { display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: 1.5rem; padding: 0 1.1rem; border: 1px solid currentColor; font-family: var(--font-display); font-weight: 600; font-size: 1.0625rem; letter-spacing: -0.02em; transition: background-color var(--dur-fade) ease, color var(--dur-fade) ease; }
+/* Hover and keyboard focus, on every field: the button fills and the name underlines. The drawing stays put. */
+.sw-home .sw-home-row:has(a:focus-visible) { outline: 2px solid var(--hot); outline-offset: 3px; }
+.sw-home .sw-home-row:has(a:focus-visible) .sw-home-row-go { border-color: var(--hot); background: var(--hot); color: var(--field); }
+.sw-home .sw-home-row:has(a:focus-visible) .sw-home-row-name a { text-decoration-color: currentColor; }
+@media (hover: hover) {
+  .sw-home .sw-home-row:hover { border-color: var(--hot); }
+  .sw-home .sw-home-row:hover .sw-home-row-go { border-color: var(--hot); background: var(--hot); color: var(--field); }
+  .sw-home .sw-home-row:hover .sw-home-row-name a { text-decoration-color: currentColor; }
+}
+
+/* ---------- end: where to go next ---------- */
+/* Three cards in the project cards' style: the place's name in one half and the numbers that belong to it in the
+   other, so the centre line runs between them as it does through the project cards. */
+.sw-home .sw-home-end { padding: 3rem var(--gutter) 5rem; }
+.sw-home .sw-home-ends { display: grid; row-gap: clamp(1.5rem, 2.5vw, 2.5rem); margin-bottom: 4rem; }
+.sw-home .sw-home-ends a { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: clamp(3rem, 8vw, 8rem); align-items: center; padding: clamp(1.5rem, 3vw, 3rem); border: 1px solid rgb(from var(--hot) r g b / .3); transition: border-color var(--dur-fade) ease; }
+.sw-home .sw-home-ends-name { font-family: var(--font-display); font-weight: 600; font-size: clamp(3rem, 6.5vw, 8rem); line-height: .95; letter-spacing: -0.05em; transition: color var(--dur-fade) ease; }
+.sw-home .sw-home-ends-facts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem 2rem; } /* two numbers, each on its own half of the half */
+.sw-home .sw-home-fact { display: grid; align-content: start; gap: .9rem; }
+.sw-home .sw-home-fact .sw-label { white-space: pre-line; } /* the placings label names the places on a second line */
+.sw-home .sw-home-fact b { font-family: var(--font-display); font-weight: 600; font-size: clamp(2.5rem, 4.5vw, 5.5rem); line-height: .85; letter-spacing: -0.05em; }
+.sw-home .sw-home-ends a:focus-visible { border-color: var(--hot); }
+.sw-home .sw-home-ends a:focus-visible .sw-home-ends-name { color: var(--accent); }
+@media (hover: hover) {
+  .sw-home .sw-home-ends a:hover { border-color: var(--hot); }
+  .sw-home .sw-home-ends a:hover .sw-home-ends-name { color: var(--accent); }
+}
+/* The social links: four cells in a row, filled ink on hover and focus. */
+.sw-home .sw-home-socials { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 3rem 0 0; padding: 0; list-style: none; border-top: 1px solid var(--hair); border-left: 1px solid var(--hair); }
+.sw-home .sw-home-socials a { display: flex; justify-content: space-between; align-items: center; min-height: 3.25rem; padding: .5rem 1.25rem; border-right: 1px solid var(--hair); border-bottom: 1px solid var(--hair); transition: background var(--dur-fade) ease, color var(--dur-fade) ease; }
+html.theme-swiss .sw-home .sw-home-socials a:is(:active, :focus-visible) { background: var(--ink); color: var(--paper); outline-offset: -4px; }
+@media (hover: hover) { html.theme-swiss .sw-home .sw-home-socials a:hover { background: var(--ink); color: var(--paper); } }
+/* The classic / transit / blueprint switch (SwissThemeSwitch.astro): three cells touching, the current one inked.
+   It sits in the middle of the foot, on the centre line: opaque and above the line, so the line passes behind it.
+   The selectors outrank the layout's own .sw-themes row. Phones and touch leave it out (here and in swiss.css). */
+.sw-home .sw-home-switch { position: relative; z-index: 1; display: flex; justify-content: center; margin-top: 2.5rem; }
+html.theme-swiss .sw-home-switch .sw-themes { display: grid; grid-template-columns: repeat(3, minmax(7.5rem, auto)); gap: 0; width: max-content; max-width: 100%; border: 1px solid var(--hair); background: var(--paper); }
+html.theme-swiss .sw-home-switch .sw-themes > * { display: flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: .5rem 1rem; border-right: 1px solid var(--hair); transition: background var(--dur-fade) ease, color var(--dur-fade) ease; }
+html.theme-swiss .sw-home-switch .sw-themes > :last-child { border-right: 0; }
+html.theme-swiss .sw-home-switch .sw-themes > a::after { content: none; } /* the cell fills instead of underlining */
+html.theme-swiss .sw-home-switch .sw-themes > span[aria-current] { background: var(--ink); color: var(--paper); }
+html.theme-swiss .sw-home-switch .sw-themes > a:is(:focus-visible, :active) { background: var(--ink); color: var(--paper); outline-offset: -4px; }
+@media (hover: hover) { html.theme-swiss .sw-home-switch .sw-themes > a:hover { background: var(--ink); color: var(--paper); } }
+
+/* ---------- the scroll indicator ----------
+   Replaces the native scrollbar for mouse users only (touch keeps the system one; so does a page without JS). Every
+   field holds its own copy, fixed to the screen's right edge in that field's contrast colour, and every field is
+   clipped (to its box, or to its growing disc), so at any spot the copy showing is the one of the field showing
+   there: the indicator changes colour along the disc's edge as it passes. home.ts moves the thumbs and takes drags. */
+.sw-home .sw-home-bar { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  html.js:has(.sw-home) { scrollbar-width: none; }
+  html.js .sw-home :is(.sw-home-sec, .sw-home-end) { clip-path: inset(0); }
+  /* The hero is not clipped: a clip would make it a stacking context and trap the name under the first field's
+     disc, which it has to cross. Its copy of the bar sits under the later fields instead, so they cover it. */
+  html.js .sw-home .sw-home-hero > .sw-home-bar { z-index: 1; }
+  html.js .sw-home .sw-home-bar { display: block; position: fixed; z-index: 5; right: 0; top: 0; width: 18px; height: 100vh; cursor: pointer; touch-action: none; }
+  .sw-home .sw-home-bar::before { content: ''; position: absolute; right: 8px; top: 8px; bottom: 8px; width: 1px; background: rgb(from var(--hot) r g b / .35); }
+  .sw-home .sw-home-bar i { position: absolute; right: 5px; top: 0; width: 7px; background: var(--hot); will-change: transform; }
+}
+
+/* ---------- motion (reduced motion and no-JS see everything built, a dome on each boundary) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  /* Each field lies over the foot of the one before it, clipped to a circle:
+     its seed at rest, grown by home.ts as it climbs the screen. The field below
+     runs on underneath so the old colour is what shows outside the circle. */
+  html.js .sw-home .sw-home-hero-disc, html.js .sw-home .sw-home-dome { display: none; }
+  html.js .sw-home :is(.sw-home-sec, .sw-home-end) { margin-top: calc((var(--under) + var(--lift)) * -1); padding-top: calc(var(--lift) + var(--seed) * 2 + 2.5rem); clip-path: circle(var(--seed) at var(--sx) var(--seed-y)); }
+  /* Below 900px: a row of circles, one per field, --j counting them. A field's disc rests in its own place in the
+     row at the foot of the field before, so the filled one steps along as the page goes on. The row is set against
+     the right margin, or the left for .sw-home-flip fields; --sx is its j-th centre either way. Only the side
+     changes: the timing in home.ts and the --under rule depend on the seed's height alone, and its reach (`full`)
+     is measured from wherever it is. */
+  @media (width < 900px) {
+    html.js .sw-home :is(.sw-home-sec, .sw-home-end) { --sx: calc(100vw - var(--gutter) - var(--seed) * (17 - var(--j) * 4)); }
+    html.js .sw-home .sw-home-flip { --sx: calc(var(--gutter) + var(--seed) * (1 + var(--j) * 4)); }
+    /* The other four, outlined, in the field they stand on: level with the next field's resting disc (1rem into the overlap). */
+    html.js .sw-home .sw-home-seeds { display: block; position: absolute; right: var(--gutter); bottom: calc(var(--under) - 1rem - var(--seed) * 2); width: calc(var(--seed) * 18); height: calc(var(--seed) * 2); overflow: visible; }
+    html.js .sw-home .sw-home-seeds.sw-home-left { right: auto; left: var(--gutter); }
+  }
+  /* At 900px and wider: the line and ball instead (home.ts tests the same width). One line runs down the middle of
+     the whole page and one ball stays on it, moved by home.ts so that it visibly travels down the line as the page
+     scrolls. Each field's resting disc is a small checkpoint on the line; when the ball reaches it, that field's
+     colour opens from it, evenly to both sides (home.ts times the growth to that moment), and the content is laid
+     out in two halves either side of the line. Line and ball are really one copy per field, in that field's
+     contrast colour: the line spans the field's whole box and the ball is fixed to the screen, and because every
+     field is clipped to its disc, the copy showing at any spot is the one of the field showing there. So the line
+     never breaks and the ball never goes. */
+  @media (width >= 900px) {
+    html.js .sw-home { --seed: 1.2svh; }
+    html.js .sw-home :is(.sw-home-hero, .sw-home-sec, .sw-home-end, .sw-home-under) { --sx: 50vw; }
+    html.js .sw-home .sw-home-lead { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: clamp(3rem, 8vw, 8rem); }
+    html.js .sw-home .sw-home-statement { font-size: clamp(2.75rem, 5.2vw, 7rem); }
+    html.js .sw-home .sw-home-motif { justify-self: center; } /* in the middle of its half, like the row drawings */
+    /* The long selector outranks the alternating 5:7 columns above, which are for the page without motion. */
+    html.js .sw-home .sw-home-sec .sw-home-rows .sw-home-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: clamp(3rem, 8vw, 8rem); }
+    html.js .sw-home .sw-home-path { display: block; position: absolute; left: calc(var(--sx) - .5px); top: 0; bottom: 0; width: 1px; background: rgb(from var(--hot) r g b / .4); pointer-events: none; }
+    html.js .sw-home .sw-home-path.sw-home-under { top: 100svh; bottom: auto; height: 100svh; z-index: 1; background: rgb(from var(--ink) r g b / .4); }
+    html.js .sw-home .sw-home-path i { position: fixed; z-index: 4; left: calc(var(--sx) - var(--seed)); top: calc(var(--seed) * -1); width: calc(var(--seed) * 2); aspect-ratio: 1; border-radius: 50%; background: var(--hot); transform: translateY(20svh); will-change: transform; }
+    html.js .sw-home .sw-home-hero .sw-home-path i { z-index: 1; } /* under the later fields, like the hero's bar */
+  }
+  html.js .sw-home .sw-home-sec { padding-bottom: calc(var(--under) + 1.5rem); }
+  /* The first field's circle is the hero disc: it lies over the whole hero. */
+  html.js .sw-home .sw-home-first { margin-top: -100svh; padding-top: calc(100svh + 1.5rem); clip-path: circle(var(--first-r) at var(--first-x) var(--first-y)); }
+
+  /* Graphics run on --q (0 undrawn to 1 drawn, from home.ts); --at is when a part starts, and it takes a third of --q.
+     The dash is a little longer than the path and its gap longer still, and the offset runs from 1.04 to 0: at 0
+     progress the path lies wholly in the gap (no dot where it will start), at full progress wholly in the dash.
+     Once a graphic is done (.is-done) the dash is dropped, so a closed circle is a closed circle with no seam. */
+  html.js .sw-home :is(.sw-home-figs, .sw-home-slot, .sw-home-seeds) { --q: 0; }
+  html.js .sw-home .sw-home-draw { stroke-dasharray: 1.02 2; stroke-dashoffset: clamp(0, calc(1.04 - (var(--q) - var(--at, 0)) * 3.12), 1.04); }
+  html.js .sw-home .is-done .sw-home-draw:not(.sw-home-far) { stroke-dasharray: none; }
+  /* The hero figure's continuation runs on --reach instead: how far the growing disc reaches from the middle of the
+     figure, in the figure's own units (home.ts). A part starts once the disc holds all of it (--far) and is drawn 90
+     units of reach later; nothing is scaled or moved, only more is drawn. */
+  html.js .sw-home .sw-home-far { visibility: visible; stroke-dashoffset: clamp(0, calc(1.04 - (var(--reach, 0) - var(--far)) * .0116), 1.04); }
+  html.js .sw-home .is-far-done .sw-home-far { stroke-dasharray: none; }
+  /* The hero figure: the copy in the first field takes over from the one on the static disc. Promoted once, since
+     home.ts fades it. */
+  html.js .sw-home .sw-home-hero > .sw-home-figs { display: none; }
+  html.js .sw-home .sw-home-sec .sw-home-figs { display: block; opacity: 0; will-change: opacity; }
+  /* The cue nudges its arrow; home.ts fades it out as soon as the page scrolls. */
+  html.js .sw-home .sw-home-cue span { animation: sw-home-cue 1.8s var(--ease-house) infinite; }
+  @keyframes sw-home-cue { 0%, 45%, 100% { transform: none; } 70% { transform: translateY(.4em); } }
+
+  /* A row's text fades in when the row is a third in view (opacity only: see the stretched link above). */
+  html.js .sw-home .sw-home-row-text { transition: opacity .7s var(--ease-house); }
+  html.js .sw-home :is(.sw-home-row:not(.is-in), [data-home-wipe]:not(.is-open)) .sw-home-row-text { opacity: 0; } /* ...and its field's disc has finished opening (home.ts) */
+  /* Resetting a drawing to replay it: nothing may animate back to the start (home.ts). */
+  .sw-home .sw-home-snap, .sw-home .sw-home-snap * { transition: none !important; animation: none !important; }
+}
+
+/* ---------- phones and small tablets ---------- */
+@media (max-width: 899px) {
+  /* A poster in two parts. The disc fills the top right corner, cut by both edges. Everything to read or press is
+     one stack at the foot, in reach of the thumb: name, sentence, buttons, then the cue. All the spare height is
+     the one gap between the disc and the name (the name's auto margin); the gaps inside the stack are fixed and
+     grow slightly down it. The buttons run the full width, so the stack has the name's two edges. The label and
+     the socials are left off: with them the screen was crowded (the socials are at the foot of the page). */
+  .sw-home { --disc: 124vw; --axis: 50vw; --first-x: 84vw; --hero-y: 16vw; }
+  .sw-home .sw-home-hero { justify-content: flex-start; padding: 30vw var(--gutter) 6.5rem; }
+  .sw-home .sw-home-hero-copy { display: contents; }
+  .sw-home .sw-home-hero-label { display: none; }
+  .sw-home .sw-home-name { margin-top: auto; font-size: clamp(3.25rem, 16.5vw, 6.5rem); }
+  .sw-home .sw-home-hero-line { margin: 1.5rem 0 1.75rem; max-width: none; }
+  .sw-home .sw-home-ways { flex-wrap: nowrap; margin: 0; max-width: 28rem; }
+  .sw-home .sw-home-ways a { flex: 1 1 0; justify-content: center; padding: 0 .5rem; font-size: 1.25rem; }
+  .sw-home .sw-home-hero > .sw-home-socials-row { display: none; }
+  .sw-home .sw-home-figs { --fig: 54vw; }
+  .sw-home .sw-home-cue { right: auto; left: 50%; bottom: 1rem; translate: -50% 0; min-height: 44px; padding: 0 1rem; font-size: 1rem; white-space: nowrap; } /* small, in the middle of the foot */
+
+  .sw-home .sw-home-sec { padding-top: 2.5rem; }
+  .sw-home .sw-home-lead { grid-template-columns: minmax(0, 1fr); row-gap: 2rem; margin-top: 1rem; }
+  .sw-home .sw-home-statement { font-size: clamp(2.5rem, 12.5vw, 5rem); }
+  /* the category drawing goes first, centred, with its statement under it */
+  .sw-home .sw-home-slot { order: -1; }
+  .sw-home .sw-home-motif { max-width: 15rem; justify-self: center; }
+  /* Rows stack: drawing, then its text. */
+  .sw-home .sw-home-rows { row-gap: 2.5rem; margin-top: 2rem; }
+  .sw-home .sw-home-seeds .sw-home-draw { stroke-width: 3; } /* the row is drawn at under half size here */
+  .sw-home .sw-home-row { grid-template-columns: minmax(0, 1fr); row-gap: 1.25rem; }
+  .sw-home .sw-home-row-art { height: 12rem; }
+  .sw-home .sw-home-award { margin-bottom: 1rem; }
+
+  /* Short phones: the stack reaches higher, so the disc is smaller and stays clear of the name. */
+  @media (max-height: 700px) { .sw-home { --disc: 96vw; --hero-y: 10vw; } }
+
+  .sw-home .sw-home-ends { margin-bottom: 3rem; }
+  .sw-home .sw-home-socials { grid-template-columns: 1fr 1fr; margin-top: 2.5rem; }
+  .sw-home .sw-home-switch { display: none; } /* no theme switch on a phone */
+  .sw-home .sw-home-ends a { grid-template-columns: minmax(0, 1fr); row-gap: 1.5rem; }
+  .sw-home .sw-home-ends-name { font-size: clamp(3rem, 15vw, 6rem); }
+}

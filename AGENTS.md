@@ -253,21 +253,22 @@ box()/wallFraming() duplication across scene files.
 Read this before changing classic root pages or the Swiss design components.
 The `swiss` source names are retained; there is no separate Swiss theme.
 
-**Grammar.** Every page is a split: a rail (title, count, filters or
+**Grammar.** Every page except the home page (its own section below) is a
+split: a rail (title, count, filters or
 portrait) on the left in the darker `--tint` (currently `--paper-2`), and a
 field of shared-edge cells on paper. Cells share hairlines (`--tint-hair`),
 labels sit top-left in `.sw-label` tracked caps, one accent (`--accent`,
 periwinkle) is used only for meaning: active nav, links, hover wordmarks,
-the primary home cell, and one mark per drawing. No radius anywhere. Fluid
+and one mark per drawing. No radius anywhere. Fluid
 root font-size (`swiss.css` on `html.theme-swiss`); all sizes in rem.
 
-**Files.** `swiss.css` = tokens, nav, footer, home, rail heading, rail link
+**Files.** `swiss.css` = tokens, nav, footer, rail heading, rail link
 cells. Page CSS lives beside the page: `swiss-cards.css` (projects grid +
 card + tilt/depth contract), `swiss-music.css`, `swiss-about.css`,
 `swiss-article.css` (+ `swiss-widgets.css` for shared widget overrides),
-`swiss-swatches.css`. Scripts in `src/scripts/swiss/`: `tilt.ts` (pointer
+`swiss-swatches.css`, `swiss-home.css`. Scripts in `src/scripts/swiss/`: `tilt.ts` (pointer
 tilt: static `.swiss-card` hit area, transform on `.swiss-card-inner`),
-`home-snap.ts` (mouse-wheel glide; trackpads use native CSS snap),
+`home.ts` (the home page, see below),
 `music.ts` + `music-viz.ts` (one shared Audio attached to the document so
 analytics sees plays; analyser canvases measure their `.sw-meter` cell, not
 the pinned canvas box; outro fade, Media Session), `testimonials.ts` (rAF
@@ -277,11 +278,52 @@ and `swiss-about.css` lays every quote out stacked), `filters.ts`,
 `clock.ts`, `reveal.ts` (line wrappers only; no fades). Every script must
 init on `astro:page-load` and clean up on `astro:before-swap`.
 
-**Phones (touch, or ≤899px).** Home is one non-scrolling screen (copy in
-the top half, quadrants in the bottom half; `100svh` so the browser bar is
-excluded; short landscape viewports fall back to content height and
-scroll). No theme switch, no filter chips, no card tags, no selected work,
-no footer on home; socials only on home and about. Touch targets ≥ 44px
+**Home page.** `src/pages/index.astro`, styles `swiss-home.css` (scoped
+under `body.sw-home`, classes `sw-home-*`), script `scripts/swiss/home.ts`,
+content and order `src/data/home.ts`, line graphics
+`src/lib/swiss/home-lines.ts` drawn by `SwissHomeLine.astro`. It is a
+designed page, approved as it is: change what it looks like only when asked.
+- No site header (`hideNav` on `SwissLayout`) and no footer: the hero's three
+  chips are the navigation, the end of the page has a card per section, the
+  socials and the theme switch. The skip link and `<main>` stay.
+- Three fields of colour (paper, purple, ink). Each section lies over the
+  foot of the one before, clipped to a circle that `home.ts` grows with the
+  scroll. Everything is a function of the scroll position, so scrolling back
+  undoes it; only the hero figure's trace-in on load runs on time.
+- Two modes, switched at 900px in both the CSS (two media queries in the
+  motion block) and `home.ts` (`lineMode`): a centre line with a ball at
+  900px and wider, a row of circles at each section's foot below that. Keep
+  the two in step.
+- `HIT` and `DRAW_HIT` in `home.ts` differ on purpose. `HIT` (62% of the
+  screen) is where the ball meets a field's checkpoint and the field opens.
+  The motifs still time themselves from `DRAW_HIT` (72%), where the
+  checkpoint used to be: it was moved later by eye and the drawings were
+  left where they were. Do not merge them.
+- The motifs are drawn by the scroll (`--q`), not played on a timer. That is
+  Rohan's choice.
+- All motion styles sit under `html.js` and `prefers-reduced-motion:
+  no-preference`. Without either, the page is fully built: every field in
+  full, a dome on each boundary, all text shown. `html.js` is set by an
+  inline script in the layout's head before first paint (and after each
+  client-side swap); setting it later made the no-JS layout paint first and
+  jump (the CLS test in `layout-shift.spec.ts` catches this).
+- A project card is one link: the name's anchor is stretched over the whole
+  row, so `.sw-home-row-text` must never get a transform (it would become
+  the box the link stretches to). The row shows the focus ring.
+- `swiss-cards.css` is not loaded on the home page. The drawing wrapper
+  carries `.swiss-card` only so each drawing's `.swiss-card.is-hover` motion
+  applies.
+- Every row in `src/data/home.ts` must be a listed project with a drawing
+  and a card name: the page refuses to build otherwise and
+  `src/data/home.test.ts` checks it. The numbers on the end cards are
+  counted from the content at build time.
+- Tests: `e2e/swiss-home.spec.ts`, the home test in
+  `e2e/swiss-mobile-home.spec.ts`, `src/data/home.test.ts`.
+
+**Phones (touch, or ≤899px).** Home is a poster of one screen (`100svh`:
+disc top right, then name, sentence, chips and scroll cue at the foot) and
+scrolls on from there, with no top bar. No theme switch, no filter chips,
+no card tags; socials only on home and about. Touch targets ≥ 44px
 and copy ≥ 16px are asserted by the mobile specs. The theme switch
 elsewhere is three equal cells (rail on projects/music, boxed in the
 footer), current one inked; the top nav keeps the underline.

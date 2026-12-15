@@ -1,0 +1,22 @@
+---
+// One line graphic of the classic home page, from src/lib/swiss/home-lines.ts.
+// Parts start drawing in order (--at) when the page drives --q (see the motion
+// block of swiss-home.css); with no --q they are simply drawn, as plain
+// undashed strokes. `more` adds the hero figure's continuation (.sw-home-far),
+// which the page draws as its disc grows and which is hidden otherwise.
+import { HOME_LINES, type LineSlot } from '../lib/swiss/home-lines';
+interface Props { slot: LineSlot; more?: boolean }
+const { slot, more } = Astro.props;
+const { shapes, more: far = [] } = HOME_LINES[slot];
+const hero = slot === 'hero';
+const parts = [
+  // --at: when a part starts, as a share of --q. The last starts at .6 at most and takes .33, so all are done before --q is 1.
+  ...shapes.map((s, i) => ({ s, cls: ['sw-home-draw', s.w && `sw-home-${s.w}`], timing: `--at:${((i / shapes.length) * 0.6).toFixed(2)}` })),
+  ...(more ? far : []).map((s) => ({ s, cls: ['sw-home-draw', 'sw-home-far'], timing: `--far:${s.far}` })),
+].map((p) => ({ ...p, style: `${p.s.o ? `opacity:${p.s.o};` : ''}${p.timing}` }));
+---
+<svg class={hero ? 'sw-home-fig' : 'sw-home-motif'} viewBox={hero ? '-125 -125 250 250' : '0 0 400 400'} aria-hidden="true">
+  {parts.map(({ s, cls, style }) => s.c
+    ? <circle class:list={cls} cx={s.c[0]} cy={s.c[1]} r={s.c[2]} pathLength="1" style={style} />
+    : <path class:list={cls} d={s.d} pathLength="1" style={style} />)}
+</svg>

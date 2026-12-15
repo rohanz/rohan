@@ -39,15 +39,16 @@ async function findUngatedHover(page: Page) {
     !/theme-(transit|blueprint)/.test(selector) && !selector.includes('sw-article-art'));
 }
 
-test('a tapped home quadrant does not stay inverted', async ({ page }) => {
+test('a tapped home chip does not stay inverted', async ({ page }) => {
   await page.goto('/');
-  const quad = page.locator('.sw-quad').nth(1);
-  const before = await quad.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const chip = page.locator('.sw-home-ways a').nth(1);
+  const before = await chip.evaluate((el) => getComputedStyle(el).backgroundColor);
   // Tap without following the link, so the page stays to be inspected.
-  await quad.evaluate((el) => el.addEventListener('click', (e) => e.preventDefault(), { once: true }));
-  await quad.tap();
+  await chip.evaluate((el) => el.addEventListener('click', (e) => e.preventDefault(), { once: true }));
+  await chip.tap();
+  await chip.evaluate((el) => (el as HTMLElement).blur()); // focus fills it too; this is about hover
   await page.waitForTimeout(400); // past the background transition
-  expect(await quad.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(before);
+  expect(await chip.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(before);
 });
 
 test('the phone home keeps pull-to-refresh', async ({ page }) => {

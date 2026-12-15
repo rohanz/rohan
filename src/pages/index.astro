@@ -1,48 +1,130 @@
 ---
-import SwissCard from '../components/SwissCard.astro';
+// The classic home page. One form throughout: every field of colour arrives as
+// a disc. Each section lies over the foot of the one before it, clipped to a
+// circle that grows with the scroll (scripts/swiss/home.ts), and the hero disc
+// is the first of those circles. A section is a statement with a line motif,
+// then two projects as cards; the page ends with a card per place to go next.
+// Content and order: src/data/home.ts. Styles: styles/swiss-home.css.
+// The page has no site header (hideNav): the hero's chips are its navigation.
+import SwissHomeLine from '../components/SwissHomeLine.astro';
+import SwissThemeSwitch from '../components/SwissThemeSwitch.astro';
 import SwissLayout from '../layouts/SwissLayout.astro';
 import { getCollection } from 'astro:content';
+import { HOME_SECTIONS } from '../data/home';
+import { SONGS } from '../data/music';
 import { HOME_DESCRIPTION } from '../data/page-meta';
 import { SOCIALS } from '../data/socials';
-const selected = (await getCollection('projects'))
-  .filter((p) => !p.data.unlisted)
-  .sort((a, b) => a.data.order - b.data.order)
-  .slice(0, 4);
+import { STREAMS_STAT } from '../data/stats';
+import { PORTRAIT_SIZES, portrait } from '../lib/portrait';
+import { cardTextFor } from '../lib/swiss/card-text';
+import { drawingFor, headerViewBoxFor } from '../lib/swiss/drawings';
+import '../styles/swiss-home.css';
+
+const listed = (await getCollection('projects')).filter((p) => !p.data.unlisted);
+const sections = HOME_SECTIONS.map((s) => ({
+  ...s,
+  rows: s.rows.map((r) => {
+    const project = listed.find((p) => p.id === r.slug);
+    // An unlisted or missing project must never be linked from the home page.
+    if (!project) throw new Error(`src/data/home.ts: "${r.slug}" is not a listed project`);
+    return { ...r, href: `/projects/${r.slug}`, name: cardTextFor(r.slug), Drawing: drawingFor(r.slug), award: project.data.award, awardEvent: project.data.awardEvent };
+  }),
+}));
+
+// The end of the page: one card per place to go next, each carrying the numbers that belong to it. All are counted
+// from the repository except the streams figure. The placings label names the places on a second line.
+const places = listed.flatMap((p) => (p.data.award ? [p.data.award.split(' ')[0]] : [])).sort();
+const ends = [
+  { name: 'projects', facts: [{ value: String(listed.length), label: 'projects' }, { value: String(places.length), label: `hackathon placings\n${places.join(', ')}` }] },
+  { name: 'music', facts: [{ value: String(SONGS.length), label: 'songs' }, STREAMS_STAT] },
+  { name: 'about', facts: [] },
+];
+// The fields a disc opens: one per section, then the end. The row of circles at each section's foot has one each.
+const fieldCount = sections.length + 1;
+// The layout's idle prefetch of the about portrait reads these from a link to /about; with no header, the chip carries them.
+const photo = await portrait();
 ---
-<SwissLayout title="rohan.jk - software & ai" description={HOME_DESCRIPTION} section="home">
-  <section class="sw-hero">
-    <div class="sw-hero-copy">
-      <p class="sw-label" data-reveal="block">computer engineering at ntu, singapore</p>
-      <h1 class="sw-display sw-display-xl" data-reveal="lines">rohan<br>kulshrestha</h1>
-      <p class="sw-body-lg" data-reveal="block" style="--i:2">i design and build end-to-end products and ai solutions, and make music for fun.</p>
+<SwissLayout title="rohan.jk - software & ai" description={HOME_DESCRIPTION} bodyClass="sw-home" hideNav hideFooter>
+  <section class="sw-home-hero sw-home-paper" aria-label="Rohan Kulshrestha">
+    <!-- Three zones: the label on the top margin, name / sentence / navigation in the middle, socials on the bottom margin. -->
+    <p class="sw-label sw-home-hero-label">computer engineering at ntu, singapore</p>
+    <div class="sw-home-hero-copy">
+      <h1 class="sw-home-name">rohan<br />kulshrestha</h1>
+      <p class="sw-home-hero-line">i design and build end-to-end products and ai solutions, and make music for fun.</p>
+      <nav class="sw-home-ways" aria-label="Sections">
+        <a href="/projects">projects</a>
+        <a href="/music">music</a>
+        <a href="/about" data-portrait-srcset={photo.avifSrcset} data-portrait-sizes={PORTRAIT_SIZES}>about</a>
+      </nav>
     </div>
-    <div class="sw-quads" data-reveal-group data-reveal-cols="2">
-      <a class="sw-quad sw-quad-primary" href="/projects" data-reveal="block"><span class="sw-quad-title">projects</span></a>
-      <a class="sw-quad" href="/music" data-reveal="block"><span class="sw-quad-title">music</span></a>
-      <a class="sw-quad" href="/about" data-reveal="block"><span class="sw-quad-title">about</span></a>
-      <div class="sw-quad sw-quad-contact" data-reveal="block" aria-label="contact">
-        {SOCIALS.map((s) => (
-          <a class="sw-mini" href={s.href} target="_blank" rel="noopener noreferrer">
-            <span class="sw-label">{s.label}</span>
-            <span class="sw-arrow" aria-hidden="true">↗</span>
-          </a>
-        ))}
-      </div>
-    </div>
+    <ul class="sw-home-socials-row" aria-label="Elsewhere">
+      {SOCIALS.map((s) => <li><a class="sw-label sw-link" href={s.href} target="_blank" rel="noopener noreferrer">{s.label.toLowerCase()} <span class="sw-arrow" aria-hidden="true">↗</span></a></li>)}
+    </ul>
+    <span class="sw-home-hero-disc" aria-hidden="true"></span>
+    {/* Without motion the figure sits here, on the static disc. With motion the copy inside the first section shows instead. */}
+    <div class="sw-home-figs sw-home-purple"><SwissHomeLine slot="hero" /></div>
+    <a class="sw-home-cue" href={`#home-${sections[0].id}`} data-home-cue>selected work <span aria-hidden="true">↓</span></a>
+    <span class="sw-home-bar" data-home-bar aria-hidden="true"><i></i></span>
+    <span class="sw-home-path" aria-hidden="true"><i></i></span>
   </section>
-  <section class="sw-selected-work">
-    <div class="sw-wrap sw-section sw-selected-body">
-      <div class="sw-section-head">
-        <h2 class="sw-display sw-display-md">selected work</h2>
-        <a class="sw-label sw-link" href="/projects">all projects</a>
-      </div>
-      <div class="swiss-grid sw-selected-grid" data-reveal-group>
-        {selected.map((p) => <SwissCard slug={p.id} title={p.data.title} summary={p.data.summary} technologies={p.data.technologies} award={p.data.award} awardEvent={p.data.awardEvent} />)}
-      </div>
+  {/* The centre line under the first field: below the hero, outside that field's growing disc, there is only the page. */}
+  <span class="sw-home-path sw-home-under" aria-hidden="true"></span>
+
+  {sections.map((s, n) => <section class:list={['sw-home-sec', `sw-home-${s.field}`, n === 0 && 'sw-home-first', n % 2 === 1 && 'sw-home-flip']} aria-labelledby={`home-${s.id}`} style={`--j:${n}`} data-home-wipe>
+    <span class="sw-home-seed" data-home-seed aria-hidden="true"></span>
+    <span class="sw-home-bar" data-home-bar aria-hidden="true"><i></i></span>
+    {/* With motion the hero figure lives in the first field, behind its content, and is continued outward as the field's disc grows. */}
+    {n === 0 && <div class="sw-home-figs" data-home-fig><SwissHomeLine slot="hero" more /></div>}
+    {/* Running head: these sections are a selection, not everything (the full list is at /projects). */}
+    <p class="sw-home-head">selected work</p>
+    <div class="sw-home-lead">
+      <h2 class="sw-home-statement" id={`home-${s.id}`}>{s.statement}</h2>
+      <div class="sw-home-slot" data-home-slot><SwissHomeLine slot={s.id} /></div>
     </div>
+    <ol class="sw-home-rows">
+      {s.rows.map((r) => <li class="sw-home-row" data-home-row>
+        <div class="sw-home-row-art">
+          {/* .swiss-card: the class each drawing's own motion is keyed on (.swiss-card.is-hover). */}
+          <div class="swiss-card sw-home-art" aria-hidden="true">
+            {r.Drawing && <r.Drawing viewBox={headerViewBoxFor(r.slug)} preserveAspectRatio="xMidYMid meet" />}
+          </div>
+        </div>
+        <div class="sw-home-row-text">
+          {r.award && <p class="sw-home-award"><span class="sw-label">{r.award}</span><span class="sw-label">{r.awardEvent}</span></p>}
+          {/* The name is the row's one link, stretched over the whole row (drawing included). The button is its visible affordance only. */}
+          <h3 class="sw-home-row-name"><a href={r.href}>{r.name}</a></h3>
+          <p class="sw-home-row-desc">{r.text}</p>
+          <span class="sw-home-row-go" aria-hidden="true">view project</span>
+        </div>
+      </li>)}
+    </ol>
+    {/* Without motion: the next field's disc, as a dome on the boundary. */}
+    <span class:list={['sw-home-dome', `sw-home-to-${sections[n + 1]?.field ?? 'paper'}`]} aria-hidden="true"></span>
+    {/* With motion, below 900px, at the foot: one circle per field of the page. The next field's is left out here,
+        because that field's own resting disc sits exactly in its place, filled, and grows from it. */}
+    <svg class:list={['sw-home-seeds', n % 2 === 0 && 'sw-home-left']} viewBox="0 0 720 80" data-home-seeds aria-hidden="true">
+      {[...Array(fieldCount)].map((_, j) => j !== n + 1 && <circle class="sw-home-draw" cx={40 + j * 160} cy="40" r="39" pathLength="1" style={`--at:${(j * 0.15).toFixed(2)}`} />)}
+    </svg>
+    {/* With motion, at 900px and wider: this field's copy of the centre line and its ball. */}
+    <span class="sw-home-path" aria-hidden="true"><i></i></span>
+  </section>)}
+
+  <section class="sw-home-end sw-home-paper" style={`--j:${sections.length}`} data-home-wipe>
+    <span class="sw-home-seed" data-home-seed aria-hidden="true"></span>
+    <span class="sw-home-bar" data-home-bar aria-hidden="true"><i></i></span>
+    <span class="sw-home-path" aria-hidden="true"><i></i></span>
+    <nav class="sw-home-ends" aria-label="Sections">
+      {ends.map((e) => <a href={`/${e.name}`}>
+        <span class="sw-home-ends-name">{e.name}</span>
+        <span class="sw-home-ends-facts">
+          {e.facts.map((f) => <span class="sw-home-fact"><b>{f.value}</b> <span class="sw-label">{f.label}</span></span>)}
+        </span>
+      </a>)}
+    </nav>
+    <ul class="sw-home-socials" aria-label="Elsewhere">
+      {SOCIALS.map((s) => <li><a class="sw-label" href={s.href} target="_blank" rel="noopener noreferrer">{s.label.toLowerCase()} <span class="sw-arrow" aria-hidden="true">↗</span></a></li>)}
+    </ul>
+    <div class="sw-home-switch"><SwissThemeSwitch /></div>
   </section>
-  <script>
-    import '../scripts/swiss/home-snap.ts';
-    import '../scripts/swiss/tilt.ts';
-  </script>
+  <script>import '../scripts/swiss/home.ts';</script>
 </SwissLayout>

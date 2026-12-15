@@ -12,14 +12,17 @@ import { PORTRAIT_SIZES, portrait } from '../lib/portrait';
 interface Props {
   title: string;
   description: string;
-  section?: 'home' | 'music' | 'projects' | 'about';
+  /** The page's entry in the header, marked as current. The home page has no header and passes none. */
+  section?: 'music' | 'projects' | 'about';
   ogImage?: string;
   bodyClass?: string;
   noindex?: boolean;
   /** Pages whose rails already carry the socials and theme switch drop the footer. */
   hideFooter?: boolean;
+  /** The home page carries its own navigation and drops the site header. The skip link and <main> stay. */
+  hideNav?: boolean;
 }
-const { title, description, section, ogImage, bodyClass = '', noindex = false, hideFooter = false } = Astro.props;
+const { title, description, section, ogImage, bodyClass = '', noindex = false, hideFooter = false, hideNav = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const ogAbs = new URL(ogImage ?? '/assets/images/og.png', Astro.site).href;
 const personLd = JSON.stringify({
@@ -40,7 +43,7 @@ const nav = [
 // the right one at idle (see prefetchPortrait below).
 const photo = await portrait();
 ---
-<html lang="en" class:list={['theme-swiss', { 'sw-home': section === 'home' }]} style={`--accent:${DEFAULT_ACCENT.hex}`}>
+<html lang="en" class="theme-swiss" style={`--accent:${DEFAULT_ACCENT.hex}`}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -73,12 +76,19 @@ const photo = await portrait();
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <script is:inline type="application/ld+json" set:html={personLd} />
+    <!-- html.js gates the motion styles (no-JS pages show everything). It is set before the first paint, so a page
+         whose layout depends on it (the home page) never paints its no-JS layout first, and again after each
+         client-side swap, which replaces the classes on <html>. -->
+    <script is:inline>
+      document.documentElement.classList.add('js');
+      document.addEventListener('astro:after-swap', () => document.documentElement.classList.add('js'));
+    </script>
     <ClientRouter />
     <Analytics />
   </head>
   <body class={bodyClass}>
     <a href="#sw-main" class="sr-only">Skip to content</a>
-    <header class="sw-nav">
+    {!hideNav && <header class="sw-nav">
       <div class="sw-wrap sw-nav-inner">
         <a class="sw-wordmark" href="/" aria-label="rohan.jk — home"><SwissLogo class="sw-logo" />rohan.jk</a>
         <nav class="sw-nav-links" aria-label="Primary">
@@ -95,7 +105,7 @@ const photo = await portrait();
         </nav>
         <SwissThemeSwitch />
       </div>
-    </header>
+    </header>}
     <main id="sw-main"><slot /></main>
     {!hideFooter && <footer class="sw-footer">
       <div class="sw-wrap sw-footer-inner">
@@ -163,40 +173,12 @@ const photo = await portrait();
         menu?.addEventListener('click', onMenuClick);
         document.addEventListener('keydown', onKeydown);
         compact.addEventListener('change', onCompactChange);
-        // Arriving on the home page: land on the hero. The router's scroll reset and
-        // the mandatory snap can race, which sometimes settled on selected work.
-        const root = document.documentElement;
-        if (root.classList.contains('sw-home') && !location.hash) {
-          const prev = root.style.scrollSnapType;
-          root.style.scrollSnapType = 'none';
-          window.scrollTo({ top: 0, behavior: 'instant' });
-          requestAnimationFrame(() => { root.style.scrollSnapType = prev; });
-        }
-        const phone = window.matchMedia('(max-width: 899px)');
-        const update = () => nav.classList.toggle('is-visible',
-          phone.matches || !document.documentElement.classList.contains('sw-home') || window.scrollY > 40);
-        update();
-        window.addEventListener('scroll', update, { passive: true });
-        phone.addEventListener('change', update);
-        // 'home' while already on the home page: back to the hero (a same-URL link does nothing by itself).
-        const homeLinks = nav.querySelectorAll<HTMLAnchorElement>('a[href="/"]');
-        const onHome = (e: MouseEvent) => {
-          if (document.documentElement.classList.contains('sw-home')) {
-            e.preventDefault();
-            setMenu(false);
-            window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-          }
-        };
-        homeLinks.forEach((home) => home.addEventListener('click', onHome));
         cleanupNav = () => {
           setMenu(false);
-          window.removeEventListener('scroll', update);
-          phone.removeEventListener('change', update);
           menuButton?.removeEventListener('click', onMenuButton);
           menu?.removeEventListener('click', onMenuClick);
           document.removeEventListener('keydown', onKeydown);
           compact.removeEventListener('change', onCompactChange);
-          homeLinks.forEach((home) => home.removeEventListener('click', onHome));
         };
       }
       document.addEventListener('astro:page-load', initNav);

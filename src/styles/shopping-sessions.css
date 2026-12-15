@@ -1,0 +1,58 @@
+/* Clickstream engine widgets (src/lib/visuals/shopping-sessions.ts). Geometry
+   only: every colour is a palette value the module sets on the card. */
+
+/* Reserve the mounted height so the page does not jump when a widget mounts. */
+.article :is(#ss-ladder, #ss-bins):empty { display: block; margin: 1.4rem 0 2rem; }
+.article #ss-ladder:empty { min-height: 30rem; }
+.article #ss-bins:empty { min-height: 29rem; }
+
+.ss-widget { color: var(--ss-ink); }
+.ss-widget .ss-meta { color: var(--ss-muted); }
+.ss-widget .ss-toggles { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.ss-widget .ss-btn { min-height: 44px; font: inherit; font-size: .95rem; font-weight: 600; line-height: 1.3; padding: .45rem .85rem; white-space: normal; text-align: center; color: var(--ss-ink); }
+.ss-widget .ss-btn.is-active { border-color: var(--ss-accent); color: var(--ss-accent); box-shadow: inset 0 0 0 1px var(--ss-accent); }
+.ss-widget .ss-btn:focus-visible, .ss-widget .ss-ev:focus-visible { outline: 2px solid var(--ss-accent); outline-offset: 2px; }
+
+/* timing bars: label, bar, seconds */
+.qla-visual.ss-widget .ss-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
+.qla-visual.ss-widget .ss-step { display: grid; grid-template-columns: minmax(8rem, 15rem) 1fr 4.6rem; align-items: center; gap: .6rem; margin: 0; padding: 0; font-size: .95rem; line-height: 1.3; }
+.ss-widget .ss-step::before { content: none; }
+.ss-widget .ss-step-track { display: block; height: 14px; }
+.ss-widget .ss-step-bar { display: block; height: 100%; background: var(--ss-muted); opacity: .55; }
+.ss-widget .ss-step.is-final .ss-step-bar { background: var(--ss-accent); opacity: 1; }
+.ss-widget .ss-step.is-final .ss-step-name, .ss-widget .ss-step.is-final .ss-step-s { color: var(--ss-accent); font-weight: 700; }
+.ss-widget .ss-step-s { text-align: right; font-variant-numeric: tabular-nums; color: var(--ss-muted); }
+.ss-widget .ss-note { margin: .9rem 0 0; font-size: .9rem; color: var(--ss-muted); }
+
+/* SVG charts are drawn at the plot's pixel width. */
+.ss-widget .ss-plot { width: 100%; min-width: 0; }
+.ss-widget .ss-svg { display: block; max-width: 100%; height: auto; font-size: 12px; }
+.ss-widget .ss-tick { fill: var(--ss-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.ss-widget .ss-hit { fill: transparent; cursor: pointer; }
+
+.ss-widget .ss-panel { border-top: 1px solid var(--ss-hair); padding-top: .8rem; }
+.ss-widget .ss-panel p { margin: 0 0 .6rem; font-size: 1rem; line-height: 1.55; }
+.ss-widget .ss-panel p:last-child { margin-bottom: 0; }
+
+/* bins */
+.ss-widget .ss-hint { margin: 0 0 .4rem; font-size: .9rem; color: var(--ss-muted); }
+.ss-widget .ss-bin { fill: transparent; stroke: var(--ss-hair); stroke-width: 1; }
+.ss-widget .ss-bin.is-on { fill: var(--ss-faint); }
+.ss-widget .ss-span { stroke: var(--ss-muted); stroke-width: 3; stroke-linecap: round; }
+.ss-widget .ss-ev line { stroke: var(--ss-ink); stroke-width: 2; }
+.ss-widget .ss-ev .ss-ev-hit { fill: transparent; }
+.ss-widget .ss-ev { cursor: pointer; }
+@media (hover: hover) { .ss-widget .ss-ev:hover line { stroke: var(--ss-warn); } } /* touch has no hover; a stuck one would mislead */
+.ss-widget .ss-add { cursor: crosshair; }
+.ss-widget .ss-sess { fill: var(--ss-accent); }
+.ss-widget .ss-sess.is-alt { fill: var(--ss-accent); opacity: .55; }
+.ss-widget .ss-join { stroke: var(--ss-accent); stroke-width: 2; stroke-dasharray: 3 3; }
+.ss-widget .ss-cut { stroke: var(--ss-ink); stroke-width: 1.5; stroke-dasharray: 2 2; }
+.ss-widget .ss-bins-svg { margin-bottom: .6rem; }
+
+@media (max-width: 640px) {
+  .qla-visual.ss-widget .ss-step { grid-template-columns: 1fr 4.2rem; gap: .15rem .5rem; font-size: .9rem; }
+  /* on phones the label sits above its bar so the bar keeps the full width */
+  .ss-widget .ss-step-name { grid-column: 1 / -1; }
+  .ss-widget .ss-btn { flex: 1 1 auto; }
+}

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <style>
+    /* Dirty lines in, clean rows out. At rest, ragged log lines of uneven
+       length, one doubled and one crossed out. On hover each field snaps into
+       its column of a tidy table, the duplicate and the bad line drop away,
+       and the table's frame and header draw in. The snap runs on a registered
+       property (drawing-properties.css), not on transform. Undrawn dashes sit
+       one unit past the path start so round caps leave no dot. */
+    .swiss-ss-seg { transform: translate(calc(var(--dx) * (1 - var(--sessions-snap)) * 1px), calc(var(--dy) * (1 - var(--sessions-snap)) * 1px)); }
+    .swiss-ss-drop { transform: translateY(calc(var(--sessions-snap) * 18px)); }
+    .swiss-ss-frame { stroke-opacity: 0; }
+    .swiss-ss-head { stroke-dasharray: 100 102; stroke-dashoffset: 101; }
+    @media (prefers-reduced-motion: no-preference) {
+      .swiss-ss-seg { transition: --sessions-snap .5s cubic-bezier(.2,.7,.2,1); }
+      .swiss-ss-drop { transition: --sessions-snap .45s ease-in, opacity .45s ease-in; }
+      .swiss-ss-frame { transition: stroke-opacity .3s ease; }
+      .swiss-ss-head { transition: stroke-dashoffset .35s cubic-bezier(.2,.7,.2,1); }
+      .swiss-card.is-hover .swiss-ss-seg { --sessions-snap: 1; transition-delay: var(--d, 0s); }
+      .swiss-card.is-hover .swiss-ss-drop { --sessions-snap: 1; opacity: 0; }
+      .swiss-card.is-hover .swiss-ss-frame { stroke-opacity: .45; transition-delay: .25s; }
+      .swiss-card.is-hover .swiss-ss-head { stroke-dashoffset: 0; transition-delay: var(--d, .45s); }
+    }
+  </style>
+  <!-- the table that the clean rows land in -->
+  <g class="swiss-ss-frame" stroke-width="1.25">
+    <path d="M64 108h272v126H64zM64 136h272M150 108v126M248 108v126"/>
+  </g>
+  <g stroke="var(--accent)" stroke-width="3.5">
+    <path class="swiss-ss-head" style="--d: .45s" pathLength="100" d="M76 122h46"/>
+    <path class="swiss-ss-head" style="--d: .5s" pathLength="100" d="M162 122h56"/>
+    <path class="swiss-ss-head" style="--d: .55s" pathLength="100" d="M260 122h40"/>
+  </g>
+  <!-- four good lines: each field drawn in its column, lifted to its ragged spot at rest -->
+  <g stroke-width="2.5">
+    <path class="swiss-ss-seg" style="--dx: -24; --dy: -62; --d: .00s" d="M76 154h44"/>
+    <path class="swiss-ss-seg" style="--dx: -60; --dy: -62; --d: .03s" d="M162 154h58"/>
+    <path class="swiss-ss-seg" style="--dx: -92; --dy: -62; --d: .06s" d="M260 154h30"/>
+    <path class="swiss-ss-seg" style="--dx: -6; --dy: -36; --d: .06s" d="M76 176h52"/>
+    <path class="swiss-ss-seg" style="--dx: -35; --dy: -36; --d: .09s" d="M162 176h40"/>
+    <path class="swiss-ss-seg" style="--dx: -84; --dy: -36; --d: .12s" d="M260 176h48"/>
+    <path class="swiss-ss-seg" style="--dx: -30; --dy: -10; --d: .12s" d="M76 198h36"/>
+    <path class="swiss-ss-seg" style="--dx: -73; --dy: -10; --d: .15s" d="M162 198h62"/>
+    <path class="swiss-ss-seg" style="--dx: -103; --dy: -10; --d: .18s" d="M260 198h26"/>
+    <path class="swiss-ss-seg" style="--dx: -12; --dy: -8; --d: .18s" d="M76 220h48"/>
+    <path class="swiss-ss-seg" style="--dx: -42; --dy: -8; --d: .21s" d="M162 220h50"/>
+    <path class="swiss-ss-seg" style="--dx: -85; --dy: -8; --d: .24s" d="M260 220h40"/>
+  </g>
+  <!-- a doubled line and a malformed one: they drop away -->
+  <g class="swiss-ss-drop" stroke-width="2.5" stroke-opacity=".5">
+    <path d="M58 100h44M108 100h58"/>
+  </g>
+  <g class="swiss-ss-drop" stroke-width="2.5">
+    <path d="M58 164h52M116 164h96" stroke-opacity=".7"/>
+    <path d="m224 158 12 12m0-12-12 12" stroke-width="2"/>
+  </g>
+</svg>

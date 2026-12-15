@@ -1,6 +1,6 @@
 // Scroll reveal for the swiss theme. Adds `is-in` once per element; groups
 // stagger via --i. Content is visible without JS because the hiding rules
-// are scoped under `.js` (set here on <html>).
+// are scoped under `.js` (set on <html> by SwissLayout's inline head script).
 let observer: IntersectionObserver | null = null;
 
 function splitLines(el: HTMLElement) {
@@ -15,7 +15,6 @@ function splitLines(el: HTMLElement) {
 function init() {
   observer?.disconnect();
   if (!document.documentElement.classList.contains('theme-swiss')) return;
-  document.documentElement.classList.add('js');
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const targets = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'));
   document.querySelectorAll<HTMLElement>('[data-reveal-group]').forEach((group) => {

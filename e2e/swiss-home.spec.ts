@@ -1,0 +1,204 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+import { HOME_SECTIONS } from '../src/data/home';
+import { HOME_DESCRIPTION } from '../src/data/page-meta';
+
+// The classic home page (src/pages/index.astro): its content comes from
+// src/data/home.ts, it has no site header, and its motion is driven by the
+// scroll position (src/scripts/swiss/home.ts). Reduced motion and no-JS must
+// show everything.
+
+const rows = HOME_SECTIONS.flatMap((section) => section.rows);
+const isListed = (slug: string) => {
+  const file = `src/content/projects/${slug}.md`;
+  return existsSync(file) && !/^unlisted:\s*true\s*$/m.test(readFileSync(file, 'utf8'));
+};
+
+function collectErrors(page: Page) {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+  return errors;
+}
+
+test.use({ viewport: { width: 1440, height: 900 } });
+
+test('home renders every section and project card from the content file @smoke', async ({ page, request }) => {
+  await page.goto('/');
+  const sections = page.locator('.sw-home-sec');
+  await expect(sections).toHaveCount(HOME_SECTIONS.length);
+  for (const [n, section] of HOME_SECTIONS.entries()) {
+    await expect(sections.nth(n).getByRole('heading', { level: 2 })).toHaveText(section.statement);
+    const links = sections.nth(n).locator('.sw-home-row-name a');
+    await expect(links).toHaveCount(section.rows.length);
+    for (const [r, row] of section.rows.entries()) {
+      await expect(links.nth(r)).toHaveAttribute('href', `/projects/${row.slug}`);
+      await expect(sections.nth(n).locator('.sw-home-row-desc').nth(r)).toHaveText(row.text);
+      await expect(sections.nth(n).locator('.sw-home-art svg').nth(r)).toBeAttached();
+    }
+  }
+  // Every card opens a project that exists and is listed.
+  for (const row of rows) {
+    expect(isListed(row.slug), `${row.slug} is listed`).toBe(true);
+    expect((await request.get(`/projects/${row.slug}`)).ok(), `/projects/${row.slug}`).toBe(true);
+  }
+});
+
+test('home chips, end cards and theme switch link to the right places', async ({ page }) => {
+  await page.goto('/');
+  const places = ['projects', 'music', 'about'];
+  for (const [n, place] of places.entries()) {
+    await expect(page.locator('.sw-home-ways a').nth(n)).toHaveAttribute('href', `/${place}`);
+    await expect(page.locator('.sw-home-ways a').nth(n)).toHaveText(place);
+    await expect(page.locator('.sw-home-ends a').nth(n)).toHaveAttribute('href', `/${place}`);
+  }
+  // The projects card counts the listed projects.
+  const listedCount = await page.locator('.sw-home-ends a').first().locator('.sw-home-fact b').first().textContent();
+  await page.goto('/projects');
+  const cards = await page.locator('.swiss-card').evaluateAll((all) => all.filter((card) => !card.querySelector('.swiss-card-unlisted')).length);
+  expect(Number(listedCount)).toBe(cards);
+
+  await page.goto('/');
+  const themes = page.locator('.sw-home-switch').getByRole('navigation', { name: 'Site themes' });
+  await expect(themes.locator('[aria-current="true"]')).toHaveText('classic');
+  await expect(themes.getByRole('link', { name: 'transit', exact: true })).toHaveAttribute('href', '/transit');
+  await expect(themes.getByRole('link', { name: 'blueprint', exact: true })).toHaveAttribute('href', '/blueprint/?p=%2Fblueprint');
+  await expect(themes.getByRole('link', { name: 'transit', exact: true })).toHaveAttribute('data-astro-reload', '');
+  // Below 900px the switch is left out by design.
+  await page.setViewportSize({ width: 800, height: 900 });
+  await expect(themes).toBeHidden();
+});
+
+test('home has no site header but keeps the skip link, landmark and page metadata', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.sw-nav')).toHaveCount(0);
+  await expect(page.locator('.sw-footer')).toHaveCount(0);
+  await expect(page.locator('a[href="#sw-main"]')).toHaveText('Skip to content');
+  await expect(page.locator('main#sw-main')).toHaveCount(1);
+  await expect(page).toHaveTitle('rohan.jk - software & ai');
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', HOME_DESCRIPTION);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://www.rohanjk.xyz/');
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', 'https://www.rohanjk.xyz/assets/images/og.png');
+  await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+  expect(JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!)['@type']).toBe('Person');
+});
+
+test('home headings run h1, h2, h3 in order and every card is reachable by keyboard', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // everything laid out, nothing waiting on the scroll
+  await page.goto('/');
+  const levels = await page.locator('main :is(h1, h2, h3, h4, h5, h6)').evaluateAll((all) => all.map((h) => Number(h.tagName[1])));
+  expect(levels.filter((level) => level === 1)).toHaveLength(1);
+  expect(levels[0]).toBe(1);
+  expect(levels.filter((level) => level === 2)).toHaveLength(HOME_SECTIONS.length);
+  expect(levels.filter((level) => level === 3)).toHaveLength(rows.length);
+  levels.forEach((level, i) => { if (i) expect(level - levels[i - 1], `heading ${i}`).toBeLessThanOrEqual(1); });
+
+  // Tab order: skip link, the three chips, the four socials, the cue, then the cards (one stop each).
+  const order: string[] = [];
+  for (let i = 0; i < 9 + rows.length; i++) {
+    await page.keyboard.press('Tab');
+    order.push(await page.evaluate(() => (document.activeElement as HTMLAnchorElement).getAttribute('href') ?? ''));
+    // Whatever has focus shows it: its own outline, or (for a card) the outline of its row.
+    const shown = await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement;
+      const row = el.closest<HTMLElement>('.sw-home-row');
+      return [el, row].some((box) => box && getComputedStyle(box).outlineStyle !== 'none');
+    });
+    expect(shown, `focus is visible on ${order[i]}`).toBe(true);
+  }
+  expect(order.slice(0, 4)).toEqual(['#sw-main', '/projects', '/music', '/about']);
+  expect(order.slice(9)).toEqual(rows.map((row) => `/projects/${row.slug}`));
+  // The last stops on the page are the end cards, the socials and the theme switch.
+  for (const link of await page.locator('.sw-home-end a').all()) {
+    await link.focus();
+    expect(await link.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return style.outlineStyle !== 'none' || style.borderTopColor === getComputedStyle(document.body).color;
+    })).toBe(true);
+  }
+});
+
+test('reduced motion shows the whole home page, built, with nothing clipped', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  for (const field of await page.locator('[data-home-wipe]').all()) {
+    expect(await field.evaluate((el) => getComputedStyle(el).clipPath)).toMatch(/^(none|inset\(0px\))$/);
+  }
+  for (const text of await page.locator('.sw-home-row-text').all()) await expect(text).toHaveCSS('opacity', '1');
+  await expect(page.locator('.sw-home-hero-disc')).toBeVisible();
+  await expect(page.locator('.sw-home-hero .sw-home-fig')).toBeVisible();
+  await expect(page.locator('.sw-home-dome').first()).toBeVisible();
+  // A drawn graphic is a plain stroke, not a dash waiting for the scroll.
+  await expect(page.locator('.sw-home-motif .sw-home-draw').first()).toHaveCSS('stroke-dasharray', 'none');
+  expect(errors).toEqual([]);
+});
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+  test('home shows everything', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('html')).not.toHaveClass(/\bjs\b/);
+    for (const field of await page.locator('[data-home-wipe]').all()) {
+      expect(await field.evaluate((el) => getComputedStyle(el).clipPath)).toBe('none');
+    }
+    for (const text of await page.locator('.sw-home-row-text').all()) await expect(text).toHaveCSS('opacity', '1');
+    await expect(page.locator('.sw-home-ways a')).toHaveCount(3);
+    await expect(page.locator('.sw-home-bar').first()).toBeHidden(); // the native scrollbar stays
+    // The scroll cue is a plain anchor to the first section.
+    await expect(page.locator('.sw-home-cue')).toHaveAttribute('href', `#home-${HOME_SECTIONS[0].id}`);
+    await expect(page.locator(`#home-${HOME_SECTIONS[0].id}`)).toHaveCount(1);
+  });
+});
+
+test('home motion: fields open with the scroll, in line mode at 900px and wider only', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/');
+  await expect(page.locator('.sw-home-hero > .sw-home-path')).toBeVisible();
+  await expect(page.locator('.sw-home-seeds').first()).toBeHidden();
+  const first = page.locator('[data-home-wipe]').first();
+  // At rest the first field is the hero disc: clipped to a circle.
+  expect(await first.evaluate((el) => getComputedStyle(el).clipPath)).toMatch(/^circle\(/);
+  await expect(first).not.toHaveClass(/is-open/);
+  await page.evaluate(() => window.scrollTo({ top: innerHeight, behavior: 'instant' }));
+  await expect(first).toHaveClass(/is-open/);
+  // Scrolling back undoes it.
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await expect(first).not.toHaveClass(/is-open/);
+  // A row's text shows once its field is open and the row is in view.
+  const row = page.locator('[data-home-row]').first();
+  await row.evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 200, behavior: 'instant' }));
+  await expect(row.locator('.sw-home-row-text')).toHaveCSS('opacity', '1');
+
+  // Resizing below 900px swaps the line for the row of circles, and back.
+  await page.setViewportSize({ width: 800, height: 900 });
+  await expect(page.locator('.sw-home-hero > .sw-home-path')).toBeHidden();
+  await expect(page.locator('.sw-home-seeds').first()).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(page.locator('.sw-home-hero > .sw-home-path')).toBeVisible();
+  // The fields still open where the ball meets them after the resize.
+  await page.evaluate(() => window.scrollTo({ top: innerHeight, behavior: 'instant' }));
+  await expect(first).toHaveClass(/is-open/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  expect(errors).toEqual([]);
+});
+
+test('client-side navigation away from home and back starts and stops its script cleanly', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/');
+  const loaded = await page.evaluate(() => performance.timeOrigin);
+  await page.locator('.sw-home-ways a', { hasText: 'projects' }).click();
+  await expect(page).toHaveURL(/\/projects\/?$/);
+  await expect(page.locator('.sw-nav')).toBeVisible();
+  await expect(page.locator('html')).toHaveClass(/\bjs\b/); // kept across the swap
+  await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'home', exact: true }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator('.sw-nav')).toHaveCount(0);
+  await expect(page.locator('.sw-home-hero > .sw-home-path')).toBeVisible();
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(loaded); // no full reload either way
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  const first = page.locator('[data-home-wipe]').first();
+  await page.evaluate(() => window.scrollTo({ top: innerHeight, behavior: 'instant' }));
+  await expect(first).toHaveClass(/is-open/);
+  expect(errors).toEqual([]);
+});

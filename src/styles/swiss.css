@@ -78,43 +78,13 @@ html.theme-swiss .sw-wrap { max-width: var(--max); margin: 0 auto; padding: 0 va
 html.theme-swiss .sw-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: clamp(1rem, 2vw, 2rem); }
 html.theme-swiss .sw-rule { border: 0; border-top: 1px solid var(--hair); margin: 0; }
 html.theme-swiss .sw-section { padding-top: clamp(1.5rem, 2.5vw, 2.5rem); padding-bottom: var(--section); }
-html.theme-swiss .sw-selected-body { padding-top: calc(var(--nav-height) + 2.5rem); }
-/* The last home panel plus the layout footer below it make exactly one screen,
-   so snapping to selected work shows the end of the page. --footer-h is set on
-   the html root so the panel and the footer agree on the footer's height. */
-@media (min-width: 900px) {
-  html.theme-swiss .sw-selected-work { min-height: calc(100vh - var(--footer-h)); min-height: calc(100svh - var(--footer-h)); display: flex; flex-direction: column; }
-  html.theme-swiss .sw-selected-body { flex: 1; min-height: 0; width: 100%; padding-bottom: 2.5rem; display: flex; flex-direction: column; justify-content: center; }
-}
-/* Four cards in a row: the panel is exactly one screen, so the grid shrinks
-   to the room left and each card's art row gives up height first (natural 4:3
-   at most, 6rem at least); text and tags keep their size. The award chip
-   shares the art's grid cell, so it rides the art's bottom edge. Below 600px
-   tall the floor would clip the cards, so the panel grows instead. */
-@media (min-width: 1100px) and (min-height: 600px) {
-  html.theme-swiss .sw-selected-work { height: calc(100svh - var(--footer-h)); }
-  html.theme-swiss .sw-selected-grid { flex: 0 1 auto; min-height: 0; grid-auto-rows: minmax(6rem, max-content) minmax(min-content, 1fr); container-type: inline-size; }
-  html.theme-swiss .sw-selected-grid :is(.swiss-card, .swiss-card-inner) { display: grid; grid-row: span 2; grid-template-rows: subgrid; }
-  html.theme-swiss .sw-selected-grid .swiss-card { container-type: normal; }
-  html.theme-swiss .sw-selected-grid .swiss-card-word { font-size: clamp(1.2rem, 1.75cqw, 2.1rem); }
-  html.theme-swiss .sw-selected-grid .swiss-card-art { grid-area: 1 / 1; justify-self: stretch; align-self: start; aspect-ratio: auto 4 / 3; max-height: 100%; }
-  html.theme-swiss .sw-selected-grid .swiss-card-body { grid-area: 2 / 1; }
-  html.theme-swiss .sw-selected-grid .swiss-card-award.sw-label { grid-area: 1 / 1; position: relative; top: auto; align-self: end; justify-self: end; margin: 0 1.25rem calc(.875rem + 1px) 0; transform: none; }
-}
-/* Short screens tighten the panel's padding so the cards and footer fit. */
-@media (min-width: 900px) and (max-height: 800px) {
-  html.theme-swiss .sw-selected-body { padding-top: calc(var(--nav-height) + 1.5rem); padding-bottom: 1.5rem; }
-  html.theme-swiss .sw-selected-work .sw-section-head { margin-bottom: 1rem; }
-}
 
 /* type utilities */
 html.theme-swiss .sw-label { font-size: 0.75rem; letter-spacing: var(--track-caps); text-transform: uppercase; color: var(--muted); font-weight: 550; }
 html.theme-swiss .sw-display { font-family: var(--font-display); font-weight: 500; letter-spacing: var(--track-display); line-height: 1.05; }
-html.theme-swiss .sw-display-xl { font-weight: 600; font-size: clamp(2.5rem, 4.8vw, 6rem); letter-spacing: -0.03em; }
 html.theme-swiss .sw-display-lg { font-size: clamp(2.4rem, 5.5vw, 5.5rem); }
 html.theme-swiss .sw-display-page { font-size: clamp(1.8rem, 3vw, 3rem); font-weight: 600; }
 html.theme-swiss .sw-display-md { font-size: clamp(1.6rem, 2.6vw, 2.6rem); }
-html.theme-swiss .sw-body-lg { font-size: clamp(1.15rem, 1.5vw, 1.5rem); line-height: 1.4; max-width: 34ch; }
 html.theme-swiss .sw-link { position: relative; }
 html.theme-swiss .sw-link::after { content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform .35s cubic-bezier(.2,.7,.2,1); }
 html.theme-swiss .sw-link:active::after, html.theme-swiss .sw-link:focus-visible::after { transform: scaleX(1); }
@@ -127,8 +97,6 @@ html.theme-swiss .sw-link-ext:active > .sw-arrow { transform: translate(2px, -2p
 
 /* nav + footer */
 html.theme-swiss .sw-nav { position: sticky; top: 0; z-index: 20; background: var(--paper); border-bottom: 1px solid var(--hair); }
-html.theme-swiss.sw-home .sw-nav { position: fixed; inset-inline: 0; opacity: 0; transform: translateY(-100%); transition: opacity 250ms ease, transform 250ms ease; }
-html.theme-swiss.sw-home .sw-nav.is-visible, html.theme-swiss.sw-home .sw-nav:focus-within { opacity: 1; transform: none; }
 html.theme-swiss .sw-nav-inner { display: flex; align-items: center; justify-content: space-between; height: calc(var(--nav-height) - 1px); }
 html.theme-swiss .sw-wordmark { position: relative; font-family: var(--font-display); font-weight: 600; font-size: 1.3rem; letter-spacing: -0.02em; }
 /* The R mark hangs in the left margin, so the wordmark keeps its exact position.
@@ -147,8 +115,6 @@ html.theme-swiss .sw-menu-toggle, html.theme-swiss .sw-mobile-menu { display: no
 html.theme-swiss #sw-main { flex: 1 0 auto; overflow: clip; }
 html.theme-swiss .sw-footer { margin-top: auto; border-top: 1px solid var(--hair); height: var(--footer-h); box-sizing: border-box; display: flex; align-items: center; font-size: 0.875rem; color: var(--muted); }
 html.theme-swiss .sw-footer > .sw-wrap { width: 100%; }
-/* The home footer is shorter, so the four cards and the footer share one screen. */
-html.theme-swiss.sw-home { --footer-h: 4.5rem; }
 html.theme-swiss .sw-footer-inner { display: flex; flex-wrap: wrap; gap: 1rem 2rem; justify-content: space-between; align-items: center; }
 html.theme-swiss .sw-themes { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; }
 
@@ -161,88 +127,13 @@ html.theme-swiss [data-reveal] { --d: calc(var(--i, 0) * 60ms); }
    line wrappers stay only so descenders have room. */
 html.theme-swiss.js [data-reveal="lines"] > .sw-line { display: block; padding-bottom: .12em; margin-bottom: -.12em; }
 
-/* home */
-html.theme-swiss .sw-hero { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 100vh; min-height: 100svh; border-bottom: 1px solid var(--hair); }
-html.theme-swiss .sw-hero-copy { min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: var(--section) var(--gutter) 3rem; }
-html.theme-swiss .sw-hero-copy .sw-label { margin: 0 0 2rem; }
-html.theme-swiss .sw-hero-copy { position: relative; }
-html.theme-swiss .sw-hero-copy h1 { font-size: clamp(2.125rem, 9.8vw, 6rem); margin: 0; font-weight: 600; letter-spacing: -0.03em; }
-html.theme-swiss .sw-hero-copy .sw-body-lg { margin: 2rem 0 0; }
-html.theme-swiss .sw-quads { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; border-left: 1px solid var(--tint-hair); }
-html.theme-swiss .sw-quad { display: flex; flex-direction: column; justify-content: flex-end; padding: 1.5rem; border-right: 1px solid var(--tint-hair); border-bottom: 1px solid var(--tint-hair); min-height: 12rem; background: var(--tint); transition: background .3s ease, color .3s ease; }
-/* One accent cell: the primary destination. */
-html.theme-swiss .sw-quad-primary { background: var(--accent); color: var(--paper); border-right-color: transparent; border-bottom-color: transparent; }
-html.theme-swiss .sw-quad-primary .sw-label { color: inherit; }
-html.theme-swiss .sw-quad:active, html.theme-swiss .sw-quad:is(:focus-visible, :has(:focus-visible)) { background: var(--ink); color: var(--paper); }
-@media (hover: hover) { html.theme-swiss .sw-quad:hover { background: var(--ink); color: var(--paper); } }
-html.theme-swiss .sw-quad:active .sw-label, html.theme-swiss .sw-quad:is(:focus-visible, :has(:focus-visible)) .sw-label { color: inherit; }
-@media (hover: hover) { html.theme-swiss .sw-quad:hover .sw-label { color: inherit; } }
-html.theme-swiss .sw-quad-title { font-family: var(--font-ui); font-weight: 600; font-size: clamp(1.6rem, 2.6vw, 2.8rem); letter-spacing: -0.02em; }
-/* contact quadrant: a 2x2 grid of small squares echoing the outer grid */
-html.theme-swiss .sw-quad-contact { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; padding: 0; }
-html.theme-swiss .sw-quad-contact:active, html.theme-swiss .sw-quad-contact:is(:focus-visible, :has(:focus-visible)) { background: var(--tint); color: var(--ink); }
-@media (hover: hover) { html.theme-swiss .sw-quad-contact:hover { background: var(--tint); color: var(--ink); } }
-html.theme-swiss .sw-mini { display: flex; flex-direction: column; justify-content: space-between; padding: 1.25rem 1.5rem; min-height: 6rem; transition: background .25s ease, color .25s ease; }
-html.theme-swiss .sw-mini:nth-child(odd) { border-right: 1px solid var(--tint-hair); }
-html.theme-swiss .sw-mini:nth-child(-n+2) { border-bottom: 1px solid var(--tint-hair); }
-html.theme-swiss .sw-mini .sw-label { font-size: 0.8125rem; }
-html.theme-swiss .sw-mini .sw-arrow { align-self: flex-end; font-size: 1.4rem; line-height: 1; transition: transform .3s ease; }
-html.theme-swiss .sw-mini:active, html.theme-swiss .sw-mini:focus-visible { background: var(--ink); color: var(--paper); }
-@media (hover: hover) { html.theme-swiss .sw-mini:hover { background: var(--ink); color: var(--paper); } }
-html.theme-swiss .sw-mini:active .sw-label, html.theme-swiss .sw-mini:focus-visible .sw-label { color: inherit; }
-@media (hover: hover) { html.theme-swiss .sw-mini:hover .sw-label { color: inherit; } }
-html.theme-swiss .sw-mini:active .sw-arrow { transform: translate(2px, -2px); }
-@media (hover: hover) { html.theme-swiss .sw-mini:hover .sw-arrow { transform: translate(2px, -2px); } }
-@media (min-width: 900px) {
-  html.theme-swiss .sw-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  html.theme-swiss .sw-hero-copy h1 { font-size: clamp(2.5rem, 4.8vw, 6rem); }
-  html.theme-swiss .sw-hero-copy { padding-left: var(--gutter); }
-}
 html.theme-swiss .sw-section-head { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: baseline; margin-bottom: 1.5rem; }
 
 html.theme-swiss .sw-section-head > h1, html.theme-swiss .sw-section-head > h2 { margin: 0; }
 
-/* Phone shell. The phone home has no top bar: it is one screen whose four
-   quadrants already link to every section (the bar is hidden after the touch
-   rules below). */
+/* Phone shell. */
 @media (max-width: 899px) {
   html.theme-swiss .sw-nav-links a { display: flex; align-items: center; min-height: 44px; }
-
-  /* One phone screen: the copy at its natural height on top, the quadrants
-     filling the rest edge to edge. */
-  html.theme-swiss .sw-hero { height: 100svh; min-height: 0; grid-template-rows: auto minmax(0, 1fr); }
-  /* The phone home is exactly one screen, so it has nothing to scroll; the
-     document stays scrollable so the browser's pull-to-refresh still works. */
-  /* Short viewports (phone landscape) cannot hold the one-screen split; size to content. */
-  @media (max-height: 560px) {
-    html.theme-swiss .sw-hero { height: auto; min-height: 100svh; grid-template-rows: auto auto; }
-    html.theme-swiss .sw-quads { grid-auto-rows: minmax(9rem, auto); }
-    html.theme-swiss .sw-mini { grid-auto-rows: minmax(4.5rem, auto); }
-  }
-  html.theme-swiss .sw-hero-copy {
-    min-height: 0;
-    justify-content: center;
-    /* Sized to its content (no bar above it): the quadrants take the rest. */
-    padding: calc(env(safe-area-inset-top, 0px) + 3rem) var(--gutter) 2.5rem;
-  }
-  html.theme-swiss .sw-hero-copy h1 {
-    font-size: clamp(2.5rem, 11vw, 3.6rem);
-    overflow-wrap: normal;
-    word-break: normal;
-  }
-  html.theme-swiss .sw-hero-copy .sw-label { margin-bottom: .9rem; }
-  html.theme-swiss .sw-hero-copy .sw-body-lg { margin-top: 1rem; font-size: 1.05rem; }
-  html.theme-swiss .sw-quads { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); border-left: 0; border-top: 1px solid var(--tint-hair); min-height: 0; }
-  html.theme-swiss .sw-quad { min-height: 0; padding: 1rem; }
-  html.theme-swiss .sw-quad-contact { padding: 0; }
-  html.theme-swiss .sw-mini { min-width: 0; min-height: 0; padding: .75rem; }
-  html.theme-swiss .sw-mini .sw-label { font-size: .6875rem; }
-  html.theme-swiss .sw-mini .sw-arrow { font-size: 1.1rem; }
-
-  /* Contact is already a 2x2 link directory and themes live in the phone menu,
-     so repeating both in a home footer adds length without adding access. */
-  html.theme-swiss.sw-home .sw-footer { display: none; }
-
   html.theme-swiss .sw-rail-links { width: 100%; min-width: 0; }
   html.theme-swiss .sw-rail-socials,
   html.theme-swiss .sw-rail-links .sw-themes { width: 100%; min-width: 0; }
@@ -317,20 +208,8 @@ html.theme-swiss .sw-section-head > h1, html.theme-swiss .sw-section-head > h2 {
   html.theme-swiss::view-transition-old(root), html.theme-swiss::view-transition-new(root) { animation: none; }
 }
 
-html.theme-swiss .sw-selected-work h2 { font-weight: 600; }
-/* Four cards in one row on wide screens (the projects grid keeps its own counts). */
-@media (min-width: 1100px) { html.theme-swiss .swiss-grid.sw-selected-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-
-/* Home snap: native, compositor-driven. Mandatory with snap-stop so one
-   gesture moves exactly one screen; the second panel ends with the footer. */
-@media (min-width: 900px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  html.theme-swiss.sw-home { scroll-snap-type: y mandatory; }
-  html.theme-swiss.sw-home .sw-hero { scroll-snap-align: start; scroll-snap-stop: always; }
-  html.theme-swiss.sw-home .sw-selected-work { scroll-snap-align: start; scroll-snap-stop: always; }
-}
-
 /* Sticky-rail links: socials + theme switch, reachable without scrolling. */
-/* Rail links as cells, echoing the home contact squares: socials 2x2, themes 1x4. */
+/* Rail links as cells: socials 2x2, themes 1x3. */
 html.theme-swiss .sw-rail-links { display: grid; padding: 0; border-top: 1px solid var(--tint-hair); }
 html.theme-swiss .sw-rail-socials { display: grid; grid-template-columns: 1fr 1fr; }
 html.theme-swiss .sw-rail-socials a { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .5rem 1.25rem; min-height: 2.5rem; box-sizing: border-box; border-right: 1px solid var(--tint-hair); border-bottom: 1px solid var(--tint-hair); transition: background .25s ease, color .25s ease; }
@@ -359,24 +238,18 @@ html.theme-swiss .sw-rail-heading h1 { margin: 0; }
   html.theme-swiss .sw-rail-heading { flex-direction: column; align-items: flex-start; padding: 1.75rem 2rem; }
 }
 
-/* Phones: no theme switcher anywhere, and no social links except the home contact
-   squares and the about bio (rail link blocks and the footer links go). */
+/* Phones: no theme switcher anywhere, and no social links except on the home page
+   and in the about bio (rail link blocks and the footer links go). */
 @media (max-width: 899px), (max-width: 1024px) and (hover: none), (max-width: 1024px) and (pointer: coarse) {
   html.theme-swiss .sw-themes,
   html.theme-swiss .sw-rail-links,
   html.theme-swiss .sw-footer .sw-themes,
-  html.theme-swiss .sw-footer > .sw-wrap > .sw-themes:first-child,
-  html.theme-swiss .sw-selected-work { display: none !important; }
+  html.theme-swiss .sw-footer > .sw-wrap > .sw-themes:first-child { display: none !important; }
 }
 
-/* Touch chrome follows capability even when a phone is rotated. Keep the hero
-   geometry above independent of this navigation breakpoint. */
+/* Touch chrome follows capability even when a phone is rotated. */
 @media (max-width: 1024px) and (hover: none), (max-width: 1024px) and (pointer: coarse) {
-  html.theme-swiss.sw-home .sw-nav { opacity: 1; transform: none; }
   html.theme-swiss .sw-mobile-menu { max-height: calc(100dvh - var(--nav-height)); overflow-y: auto; }
-}
-@media (max-width: 899px) {
-  html.theme-swiss.sw-home .sw-nav { display: none; }
 }
 @media (hover: none), (pointer: coarse) {
   html.theme-swiss .sw-wordmark { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; }

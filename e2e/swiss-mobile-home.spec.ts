@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const routes = ['/', '/projects', '/music', '/about'];
-// The phone home has no top bar (its quadrants link every section).
+// The home page has no top bar at any width (its own chips link every section).
 const barRoutes = routes.filter((route) => route !== '/');
 const phones = [
   { name: 'iPhone 13', viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 },
@@ -24,27 +24,42 @@ for (const phone of phones) {
       isMobile: true,
     });
 
-    test('home stacks into a phone-first hero with no top bar @smoke', async ({ page }, testInfo) => {
+    test('home is a phone-first poster with no top bar @smoke', async ({ page }, testInfo) => {
       const errors: string[] = [];
       page.on('pageerror', (error) => errors.push(error.message));
       page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
 
       await page.goto('/');
-      // The quadrants link every section, so the phone home drops the bar.
-      await expect(page.locator('.sw-nav')).toBeHidden();
-      // One screen: copy fills the upper part, the quads the rest; nothing to scroll.
-      expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
-      const copyBox = (await page.locator('.sw-hero-copy').boundingBox())!;
-      const quadsBox = (await page.locator('.sw-quads').boundingBox())!;
-      expect(quadsBox.y).toBeCloseTo(copyBox.y + copyBox.height, 0);
-      expect(Math.abs(quadsBox.y + quadsBox.height - phone.viewport.height)).toBeLessThanOrEqual(2); // bottom hairline
-      expect(await page.locator('.sw-quads').evaluate((quads) => getComputedStyle(quads).gridTemplateColumns.split(' ').length)).toBe(2);
-      await expect(page.locator('.sw-footer')).toBeHidden();
-      expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType)).toBe('none');
-      expect(await page.locator('.sw-hero-copy h1').evaluate((heading) => heading.scrollWidth <= heading.clientWidth)).toBe(true);
-      await expectNoHorizontalOverflow(page, '/');
+      await expect(page.locator('.sw-nav')).toHaveCount(0);
+      // The hero is one screen: name, sentence, the three chips and the scroll cue all on it.
+      const hero = (await page.locator('.sw-home-hero').boundingBox())!;
+      expect(hero.height).toBeCloseTo(phone.viewport.height, 0);
+      expect(await page.locator('.sw-home-name').evaluate((heading) => heading.getBoundingClientRect().right <= innerWidth)).toBe(true);
+      const chips = page.locator('.sw-home-ways a');
+      await expect(chips).toHaveCount(3);
+      for (const chip of await chips.all()) {
+        const box = (await chip.boundingBox())!;
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        expect(box.y + box.height).toBeLessThanOrEqual(phone.viewport.height);
+      }
+      const cue = (await page.locator('.sw-home-cue').boundingBox())!;
+      expect(cue.height).toBeGreaterThanOrEqual(44);
+      expect(cue.y + cue.height).toBeLessThanOrEqual(phone.viewport.height);
+      // Phones get the row of circles, not the centre line, and no theme switch.
+      await expect(page.locator('.sw-home-hero > .sw-home-path')).toBeHidden();
+      await expect(page.locator('.sw-home-seeds').first()).toBeVisible();
+      await expect(page.getByRole('navigation', { name: 'Site themes' })).toBeHidden();
+      // The page scrolls, with no sideways overflow from top to bottom.
+      const height = await page.evaluate(() => document.documentElement.scrollHeight);
+      expect(height).toBeGreaterThan(phone.viewport.height * 3);
+      for (let y = 0; y < height; y += phone.viewport.height) {
+        await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
+        await expectNoHorizontalOverflow(page, `/ at ${y}px`);
+      }
+      // At the end, every card to another section is a full-width tap target.
+      for (const card of await page.locator('.sw-home-ends a').all()) await expect(card).toBeVisible();
       await testInfo.attach(`swiss-home-${phone.viewport.width}`, {
-        body: await page.screenshot({ fullPage: true }),
+        body: await page.screenshot(),
         contentType: 'image/png',
       });
       expect(errors).toEqual([]);
@@ -80,7 +95,7 @@ test.describe('compact fine-pointer navigation', () => {
   test.use({ viewport: { width: 540, height: 720 }, hasTouch: false, isMobile: false });
 
   test('keeps the 16px primary links in one tappable row when they fit', async ({ page }) => {
-    await page.goto('/projects'); // the home at this width has no bar
+    await page.goto('/projects'); // the home page has no bar
     const primary = page.getByRole('navigation', { name: 'Primary' });
     await expect(primary).toBeVisible();
     await expect(page.getByRole('button', { name: 'menu', exact: true })).toBeHidden();
