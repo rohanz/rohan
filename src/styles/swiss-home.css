@@ -14,9 +14,12 @@
   /* with motion: how far a field runs on under the next one. It must still reach the bottom of the screen when the
      next field's circle finishes growing, or the old colour ends in a straight edge inside the screen. The circle
      finishes with its seed 3svh from the top of the screen (`to` in home.ts) and the seed starts 1rem into the overlap
-     (--seed-y), so the screen's bottom is then 97svh + 1rem into it; the other 2svh are slack. */
-  --under: calc(99svh + 1rem);
-  --lift: 100svh;                               /* ...and how far the next one's box reaches up over it, so its circle is never cut */
+     (--seed-y), so the screen's bottom is then 97svh + 1rem into it; the other 2svh are slack.
+     Both lengths are in lvh, not svh: home.ts times the circle by window.innerHeight, which on a phone grows to
+     the large viewport when the toolbar collapses. Sized in svh the old field then ended short of the screen's
+     bottom and the page showed through in the corner the circle had not reached. */
+  --under: calc(99lvh + 1rem);
+  --lift: 100lvh;                               /* ...and how far the next one's box reaches up over it, so its circle is never cut */
   --seed-y: calc(var(--lift) + 1rem + var(--seed)); /* the resting disc's centre, from the top of that box */
   --sx: var(--axis);                            /* ...and from its left */
 }

@@ -4,7 +4,7 @@
 /* Reserve the mounted height so the page does not jump when a widget mounts. */
 .article :is(#ss-ladder, #ss-bins):empty { display: block; margin: 1.4rem 0 2rem; }
 .article #ss-ladder:empty { min-height: 30rem; }
-.article #ss-bins:empty { min-height: 29rem; }
+.article #ss-bins:empty { min-height: 32.5rem; }
 
 .ss-widget { color: var(--ss-ink); }
 .ss-widget .ss-meta { color: var(--ss-muted); }
@@ -36,6 +36,12 @@
 
 /* bins */
 .ss-widget .ss-hint { margin: 0 0 .4rem; font-size: .9rem; color: var(--ss-muted); }
+/* Adding an event from the keyboard: a quiet row under the hint. The field is an underline, so it sits with
+   each theme's buttons whatever their corners; 1rem type keeps iOS from zooming in on focus. */
+.ss-widget .ss-add-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; margin: 0 0 .8rem; }
+.ss-widget .ss-minute-label { font-size: .9rem; color: var(--ss-muted); }
+.ss-widget .ss-minute { width: 4.5rem; min-height: 44px; padding: 0 .3rem; border: 0; border-bottom: 1px solid var(--ss-muted); border-radius: 0; background: transparent; color: var(--ss-ink); font: inherit; font-size: 1rem; font-variant-numeric: tabular-nums; }
+.ss-widget .ss-minute:focus-visible { outline: 2px solid var(--ss-accent); outline-offset: 2px; }
 .ss-widget .ss-bin { fill: transparent; stroke: var(--ss-hair); stroke-width: 1; }
 .ss-widget .ss-bin.is-on { fill: var(--ss-faint); }
 .ss-widget .ss-span { stroke: var(--ss-muted); stroke-width: 3; stroke-linecap: round; }

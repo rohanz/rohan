@@ -131,12 +131,41 @@ function mountBins(node: HTMLElement, options: ShoppingSessionsOptions, cleanups
     render(i < BIN_PRESETS.length ? i : -1);
   });
   const hint = el('p', 'ss-hint', 'Tap the timeline to add an event; tap an event to remove it.');
+  // The same two actions without a pointer: this field adds an event, and each event on the timeline is a
+  // button that removes itself (Enter or Space).
+  const addRow = el('form', 'ss-add-row');
+  const minute = el('input', 'ss-minute');
+  minute.type = 'number';
+  minute.min = '0';
+  minute.max = String(SPAN / MIN - 1);
+  minute.step = '1';
+  minute.inputMode = 'numeric';
+  minute.required = true;
+  minute.id = 'ss-minute';
+  const minuteLabel = el('label', 'ss-minute-label', 'or add one at minute');
+  minuteLabel.htmlFor = minute.id;
+  const addButton = el('button', 'qla-btn ss-btn', 'add');
+  addButton.type = 'submit';
+  addRow.append(minuteLabel, minute, addButton);
   const plot = el('div', 'ss-plot');
   const out = el('div', 'ss-panel');
   out.setAttribute('aria-live', 'polite');
-  body.append(t.bar, hint, plot, out);
+  body.append(t.bar, hint, addRow, plot, out);
   let width = 0;
   let preset = 0;
+  const MAX_EVENTS = 40;
+  const addEvent = (v: number) => {
+    if (v < 0 || v >= SPAN || ts.length >= MAX_EVENTS) return;
+    ts.push(v);
+    render(-1);
+  };
+  const onAdd = (e: Event) => {
+    e.preventDefault();
+    // The browser only submits a whole minute inside the timeline (required, min, max, step) and says so otherwise.
+    addEvent(Number(minute.value) * MIN);
+  };
+  addRow.addEventListener('submit', onAdd);
+  cleanups.push(() => addRow.removeEventListener('submit', onAdd));
 
   function draw() {
     if (!width) return;
@@ -167,13 +196,20 @@ function mountBins(node: HTMLElement, options: ShoppingSessionsOptions, cleanups
     hit.addEventListener('click', (ev) => {
       const r = chart.getBoundingClientRect();
       const v = Math.round((((ev as MouseEvent).clientX - r.left - m.l) / (W - m.l - m.r)) * SPAN / 1000) * 1000;
-      if (v >= 0 && v < SPAN && ts.length < 40) { ts.push(v); render(-1); }
+      addEvent(v);
     });
     chart.append(hit);
     ts.forEach((v, i) => {
       const g = svg('g', { class: 'ss-ev', tabindex: 0, role: 'button', 'aria-label': `event at ${clock(v)}; remove` });
       g.append(svg('line', { x1: x(v), x2: x(v), y1: yEv - 14, y2: yEv + 14 }), svg('circle', { cx: x(v), cy: yEv, r: 9, class: 'ss-ev-hit' }));
-      const remove = (e: Event) => { e.stopPropagation(); ts.splice(i, 1); render(-1); };
+      const remove = (e: Event) => {
+        e.stopPropagation();
+        ts.splice(i, 1);
+        render(-1);
+        // The timeline was redrawn, which dropped the focus with the old button. From the keyboard, carry on at the
+        // event now in its place (or the last one), or at the add field once none are left.
+        if (e.type === 'keydown') (plot.querySelectorAll<SVGGElement>('.ss-ev')[Math.min(i, ts.length - 1)] ?? minute).focus();
+      };
       g.addEventListener('click', remove);
       g.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter' || (e as KeyboardEvent).key === ' ') { e.preventDefault(); remove(e); } });
       chart.append(g);

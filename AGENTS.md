@@ -307,6 +307,20 @@ designed page, approved as it is: change what it looks like only when asked.
   inline script in the layout's head before first paint (and after each
   client-side swap); setting it later made the no-JS layout paint first and
   jump (the CLS test in `layout-shift.spec.ts` catches this).
+- `--under` and `--lift` (the overlap between fields) are in `lvh`, the
+  rest in `svh`. `home.ts` times each disc by `window.innerHeight`, which on
+  a phone grows to the large viewport when the toolbar collapses; with the
+  overlap in `svh` the old field ended above the bottom of the screen and
+  the page showed through in a corner. Not reproducible in desktop Chromium,
+  where the units are equal.
+- `home.ts` restarts itself when `prefers-reduced-motion` changes while the
+  page is open, and its cleanups clear every inline style and class it set,
+  so the static layout is never left with a half-grown clip. Keep cleanups
+  complete when adding state. The scroll draw and the load trace-in have
+  separate frame handles, both cancelled on cleanup.
+- Keyboard focus on a link in a field that is still closed scrolls its card
+  to the middle and far enough for the field to open (`onFocus` in
+  `home.ts`). Without it, Tab could land on a card hidden outside its disc.
 - A project card is one link: the name's anchor is stretched over the whole
   row, so `.sw-home-row-text` must never get a transform (it would become
   the box the link stretches to). The row shows the focus ring.

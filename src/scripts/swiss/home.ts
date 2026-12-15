@@ -73,11 +73,16 @@ function initScroll(): () => void {
   let figGone = 1;   // the scroll position by which it has faded out
   let intro = 0;     // the figure's trace-in on load, 0 to 1
   let vh = 0;
-  let raf = 0;
+  // Two frame handles: the scroll draw and the trace-in each queue their own, so neither loses track of the other's
+  // and cleanup can cancel both. `disposed` stops a callback that was already due from touching a page that has gone.
+  let drawRaf = 0;
+  let introRaf = 0;
+  let disposed = false;
   let last = { reach: -1, q: -1 };
 
   const draw = () => {
-    raf = 0;
+    drawRaf = 0;
+    if (disposed) return;
     const y = window.scrollY;
     wipes.forEach((el, i) => {
       const w = plan[i];
@@ -144,7 +149,8 @@ function initScroll(): () => void {
       const cy = seed.offsetTop + r;
       // The first section starts under the hero and grows over the first 60% of a
       // screen. The others finish with their seed 3% of a screen from the top
-      // (--under in swiss-home.css is worked out from that 3%). They start once the seed
+      // (--under in swiss-home.css is worked out from that 3%, in lvh: `vh` here is
+      // never more than that, whatever a phone's toolbar is doing). They start once the seed
       // is whole on screen, and not before the last row of the section above has
       // been read: the seed sits right under that row, so the circle waits until
       // the row's middle has climbed to 30% of the screen, then opens quickly.
@@ -182,15 +188,17 @@ function initScroll(): () => void {
     }
     draw();
   };
-  const wake = () => { raf ||= requestAnimationFrame(draw); };
+  const wake = () => { drawRaf ||= requestAnimationFrame(draw); };
   measure(); // before any scroll event can draw
   const began = performance.now();
   const traceIn = (now: number) => {
+    introRaf = 0;
+    if (disposed) return;
     intro = clamp((now - began) / 1100);
     draw();
-    if (intro < 1) raf = requestAnimationFrame(traceIn);
+    if (intro < 1) introRaf = requestAnimationFrame(traceIn);
   };
-  raf = requestAnimationFrame(traceIn);
+  introRaf = requestAnimationFrame(traceIn);
   const ro = new ResizeObserver(measure);
   ro.observe(document.body);
   window.addEventListener('scroll', wake, { passive: true });
@@ -199,12 +207,35 @@ function initScroll(): () => void {
   // anchor would (without this script, or with reduced motion, it stays a plain anchor).
   const onCue = (e: Event) => { e.preventDefault(); window.scrollTo({ top: plan[0].to, behavior: 'smooth' }); };
   cue?.addEventListener('click', onCue);
+  // Keyboard focus on a link in a field that is still closed (a card further down, an end card): the browser only
+  // scrolls the link to the edge of the screen, where the field's disc has not reached it, so it would be focused
+  // and unseen. Bring its card to the middle, and far enough for the field to be open. Not for a mouse press, which
+  // focuses too: that link is already under the pointer.
+  const onFocus = (e: FocusEvent) => {
+    const link = e.target as HTMLElement;
+    const i = wipes.findIndex((el) => el.contains(link));
+    if (i < 0 || !link.matches(':focus-visible')) return;
+    (link.closest('[data-home-row]') ?? link).scrollIntoView({ block: 'center', behavior: 'instant' });
+    if (window.scrollY < plan[i].to) window.scrollTo({ top: Math.ceil(plan[i].to), behavior: 'instant' });
+    draw();
+  };
+  document.addEventListener('focusin', onFocus);
   return () => {
+    disposed = true;
     ro.disconnect();
     cue?.removeEventListener('click', onCue);
-    cancelAnimationFrame(raf);
+    document.removeEventListener('focusin', onFocus);
+    cancelAnimationFrame(drawRaf);
+    cancelAnimationFrame(introRaf);
     window.removeEventListener('scroll', wake);
     window.removeEventListener('resize', measure);
+    // Hand everything this script set back to the stylesheet: the page may stay up without it (reduced motion
+    // switched on while it is open), and its static layout must not keep a half-grown clip.
+    for (const el of wipes) { el.style.clipPath = ''; el.classList.remove('is-open'); }
+    for (const el of [...slots, ...rows]) { el.style.removeProperty('--q'); el.classList.remove('is-done'); }
+    for (const b of balls) b.style.transform = '';
+    if (fig) { fig.style.opacity = ''; fig.style.removeProperty('--reach'); fig.style.removeProperty('--q'); fig.classList.remove('is-done', 'is-far-done'); }
+    if (cue) { cue.style.opacity = ''; cue.style.visibility = ''; }
   };
 }
 
@@ -261,7 +292,16 @@ function initRows(): () => void {
     const art = artOf(row);
     if (art) arts.observe(art);
   });
-  return () => { document.removeEventListener('sw-home-open', onOpen); text.disconnect(); arts.disconnect(); };
+  return () => {
+    document.removeEventListener('sw-home-open', onOpen);
+    text.disconnect();
+    arts.disconnect();
+    rows.forEach((row) => {
+      row.classList.remove('is-in');
+      const art = artOf(row);
+      if (art) { art.removeAttribute('data-home-seen'); reset(art); }
+    });
+  };
 }
 
 // The scroll indicator: one thumb per field (see swiss-home.css), all moved alike. The page scrolls natively; this only
@@ -321,10 +361,14 @@ function initBar(): () => void {
 
 let cleanups: (() => void)[] = [];
 const stop = () => { cleanups.forEach((c) => c()); cleanups = []; };
-document.addEventListener('astro:page-load', () => {
+const start = () => {
   stop();
   if (document.body.classList.contains('sw-home')) cleanups = [initScroll(), initRows(), initBar()];
-});
+};
+document.addEventListener('astro:page-load', start);
 document.addEventListener('astro:before-swap', stop);
+// initScroll and initRows read the motion preference once, so a change while the page is open starts them again:
+// the cleanups hand the page back to the stylesheet, and the new run does nothing if motion is now reduced.
+window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', start);
 
 export {}; // a module, so its names stay out of the other page scripts

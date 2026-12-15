@@ -290,3 +290,45 @@ for (const [theme, width] of [['', 390], ['', 1440], ['/transit', 1440]] as cons
     expect(Math.abs(await height() - before)).toBeLessThanOrEqual(1);
   });
 }
+
+// The clickstream timeline takes a pointer to place an event; the minute field and the event buttons are the
+// same two actions from the keyboard.
+for (const width of [1280, 390]) {
+  test(`clickstream timeline adds and removes events from the keyboard at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/projects/shopping-sessions');
+    const widget = page.locator('#ss-bins');
+    await widget.scrollIntoViewIfNeeded();
+    const events = widget.locator('.ss-ev');
+    await widget.getByRole('button', { name: 'clear', exact: true }).click();
+    await expect(events).toHaveCount(0);
+
+    const minute = widget.getByLabel('or add one at minute');
+    for (const value of ['10', '25', '70']) {
+      await minute.fill(value);
+      await minute.press('Enter');
+    }
+    await expect(events).toHaveCount(3);
+    await expect(widget.locator('.ss-panel')).toContainText('2 sessions');
+    // An entry outside the four hours adds nothing.
+    await minute.fill('999');
+    await minute.press('Enter');
+    await expect(events).toHaveCount(3);
+
+    // Removing from the keyboard keeps the focus on the timeline, then hands it to the field when none are left.
+    await events.first().focus();
+    await page.keyboard.press('Enter');
+    await expect(events).toHaveCount(2);
+    await expect(events.first()).toBeFocused();
+    await page.keyboard.press(' ');
+    await page.keyboard.press('Enter');
+    await expect(events).toHaveCount(0);
+    await expect(minute).toBeFocused();
+
+    // The row fits the card and its controls are finger-sized.
+    for (const control of [minute, widget.getByRole('button', { name: 'add', exact: true })]) {
+      expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  });
+}

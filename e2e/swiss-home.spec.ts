@@ -202,3 +202,88 @@ test('client-side navigation away from home and back starts and stops its script
   await expect(first).toHaveClass(/is-open/);
   expect(errors).toEqual([]);
 });
+
+// True when the focused link is on screen, not covered or clipped away (a field's closed disc hides whatever is
+// outside it, and hidden parts cannot be hit), and its card's text has faded in.
+const focusedLinkIsShown = (page: Page) => page.evaluate(() => {
+  const link = document.activeElement as HTMLElement;
+  const box = link.getBoundingClientRect();
+  const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+  const row = link.closest('.sw-home-row');
+  const text = row?.querySelector('.sw-home-row-text');
+  return box.top >= 0 && box.bottom <= innerHeight
+    && !!hit && (link.contains(hit) || !!row?.contains(hit))
+    && (!text || getComputedStyle(text).opacity === '1');
+});
+
+test('with motion on, a card focused by keyboard is brought into its opened field', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/');
+  // Skip link, three chips, four socials, the cue: then the cards, section after section.
+  for (let i = 0; i < 9; i++) await page.keyboard.press('Tab');
+  for (const row of rows) {
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => (document.activeElement as HTMLAnchorElement).getAttribute('href'))).toBe(`/projects/${row.slug}`);
+    await expect.poll(() => focusedLinkIsShown(page), { message: `${row.slug} is shown when focused` }).toBe(true);
+  }
+  // On into the end of the page: its three cards.
+  for (const place of ['projects', 'music', 'about']) {
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => (document.activeElement as HTMLAnchorElement).getAttribute('href'))).toBe(`/${place}`);
+    await expect.poll(() => focusedLinkIsShown(page), { message: `end card ${place} is shown when focused` }).toBe(true);
+  }
+  // And back up through every card.
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Shift+Tab');
+  for (const row of [...rows].reverse()) {
+    await page.keyboard.press('Shift+Tab');
+    expect(await page.evaluate(() => (document.activeElement as HTMLAnchorElement).getAttribute('href'))).toBe(`/projects/${row.slug}`);
+    await expect.poll(() => focusedLinkIsShown(page), { message: `${row.slug} is shown going back` }).toBe(true);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('changing the reduced-motion setting while the page is open leaves the content visible both ways', async ({ page }) => {
+  const errors = collectErrors(page);
+  const fields = page.locator('[data-home-wipe]');
+  const lastRow = page.locator('[data-home-row]').last();
+  const scrollToRow = () => lastRow.evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 200, behavior: 'instant' }));
+  const rowIsShown = () => lastRow.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + 40);
+    return !!hit && el.contains(hit) && getComputedStyle(el.querySelector('.sw-home-row-text')!).opacity === '1';
+  });
+
+  // Motion on, part way through a field's opening: its clip is set inline by the script.
+  await page.goto('/');
+  await page.evaluate(() => window.scrollTo({ top: innerHeight * 0.3, behavior: 'instant' }));
+  await expect.poll(() => fields.first().evaluate((el) => el.style.clipPath)).toMatch(/^circle\(/);
+  // Motion off, no reload: the script lets go and the static page is whole.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const field of await fields.all()) {
+    await expect.poll(() => field.evaluate((el) => `${el.style.clipPath}|${getComputedStyle(el).clipPath}`)).toMatch(/^\|(none|inset\(0px\))$/);
+    await expect(field).not.toHaveClass(/is-open/);
+  }
+  for (const text of await page.locator('.sw-home-row-text').all()) await expect(text).toHaveCSS('opacity', '1');
+  await scrollToRow();
+  await expect.poll(rowIsShown).toBe(true);
+
+  // Motion back on, no reload: the script drives the fields again, so one scrolled to is open, not left as a closed disc.
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect.poll(() => fields.first().evaluate((el) => getComputedStyle(el).clipPath)).toMatch(/^circle\(/);
+  await scrollToRow();
+  await expect(fields.nth(HOME_SECTIONS.length - 1)).toHaveClass(/is-open/);
+  await expect.poll(rowIsShown).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('a page loaded with reduced motion works when motion is then turned on', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const row = page.locator('[data-home-row]').nth(3);
+  await row.evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 200, behavior: 'instant' }));
+  await expect(page.locator('[data-home-wipe]').nth(1)).toHaveClass(/is-open/);
+  await expect(row.locator('.sw-home-row-text')).toHaveCSS('opacity', '1');
+});
