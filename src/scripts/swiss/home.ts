@@ -90,11 +90,11 @@ function initScroll(): () => void {
   let disposed = false;
   let last = { reach: -1, q: -1 };
   // ripple: the rings round each later field's checkpoint (svg[data-home-ripple], one per field after
-  // the first; styles in swiss-home.css). `unit` is one unit of its drawing in px; `reach` and `opacity` are what was
+  // the first; styles in swiss-home.css). `unit` is one unit of its drawing in px, `gone` the scroll by which it has faded out; `reach` and `opacity` are what was
   // last written, so a field that is not changing costs nothing.
   const ripples = wipes.map((el) => {
     const svg = el.querySelector<SVGSVGElement>('[data-home-ripple]');
-    return svg && { svg, unit: 1, reach: -1, opacity: '' };
+    return svg && { svg, unit: 1, gone: 1, reach: -1, opacity: '' };
   });
   let end = 0; // how far the page scrolls. Read in measure: reading it in draw, after the writes, forced a layout.
 
@@ -114,14 +114,12 @@ function initScroll(): () => void {
       }
       // ripple. --reach is the disc's radius in the drawing's units: each ring draws once the disc
       // holds it (the .sw-home-far rule), so the rings run outward with the disc and back in when scrolling up.
-      // Like the hero figure they dim to a faint backdrop as the disc grows, then go over the next quarter screen
-      // of scroll (or what is left of the page, for the last field), so nothing is left behind the heading and cards.
+      // Like the hero figure they dim to a faint backdrop as the disc grows, then are gone by `rip.gone` (see measure).
       const rip = ripples[i];
       if (rip && lineMode) {
         const grown = p ** 1.6;
         const reach = Math.round((w.r + (w.full - w.r) * grown) / rip.unit);
-        const fade = Math.max(1, Math.min(vh * 0.25, end - w.to));
-        const opacity = (lerp(1, 0.3, grown) * (1 - clamp((y - w.to) / fade))).toFixed(3);
+        const opacity = (lerp(1, 0.3, grown) * (1 - clamp((y - w.to) / (rip.gone - w.to)))).toFixed(3);
         if (reach !== rip.reach) rip.svg.style.setProperty('--reach', String((rip.reach = reach)));
         if (opacity !== rip.opacity) rip.svg.style.opacity = rip.opacity = opacity;
       }
@@ -197,7 +195,6 @@ function initScroll(): () => void {
     });
     stops = plan.slice(1).map((w) => w.from);
     end = document.documentElement.scrollHeight - vh;
-    for (const rip of ripples) if (rip) rip.unit = rip.svg.getBoundingClientRect().width / rip.svg.viewBox.baseVal.width || 1; // ripple
     slotMids = slots.map((s) => { const b = s.getBoundingClientRect(); return b.top + b.height / 2 + window.scrollY; });
     rowTops = rows.map((s) => s.getBoundingClientRect().top + window.scrollY);
     slotOpen = slots.map((s) => {
@@ -218,6 +215,13 @@ function initScroll(): () => void {
       figFar = 90 + Math.max(0, ...Array.from(fig.querySelectorAll<SVGElement>('.sw-home-far'), (p) => Number(p.style.getPropertyValue('--far'))));
       figGone = Math.max(plan[0].to + 1, firstRow.getBoundingClientRect().top + window.scrollY - vh * 0.85);
     }
+    // ripple: each fades out over the same stretch of scroll after its field opens as the hero figure does after the
+    // first (Rohan's choice: the first one's pace everywhere), cut short only by the end of the page.
+    ripples.forEach((rip, i) => {
+      if (!rip) return;
+      rip.unit = rip.svg.getBoundingClientRect().width / rip.svg.viewBox.baseVal.width || 1;
+      rip.gone = Math.max(plan[i].to + 1, Math.min(plan[i].to + figGone - plan[0].to, end));
+    });
     draw(window.scrollY);
   };
   measure(); // before any scroll event can draw

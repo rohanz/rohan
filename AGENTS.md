@@ -301,7 +301,9 @@ designed page, approved as it is: change what it looks like only when asked.
   left where they were. Do not merge them.
 - Ripples: each field after the first has rings round its checkpoint
   (`svg[data-home-ripple]`, 900px and wider only), drawn outward by `--reach`
-  as its disc grows and faded out after it opens. They are deliberately much
+  as its disc grows and faded out after it opens, over the same stretch of
+  scroll as the hero figure fades after the first field opens (Rohan liked
+  the first one's pace; they used to differ by screen size). They are deliberately much
   quieter than the hero figure's, and each ring out starts fainter than the
   last so they trail off (Rohan's choices). The hero disc and its own
   continuation are separate and were left as they are.
