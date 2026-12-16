@@ -287,3 +287,18 @@ test('a page loaded with reduced motion works when motion is then turned on', as
   await expect(page.locator('[data-home-wipe]').nth(1)).toHaveClass(/is-open/);
   await expect(row.locator('.sw-home-row-text')).toHaveCSS('opacity', '1');
 });
+
+test('later fields carry a ripple that trails off, and the first field has none', async ({ page }) => {
+  await page.goto('/');
+  // One per field after the first (the first field's is the hero figure's own continuation).
+  const ripples = page.locator('[data-home-ripple]');
+  await expect(ripples).toHaveCount(HOME_SECTIONS.length);
+  await expect(page.locator('.sw-home-first [data-home-ripple]')).toHaveCount(0);
+  const opacities = await ripples.first().locator('circle').evaluateAll((rings) => rings.map((ring) => +(ring as SVGElement).style.opacity));
+  expect(opacities.length).toBeGreaterThan(6);
+  // Each ring out starts fainter than the one before.
+  for (let k = 1; k < opacities.length; k += 1) expect(opacities[k]).toBeLessThan(opacities[k - 1]);
+  // Row-of-circles mode (below 900px) shows no ripple.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(ripples.first()).toBeHidden();
+});

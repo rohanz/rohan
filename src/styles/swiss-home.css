@@ -52,6 +52,7 @@ html.theme-swiss .sw-home .sw-label { color: inherit; }
 .sw-home .sw-home-draw.sw-home-faint { opacity: .55; }
 .sw-home .sw-home-fig .sw-home-draw { stroke-width: .9; }
 .sw-home .sw-home-fig .sw-home-draw.sw-home-firm { stroke-width: 2; }
+.sw-home .sw-home-ripple { display: none; } /* ripple: with motion at 900px and wider only, see the motion block */
 .sw-home .sw-home-far { visibility: hidden; } /* the figure's continuation: only with motion, as its disc grows */
 
 /* ---------- hero ---------- */
@@ -237,6 +238,19 @@ html.theme-swiss .sw-home-switch .sw-themes > a:is(:focus-visible, :active) { ba
     html.js .sw-home .sw-home-path.sw-home-under { top: 100svh; bottom: auto; height: 100svh; z-index: 1; background: rgb(from var(--ink) r g b / .4); }
     html.js .sw-home .sw-home-path i { position: fixed; z-index: 4; left: calc(var(--sx) - var(--seed)); top: calc(var(--seed) * -1); width: calc(var(--seed) * 2); aspect-ratio: 1; border-radius: 50%; background: var(--hot); transform: translateY(20svh); will-change: transform; }
     html.js .sw-home .sw-home-hero .sw-home-path i { z-index: 1; } /* under the later fields, like the hero's bar */
+    /* checkpoint in front of the line: a field at rest is its checkpoint dot, and its own copy of the
+       line used to show across the dot. The line is now left out until the field starts to open (.is-opening,
+       from home.ts), so the dot is solid and the line of the field before runs behind it. The ball sits exactly
+       on the dot at that moment, so the line arriving under it is not seen. Not the first field: its disc is the
+       hero's, not a checkpoint. */
+    html.js .sw-home [data-home-wipe]:not(.sw-home-first, .is-opening) > .sw-home-path { background: none; }
+    /* ripple: rings round a later field's checkpoint, like the hero figure's continuation round the
+       first disc. One svg per field, centred on the checkpoint, behind the field's content (z-index -1, as
+       .sw-home-figs), in the hero figure's units (--u is one unit; 1320 is the viewBox in index.astro), with a thinner stroke. Each ring is a .sw-home-far
+       part: drawn once the growing disc holds all of it, from --reach (the disc's radius in units, set on the svg
+       by home.ts, which also fades it). Nothing is laid out by it and it takes no pointer events. */
+    html.js .sw-home .sw-home-ripple { --u: calc(var(--disc) * .38 / 250); --w: calc(var(--u) * 1320); display: block; position: absolute; z-index: -1; left: calc(var(--sx) - var(--w) / 2); top: calc(var(--seed-y) - var(--w) / 2); width: var(--w); height: var(--w); overflow: visible; pointer-events: none; opacity: 0; }
+    html.js .sw-home .sw-home-ripple .sw-home-draw { stroke-width: .7; } /* the hero figure's is .9 */
   }
   html.js .sw-home .sw-home-sec { padding-bottom: calc(var(--under) + 1.5rem); }
   /* The first field's circle is the hero disc: it lies over the whole hero. */

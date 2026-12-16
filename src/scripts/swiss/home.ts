@@ -79,6 +79,14 @@ function initScroll(): () => void {
   let introRaf = 0;
   let disposed = false;
   let last = { reach: -1, q: -1 };
+  // ripple: the rings round each later field's checkpoint (svg[data-home-ripple], one per field after
+  // the first; styles in swiss-home.css). `unit` is one unit of its drawing in px; `reach` and `opacity` are what was
+  // last written, so a field that is not changing costs nothing.
+  const ripples = wipes.map((el) => {
+    const svg = el.querySelector<SVGSVGElement>('[data-home-ripple]');
+    return svg && { svg, unit: 1, reach: -1, opacity: '' };
+  });
+  let rippleEnd = 0; // how far the page scrolls
 
   const draw = () => {
     drawRaf = 0;
@@ -94,6 +102,20 @@ function initScroll(): () => void {
         el.style.clipPath = w.clip = clip;
         // Rows wait for .is-open (their text in swiss-home.css, their drawings in initRows), so nothing plays under the old field.
         if (el.classList.toggle('is-open', p === 1)) el.dispatchEvent(new Event('sw-home-open', { bubbles: true }));
+        el.classList.toggle('is-opening', p > 0); // checkpoint in front of the line, see swiss-home.css
+      }
+      // ripple. --reach is the disc's radius in the drawing's units: each ring draws once the disc
+      // holds it (the .sw-home-far rule), so the rings run outward with the disc and back in when scrolling up.
+      // Like the hero figure they dim to a faint backdrop as the disc grows, then go over the next quarter screen
+      // of scroll (or what is left of the page, for the last field), so nothing is left behind the heading and cards.
+      const rip = ripples[i];
+      if (rip && lineMode) {
+        const grown = p ** 1.6;
+        const reach = Math.round((w.r + (w.full - w.r) * grown) / rip.unit);
+        const fade = Math.max(1, Math.min(vh * 0.25, rippleEnd - w.to));
+        const opacity = (lerp(1, 0.3, grown) * (1 - clamp((y - w.to) / fade))).toFixed(3);
+        if (reach !== rip.reach) rip.svg.style.setProperty('--reach', String((rip.reach = reach)));
+        if (opacity !== rip.opacity) rip.svg.style.opacity = rip.opacity = opacity;
       }
     });
     slots.forEach((s, i) => {
@@ -166,6 +188,8 @@ function initScroll(): () => void {
       return { from, to, cx, cy, r, full, clip: plan[i]?.clip ?? '' };
     });
     stops = plan.slice(1).map((w) => w.from);
+    rippleEnd = document.documentElement.scrollHeight - vh; // ripple
+    for (const rip of ripples) if (rip) rip.unit = rip.svg.getBoundingClientRect().width / rip.svg.viewBox.baseVal.width || 1; // ripple
     slotMids = slots.map((s) => { const b = s.getBoundingClientRect(); return b.top + b.height / 2 + window.scrollY; });
     rowTops = rows.map((s) => s.getBoundingClientRect().top + window.scrollY);
     slotOpen = slots.map((s) => {
@@ -231,7 +255,8 @@ function initScroll(): () => void {
     window.removeEventListener('resize', measure);
     // Hand everything this script set back to the stylesheet: the page may stay up without it (reduced motion
     // switched on while it is open), and its static layout must not keep a half-grown clip.
-    for (const el of wipes) { el.style.clipPath = ''; el.classList.remove('is-open'); }
+    for (const el of wipes) { el.style.clipPath = ''; el.classList.remove('is-open', 'is-opening'); }
+    for (const rip of ripples) if (rip) { rip.svg.style.opacity = ''; rip.svg.style.removeProperty('--reach'); } // ripple
     for (const el of [...slots, ...rows]) { el.style.removeProperty('--q'); el.classList.remove('is-done'); }
     for (const b of balls) b.style.transform = '';
     if (fig) { fig.style.opacity = ''; fig.style.removeProperty('--reach'); fig.style.removeProperty('--q'); fig.classList.remove('is-done', 'is-far-done'); }

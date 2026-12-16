@@ -299,6 +299,14 @@ designed page, approved as it is: change what it looks like only when asked.
   The motifs still time themselves from `DRAW_HIT` (72%), where the
   checkpoint used to be: it was moved later by eye and the drawings were
   left where they were. Do not merge them.
+- Ripples: each field after the first has rings round its checkpoint
+  (`svg[data-home-ripple]`, 900px and wider only), drawn outward by `--reach`
+  as its disc grows and faded out after it opens. They are deliberately much
+  quieter than the hero figure's, and each ring out starts fainter than the
+  last so they trail off (Rohan's choices). The hero disc and its own
+  continuation are separate and were left as they are.
+- A closed field's own copy of the centre line is hidden until it starts to
+  open (`.is-opening`), so each checkpoint dot sits in front of the line.
 - The motifs are drawn by the scroll (`--q`), not played on a timer. That is
   Rohan's choice.
 - All motion styles sit under `html.js` and `prefers-reduced-motion:

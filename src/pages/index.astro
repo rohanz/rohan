@@ -39,6 +39,14 @@ const ends = [
   { name: 'music', facts: [{ value: String(SONGS.length), label: 'songs' }, STREAMS_STAT] },
   { name: 'about', facts: [] },
 ];
+// ripple: rings round each later field's checkpoint, drawn outward as its disc grows. Radii in the hero
+// figure's units and at its ring spacing (47), so they read as the same ripples, but kept quieter than the hero's
+// on Rohan's word: fainter (.18 against .5 at most) and thinner (in swiss-home.css), and each ring out starts fainter than
+// the one before, down to almost nothing at the fourteenth, so the ripple trails off instead of stopping. See the matching blocks in
+// swiss-home.css and home.ts.
+const RIPPLES = 14;
+const rippleRings = [...Array(RIPPLES)].map((_, k) => ({ r: 47 * (k + 1), opacity: +(0.18 * (1 - k / RIPPLES)).toFixed(3) }));
+const rippleBox = rippleRings[rippleRings.length - 1].r + 2; // half the viewBox: the last ring and its stroke
 // The fields a disc opens: one per section, then the end. The row of circles at each section's foot has one each.
 const fieldCount = sections.length + 1;
 // The layout's idle prefetch of the about portrait reads these from a link to /about; with no header, the chip carries them.
@@ -75,6 +83,10 @@ const photo = await portrait();
     <span class="sw-home-bar" data-home-bar aria-hidden="true"><i></i></span>
     {/* With motion the hero figure lives in the first field, behind its content, and is continued outward as the field's disc grows. */}
     {n === 0 && <div class="sw-home-figs" data-home-fig><SwissHomeLine slot="hero" more /></div>}
+    {/* ripple */}
+    {n > 0 && <svg class="sw-home-ripple" viewBox={`${-rippleBox} ${-rippleBox} ${rippleBox * 2} ${rippleBox * 2}`} data-home-ripple aria-hidden="true">
+      {rippleRings.map(({ r, opacity }) => <circle class="sw-home-draw sw-home-far" r={r} pathLength="1" style={`opacity:${opacity};--far:${r}`} />)}
+    </svg>}
     {/* Running head: these sections are a selection, not everything (the full list is at /projects). */}
     <p class="sw-home-head">selected work</p>
     <div class="sw-home-lead">
@@ -113,6 +125,10 @@ const photo = await portrait();
     <span class="sw-home-seed" data-home-seed aria-hidden="true"></span>
     <span class="sw-home-bar" data-home-bar aria-hidden="true"><i></i></span>
     <span class="sw-home-path" aria-hidden="true"><i></i></span>
+    {/* ripple */}
+    <svg class="sw-home-ripple" viewBox={`${-rippleBox} ${-rippleBox} ${rippleBox * 2} ${rippleBox * 2}`} data-home-ripple aria-hidden="true">
+      {rippleRings.map(({ r, opacity }) => <circle class="sw-home-draw sw-home-far" r={r} pathLength="1" style={`opacity:${opacity};--far:${r}`} />)}
+    </svg>
     <nav class="sw-home-ends" aria-label="Sections">
       {ends.map((e) => <a href={`/${e.name}`}>
         <span class="sw-home-ends-name">{e.name}</span>
