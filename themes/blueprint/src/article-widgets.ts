@@ -73,7 +73,7 @@ function initGlossary(article: HTMLElement) {
 }
 
 import { createFontRedraw } from '../../../src/lib/visuals/font-redraw';
-import { initShoppingSessions } from '../../../src/lib/visuals/shopping-sessions';
+import { initClickstreamEngine } from '../../../src/lib/visuals/clickstream-engine';
 
 export function initWidgets(article: HTMLElement | null = document.querySelector('.article-body')) {
   cleanupWidgets();
@@ -84,7 +84,7 @@ export function initWidgets(article: HTMLElement | null = document.querySelector
   const fonts = createFontRedraw();
   const onThemeChange = fonts.onThemeChange;
   cleanups.push(fonts.cleanup);
-  cleanups.push(initShoppingSessions({ root, palette, onThemeChange }));
+  cleanups.push(initClickstreamEngine({ root, palette, onThemeChange }));
   cleanups.push(
     initBqstDspLab({ root, palette, sizeCanvas, onThemeChange }),
     initBqstAudioDemo({ root, palette, dpr: blueprintDpr }),

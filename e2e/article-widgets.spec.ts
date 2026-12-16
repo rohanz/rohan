@@ -296,7 +296,7 @@ for (const [theme, width] of [['', 390], ['', 1440], ['/transit', 1440]] as cons
 for (const width of [1280, 390]) {
   test(`clickstream timeline adds and removes events from the keyboard at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
-    await page.goto('/projects/shopping-sessions');
+    await page.goto('/projects/clickstream-engine');
     const widget = page.locator('#ss-bins');
     await widget.scrollIntoViewIfNeeded();
     const events = widget.locator('.ss-ev');

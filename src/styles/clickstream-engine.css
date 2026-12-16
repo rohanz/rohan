@@ -1,4 +1,4 @@
-/* Clickstream engine widgets (src/lib/visuals/shopping-sessions.ts). Geometry
+/* Clickstream engine widgets (src/lib/visuals/clickstream-engine.ts). Geometry
    only: every colour is a palette value the module sets on the card. */
 
 /* Reserve the mounted height so the page does not jump when a widget mounts. */

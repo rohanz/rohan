@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BIN, GAP, STEPS, binSessions, sortedSessions } from './shopping-sessions-model';
+import { BIN, GAP, STEPS, binSessions, sortedSessions } from './clickstream-engine-model';
 
 // A small deterministic generator, so failures reproduce.
 function rng(seed: number) {

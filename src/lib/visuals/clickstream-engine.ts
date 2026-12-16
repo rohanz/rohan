@@ -1,15 +1,15 @@
-// Clickstream engine article widgets (slug shopping-sessions), shared by
-// every theme. Logic and data live in shopping-sessions-model.ts
+// Clickstream engine article widgets (slug clickstream-engine), shared by
+// every theme. Logic and data live in clickstream-engine-model.ts
 // (unit-tested); this file only draws.
 //   #ss-ladder    run time after each timed commit, as bars
 //   #ss-bins      sessions cut from 30-minute bins, on events you can place
 // Colours come from the theme palette as CSS custom properties on the card;
 // SVGs are redrawn at the container's pixel width so labels never shrink.
-import '../../styles/shopping-sessions.css';
+import '../../styles/clickstream-engine.css';
 import type { VisualPalette } from './palette';
-import { BIN, STEPS, binSessions, sortedSessions } from './shopping-sessions-model';
+import { BIN, STEPS, binSessions, sortedSessions } from './clickstream-engine-model';
 
-export interface ShoppingSessionsOptions {
+export interface ClickstreamEngineOptions {
   root: ParentNode;
   palette: () => VisualPalette;
   onThemeChange?: (redraw: () => void) => () => void;
@@ -30,7 +30,7 @@ const svg = (tag: string, attrs: Record<string, string | number> = {}, text?: st
 };
 const fmtS = (s: number) => `${+s.toFixed(3)} s`;
 
-function shell(node: HTMLElement, kicker: string, meta: string, options: ShoppingSessionsOptions, cleanups: Array<() => void>) {
+function shell(node: HTMLElement, kicker: string, meta: string, options: ClickstreamEngineOptions, cleanups: Array<() => void>) {
   node.replaceChildren();
   const card = el('div', 'qla-visual ss-widget');
   const header = el('div', 'qla-visual-header');
@@ -85,7 +85,7 @@ function onWidth(target: HTMLElement, draw: (w: number) => void, cleanups: Array
 // ------------------------------------------------------------ timing
 
 // One bar per timed commit, no controls: the shrinking bars are the story.
-function mountTiming(node: HTMLElement, options: ShoppingSessionsOptions, cleanups: Array<() => void>) {
+function mountTiming(node: HTMLElement, options: ClickstreamEngineOptions, cleanups: Array<() => void>) {
   const body = shell(node, 'getting faster, one commit at a time', '20M events, full run', options, cleanups);
   const rows = el('ol', 'ss-steps');
   rows.setAttribute('aria-label', 'Run time after each commit, first to last');
@@ -123,7 +123,7 @@ function gapText(ms: number) {
   return `${m}:${String(s).padStart(2, '0')}.${String(r).padStart(3, '0')}`;
 }
 
-function mountBins(node: HTMLElement, options: ShoppingSessionsOptions, cleanups: Array<() => void>) {
+function mountBins(node: HTMLElement, options: ClickstreamEngineOptions, cleanups: Array<() => void>) {
   const body = shell(node, 'sessions without sorting', 'one person, four hours', options, cleanups);
   let ts = [...BIN_PRESETS[0].ts];
   const t = toggles([...BIN_PRESETS.map((p) => p.label), 'clear'], 'Choose an example', (i) => {
@@ -241,7 +241,7 @@ function mountBins(node: HTMLElement, options: ShoppingSessionsOptions, cleanups
   render(0);
 }
 
-export function initShoppingSessions(options: ShoppingSessionsOptions): () => void {
+export function initClickstreamEngine(options: ClickstreamEngineOptions): () => void {
   const mounts: Array<[string, typeof mountBins]> = [['#ss-ladder', mountTiming], ['#ss-bins', mountBins]];
   const cleanups: Array<() => void> = [];
   for (const [selector, mount] of mounts) {

@@ -28,6 +28,8 @@ export default defineConfig({
     '/swiss/music': { destination: '/music', status: 301 },
     '/swiss/about': { destination: '/about', status: 301 },
     '/swiss/swatches': { destination: '/swatches', status: 301 },
+    // The clickstream engine article was briefly published under its contest track's name.
+    '/projects/shopping-sessions': { destination: '/projects/clickstream-engine', status: 301 },
   },
   // viewport, not hover: hover only gives the fetch a click's worth of head
   // start and never fires on touch — viewport prefetches every visible link

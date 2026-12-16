@@ -36,7 +36,7 @@ const canvasWidth = (canvas: HTMLCanvasElement) =>
 const cleanups: Array<() => void> = [];
 
 import { createFontRedraw } from '../lib/visuals/font-redraw';
-import { initShoppingSessions } from '../lib/visuals/shopping-sessions';
+import { initClickstreamEngine } from '../lib/visuals/clickstream-engine';
 
 // Swiss exposes the chart roles as CSS custom properties for its widget CSS.
 function publishSwissTokens() {
@@ -62,7 +62,7 @@ export function initWidgets() {
   const fonts = createFontRedraw();
   const onThemeChange = fonts.onThemeChange;
   cleanups.push(fonts.cleanup);
-  cleanups.push(initShoppingSessions({ root, palette, onThemeChange }));
+  cleanups.push(initClickstreamEngine({ root, palette, onThemeChange }));
   cleanups.push(
     initBqstDspLab({ root, palette, sizeCanvas, onThemeChange }),
     initBqstAudioDemo({ root, palette, dpr: deviceDpr, playhead: true }),

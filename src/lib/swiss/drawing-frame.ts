@@ -10,7 +10,7 @@
 // the wordmark). Re-measure when a drawing changes shape.
 const HEADER_OFFSET: Record<string, number> = {
   'quantlab-agentic': 31, 'quantlab-analyst': 26, 'quantlab-research': 26, 'quantlab-systems': -1,
-  'shopping-sessions': 21, // Played bounds y=107..235, centred at 171.
+  'clickstream-engine': 21, // Played bounds y=107..235, centred at 171.
   careersphere: 37, room: 27, bqst: 26, 'mle-agent': 23, yourcast: 4, 'datacenter-atlas': -1,
   patentease: 5, 'live-chord-monitor': 10, 'tesla-feed': 29, 'this-website': 5,
 };

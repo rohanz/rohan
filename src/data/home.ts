@@ -39,7 +39,7 @@ export const HOME_SECTIONS: HomeSection[] = [
     field: 'paper',
     statement: 'systems engineering and data pipelines',
     rows: [
-      { slug: 'shopping-sessions', text: 'a rust program that turns 60 million messy log events from an online shop into clean tables of visits and sales, in about two seconds.' },
+      { slug: 'clickstream-engine', text: 'a rust program that turns 60 million messy log events from an online shop into clean tables of visits and sales, in about two seconds.' },
       { slug: 'quantlab-systems', text: 'a deterministic c++ limit order book at 10m ops/sec, behind a risk gateway no strategy can bypass.' },
     ],
   },

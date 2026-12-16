@@ -1,5 +1,5 @@
 // Data and pure logic behind the clickstream engine article widgets
-// (rendering lives in shopping-sessions.ts). The timings come from the
+// (rendering lives in clickstream-engine.ts). The timings come from the
 // entry's commit messages; binSessions re-implements the engine's
 // sessionizer (src/main.rs `Bins`) so the widget shows what the Rust does.
 
