@@ -5,7 +5,7 @@ summary: "An online shop's logs arrive messy: repeated events, broken lines, mix
 image: /assets/images/og.png
 order: 3.5
 award: "3rd place · hackathon"
-awardEvent: "Builders Buildathon 2026, Shopping Sessions track"
+awardEvent: "Builders Buildathon 2026, Databricks track"
 technologies:
   - Rust
   - SIMD
@@ -19,7 +19,7 @@ technologies:
 
 An online shop keeps a log of what its visitors do. Every page view, add-to-cart and purchase is a line in a CSV file. Ad clicks are in a second file, and a third says which user IDs belong to the same person, because one shopper might browse on a phone and buy on a laptop.
 
-In the Shopping Sessions track of the Builders Buildathon, these logs were dirty on purpose. Events were duplicated, lines were broken, timestamps came in three formats (some impossible, like February 30), some events arrived too late to count, and linked IDs formed chains hundreds of links long. The job was to clean all of it and group each person's events into visits, called sessions. A new session starts after a gap of more than 30 minutes. Each session is credited to the most recent ad click in the 7 days before it, and the output is two daily tables: one row per shopper per day, and one row per ad campaign per day.
+In the Databricks track of the Builders Buildathon, these logs were dirty on purpose. Events were duplicated, lines were broken, timestamps came in three formats (some impossible, like February 30), some events arrived too late to count, and linked IDs formed chains hundreds of links long. The job was to clean all of it and group each person's events into visits, called sessions. A new session starts after a gap of more than 30 minutes. Each session is credited to the most recent ad click in the 7 days before it, and the output is two daily tables: one row per shopper per day, and one row per ad campaign per day.
 
 Two things made it hard. The score was the time from start to exit, including reading the files, on a machine with 8 virtual CPUs. And the rules define exactly one right answer: an output that differed by a single row scored nothing. Practice runs used about 20 million events and the final about 60 million.
 
