@@ -18,3 +18,4 @@
 @property --web-split { syntax: '<number>'; inherits: false; initial-value: 0; }
 @property --web-src { syntax: '<number>'; inherits: true; initial-value: 1; }
 @property --web-cls { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --sessions-snap { syntax: '<number>'; inherits: false; initial-value: 0; }

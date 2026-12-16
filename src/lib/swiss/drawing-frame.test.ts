@@ -11,6 +11,22 @@ describe('drawing frame', () => {
     expect(headerViewBoxFor('bqst', 240)).toBe('0 56 400 240');
   });
 
+  // A drawing that transitions a custom property needs it registered, or the
+  // browser jumps to the end value instead of animating (the clickstream
+  // engine card shipped like that once).
+  it('registers every custom property a drawing transitions', () => {
+    for (const file of readdirSync('src/drawings/swiss')) {
+      const svg = readFileSync(`src/drawings/swiss/${file}`, 'utf8');
+      for (const [, list] of svg.matchAll(/transition:([^;}]*)/g)) {
+        // Each item of the list starts with the property it transitions.
+        for (const item of list.split(',')) {
+          const name = item.trim().split(/\s+/)[0];
+          if (name.startsWith('--')) expect(css, `${file} transitions ${name}`).toContain(`@property ${name} `);
+        }
+      }
+    }
+  });
+
   it('reads @property initial values', () => {
     const defaults = propertyDefaults(css);
     expect(defaults).toContain('--bqst-angle: 0deg;');

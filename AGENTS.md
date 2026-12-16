@@ -324,8 +324,18 @@ designed page, approved as it is: change what it looks like only when asked.
 - `home.ts` restarts itself when `prefers-reduced-motion` changes while the
   page is open, and its cleanups clear every inline style and class it set,
   so the static layout is never left with a half-grown clip. Keep cleanups
-  complete when adding state. The scroll draw and the load trace-in have
-  separate frame handles, both cancelled on cleanup.
+  complete when adding state. The load trace-in has its own frame handle;
+  the scroll-driven draws (wipes and scroll indicator) share one frame
+  callback that reads `window.scrollY` once, before any of them writes a
+  style, and pass it in. Do not read `scrollY`, `scrollHeight` or a box in a
+  draw after a style write: it forces a second style pass every frame
+  (measured on a throttled scroll). Read layout in `measure` instead (the
+  page's scroll end, `end`, used by the ball and the ripples, is read there).
+  Rewriting an inline style with the value it already has costs nothing
+  measurable (Chromium does not invalidate), so draw does not cache its
+  writes except where a cache gates other work (the ball, the figure's
+  `--reach`, the ripples). A row's drawing is only reset (snap class plus a
+  forced layout) if it has played.
 - Keyboard focus on a link in a field that is still closed scrolls its card
   to the middle and far enough for the field to open (`onFocus` in
   `home.ts`). Without it, Tab could land on a card hidden outside its disc.
@@ -364,7 +374,7 @@ analyst ticks). Line draws use `stroke-dasharray: 100` with
 `pathLength="100"` on each path so the whole ease plays out. Parts that
 move, rotate or scale (bqst dials, atlas pins, patentease bar, systems
 depth, yourcast playhead, analyst stamp, this-website split) transition a
-registered custom property (the `@property` block in `swiss-cards.css`;
+registered custom property (the `@property` block in `src/styles/drawing-properties.css`;
 inline SVG `<style>` cannot register one) instead of `transform`, so they
 redraw as vectors and never soften then re-sharpen. Fades use
 `fill-opacity`/`stroke-opacity` (or a registered 0..1 property that
@@ -374,7 +384,11 @@ stroke-dashoffset: 101` so a round cap leaves no dot. A fill that fades in
 must rest on `transparent`, not `none` (none cannot interpolate).
 A vitest (`src/lib/swiss/drawings.test.ts`) fails if a project has no
 drawing; `drawing-frame.test.ts` fails if blueprint's freezer can't resolve
-one (use only the colour tokens above). Header centring offsets live in
+one (use only the colour tokens above), and if a drawing transitions a
+custom property that `drawing-properties.css` does not register: an
+unregistered one does not animate, it jumps to its end value (the
+clickstream engine card shipped that way once, because the registration
+was only in a local copy of the file). Header centring offsets live in
 `src/lib/swiss/drawing-frame.ts`; a new animated property goes in
 `src/styles/drawing-properties.css`. The article header shows the same drawing large, in the inverted
 (hovered-card) colours, played once on arrival; `headerViewBoxFor(slug)` in

@@ -40,6 +40,17 @@ const clamp = (n: number) => Math.min(1, Math.max(0, n));
 
 const lerp = (a: number, b: number, x: number) => a + (b - a) * x;
 
+// Every scroll-driven draw on the page (the wipes and the scroll indicator) runs from one frame callback that reads
+// the scroll position once, before any of them writes a style. Reading window.scrollY makes the browser bring style
+// and layout up to date first, so when each draw read it for itself, the second read came after the first draw's
+// writes and forced an extra style pass on every frame of a scroll (measured: three style passes a frame instead of
+// two, and the page script's own time on a 6x-throttled scroll fell from about 560ms to 220ms). Draws called outside
+// a scroll frame (measure, the trace-in, focus) read it themselves.
+const onFrame = new Set<(y: number) => void>();
+let frameRaf = 0;
+const frame = () => { frameRaf = 0; const y = window.scrollY; onFrame.forEach((draw) => draw(y)); };
+const wake = () => { frameRaf ||= requestAnimationFrame(frame); };
+
 function initScroll(): () => void {
   if (reduce()) return () => {};
   const wipes = Array.from(document.querySelectorAll<HTMLElement>('[data-home-wipe]'));
@@ -73,9 +84,8 @@ function initScroll(): () => void {
   let figGone = 1;   // the scroll position by which it has faded out
   let intro = 0;     // the figure's trace-in on load, 0 to 1
   let vh = 0;
-  // Two frame handles: the scroll draw and the trace-in each queue their own, so neither loses track of the other's
-  // and cleanup can cancel both. `disposed` stops a callback that was already due from touching a page that has gone.
-  let drawRaf = 0;
+  // The trace-in has its own frame handle (the scroll draw runs from the shared frame), so cleanup can cancel it.
+  // `disposed` stops a callback that was already due from touching a page that has gone.
   let introRaf = 0;
   let disposed = false;
   let last = { reach: -1, q: -1 };
@@ -86,12 +96,10 @@ function initScroll(): () => void {
     const svg = el.querySelector<SVGSVGElement>('[data-home-ripple]');
     return svg && { svg, unit: 1, reach: -1, opacity: '' };
   });
-  let rippleEnd = 0; // how far the page scrolls
+  let end = 0; // how far the page scrolls. Read in measure: reading it in draw, after the writes, forced a layout.
 
-  const draw = () => {
-    drawRaf = 0;
+  const draw = (y: number) => {
     if (disposed) return;
-    const y = window.scrollY;
     wipes.forEach((el, i) => {
       const w = plan[i];
       const p = clamp((y - w.from) / (w.to - w.from));
@@ -112,7 +120,7 @@ function initScroll(): () => void {
       if (rip && lineMode) {
         const grown = p ** 1.6;
         const reach = Math.round((w.r + (w.full - w.r) * grown) / rip.unit);
-        const fade = Math.max(1, Math.min(vh * 0.25, rippleEnd - w.to));
+        const fade = Math.max(1, Math.min(vh * 0.25, end - w.to));
         const opacity = (lerp(1, 0.3, grown) * (1 - clamp((y - w.to) / fade))).toFixed(3);
         if (reach !== rip.reach) rip.svg.style.setProperty('--reach', String((rip.reach = reach)));
         if (opacity !== rip.opacity) rip.svg.style.opacity = rip.opacity = opacity;
@@ -143,7 +151,7 @@ function initScroll(): () => void {
       let k = -1;
       while (k + 1 < stops.length && stops[k + 1] <= y) k++;
       const s = k < 0 ? -ride : stops[k]; // before the first checkpoint it runs from TOP at the top of the page
-      const next = stops[k + 1] ?? document.documentElement.scrollHeight - vh;
+      const next = stops[k + 1] ?? end;
       const at = Math.round(y < s + ride ? hit - (y - s) : lerp(top, hit, clamp((y - s - ride) / (next - s - ride))));
       if (at !== ballY) { ballY = at; for (const b of balls) b.style.transform = `translateY(${at}px)`; }
     }
@@ -188,7 +196,7 @@ function initScroll(): () => void {
       return { from, to, cx, cy, r, full, clip: plan[i]?.clip ?? '' };
     });
     stops = plan.slice(1).map((w) => w.from);
-    rippleEnd = document.documentElement.scrollHeight - vh; // ripple
+    end = document.documentElement.scrollHeight - vh;
     for (const rip of ripples) if (rip) rip.unit = rip.svg.getBoundingClientRect().width / rip.svg.viewBox.baseVal.width || 1; // ripple
     slotMids = slots.map((s) => { const b = s.getBoundingClientRect(); return b.top + b.height / 2 + window.scrollY; });
     rowTops = rows.map((s) => s.getBoundingClientRect().top + window.scrollY);
@@ -210,22 +218,21 @@ function initScroll(): () => void {
       figFar = 90 + Math.max(0, ...Array.from(fig.querySelectorAll<SVGElement>('.sw-home-far'), (p) => Number(p.style.getPropertyValue('--far'))));
       figGone = Math.max(plan[0].to + 1, firstRow.getBoundingClientRect().top + window.scrollY - vh * 0.85);
     }
-    draw();
+    draw(window.scrollY);
   };
-  const wake = () => { drawRaf ||= requestAnimationFrame(draw); };
   measure(); // before any scroll event can draw
   const began = performance.now();
   const traceIn = (now: number) => {
     introRaf = 0;
     if (disposed) return;
     intro = clamp((now - began) / 1100);
-    draw();
+    draw(window.scrollY);
     if (intro < 1) introRaf = requestAnimationFrame(traceIn);
   };
   introRaf = requestAnimationFrame(traceIn);
   const ro = new ResizeObserver(measure);
   ro.observe(document.body);
-  window.addEventListener('scroll', wake, { passive: true });
+  onFrame.add(draw);
   window.addEventListener('resize', measure);
   // The cue glides just far enough for the first field to open, instead of jumping to its heading as a plain
   // anchor would (without this script, or with reduced motion, it stays a plain anchor).
@@ -241,7 +248,7 @@ function initScroll(): () => void {
     if (i < 0 || !link.matches(':focus-visible')) return;
     (link.closest('[data-home-row]') ?? link).scrollIntoView({ block: 'center', behavior: 'instant' });
     if (window.scrollY < plan[i].to) window.scrollTo({ top: Math.ceil(plan[i].to), behavior: 'instant' });
-    draw();
+    draw(window.scrollY);
   };
   document.addEventListener('focusin', onFocus);
   return () => {
@@ -249,9 +256,8 @@ function initScroll(): () => void {
     ro.disconnect();
     cue?.removeEventListener('click', onCue);
     document.removeEventListener('focusin', onFocus);
-    cancelAnimationFrame(drawRaf);
+    onFrame.delete(draw);
     cancelAnimationFrame(introRaf);
-    window.removeEventListener('scroll', wake);
     window.removeEventListener('resize', measure);
     // Hand everything this script set back to the stylesheet: the page may stay up without it (reduced motion
     // switched on while it is open), and its static layout must not keep a half-grown clip.
@@ -287,6 +293,9 @@ function initRows(): () => void {
   const ready = (art: HTMLElement) => art.hasAttribute('data-home-seen') && !!art.closest('.is-open') && !art.classList.contains('is-hover');
   // Back to the start in one step: without .sw-home-snap the drawing would animate its way back.
   const reset = (art: HTMLElement) => {
+    // A drawing that never played is already at rest. Without this, the observer's first report (every row, most of
+    // them off screen) forced a style and layout pass per row on load.
+    if (!art.classList.contains('is-hover')) return;
     art.classList.add('sw-home-snap');
     art.classList.remove('is-hover');
     void art.offsetWidth;
@@ -338,11 +347,9 @@ function initBar(): () => void {
   let travel = 0;      // how far the thumb can move, in px
   let max = 1;         // how far the page can scroll
   let size = 0;
-  let raf = 0;
   let grab: number | null = null; // while dragging: where on the thumb it was taken
-  const draw = () => {
-    raf = 0;
-    const move = `translateY(${(PAD + (window.scrollY / max) * travel).toFixed(1)}px)`;
+  const draw = (y: number) => {
+    const move = `translateY(${(PAD + (y / max) * travel).toFixed(1)}px)`;
     thumbs.forEach((t) => { t.style.transform = move; });
   };
   const measure = () => {
@@ -351,9 +358,8 @@ function initBar(): () => void {
     size = Math.max(32, ((vh - PAD * 2) * vh) / document.documentElement.scrollHeight);
     travel = vh - PAD * 2 - size;
     thumbs.forEach((t) => { t.style.height = `${size.toFixed(0)}px`; });
-    draw();
+    draw(window.scrollY);
   };
-  const wake = () => { raf ||= requestAnimationFrame(draw); };
   const scrollFor = (clientY: number, held: number) => window.scrollTo({ top: ((clientY - PAD - held) / travel) * max, behavior: 'instant' });
   const onDown = (e: PointerEvent) => {
     const target = e.target as Element;
@@ -368,15 +374,14 @@ function initBar(): () => void {
   measure();
   const ro = new ResizeObserver(measure);
   ro.observe(document.body);
-  window.addEventListener('scroll', wake, { passive: true });
+  onFrame.add(draw);
   window.addEventListener('resize', measure);
   document.addEventListener('pointerdown', onDown);
   window.addEventListener('pointermove', onMove);
   window.addEventListener('pointerup', onUp);
   return () => {
     ro.disconnect();
-    cancelAnimationFrame(raf);
-    window.removeEventListener('scroll', wake);
+    onFrame.delete(draw);
     window.removeEventListener('resize', measure);
     document.removeEventListener('pointerdown', onDown);
     window.removeEventListener('pointermove', onMove);
@@ -385,10 +390,16 @@ function initBar(): () => void {
 }
 
 let cleanups: (() => void)[] = [];
-const stop = () => { cleanups.forEach((c) => c()); cleanups = []; };
+const stop = () => {
+  cleanups.forEach((c) => c()); cleanups = [];
+  window.removeEventListener('scroll', wake);
+  cancelAnimationFrame(frameRaf); frameRaf = 0;
+};
 const start = () => {
   stop();
-  if (document.body.classList.contains('sw-home')) cleanups = [initScroll(), initRows(), initBar()];
+  if (!document.body.classList.contains('sw-home')) return;
+  cleanups = [initScroll(), initRows(), initBar()];
+  window.addEventListener('scroll', wake, { passive: true });
 };
 document.addEventListener('astro:page-load', start);
 document.addEventListener('astro:before-swap', stop);
