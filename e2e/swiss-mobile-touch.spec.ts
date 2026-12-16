@@ -75,3 +75,13 @@ test('the article drawing replays on a tap but not on a touch that scrolls', asy
   await art.tap();
   await expect(art).toHaveClass(/is-hover/);
 });
+
+test('a touch device has no sound: no switch, and the home cue does not turn it on', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.sw-sound')).toBeHidden();
+  await expect(page.locator('[data-home-cue]')).toHaveText(/^selected work/, { useInnerText: true });
+  await page.locator('[data-home-cue]').click({ force: true });
+  expect(await page.evaluate(() => localStorage.getItem('sw-sound'))).toBeNull();
+  await page.goto('/projects');
+  await expect(page.locator('.sw-sound')).toBeHidden();
+});

@@ -1,0 +1,35 @@
+/* Its own file, not swiss.css: the share cards are certified against swiss.css (tools/og-inputs.mjs), and this must
+   not make them all stale. */
+/* Sound switch (markup in SwissLayout, wired by scripts/swiss/sound.ts): a hairline chip, so it reads as something
+   to press, with a dot that fills when sound is on. It sits at the end of the nav bar. */
+html.theme-swiss button.sw-sound { flex: none; display: inline-flex; align-items: center; gap: .55em; margin-left: clamp(1rem, 2.5vw, 2.5rem); padding: .4rem .7rem; border: 1px solid rgb(from currentColor r g b / .4); border-radius: 999px; background: none; color: var(--ink); font-family: inherit; cursor: pointer; white-space: nowrap; }
+/* The text keeps the width of the longer label, so switching does not move the chip's edge or the nav links. */
+html.theme-swiss button.sw-sound span { display: inline-grid; }
+html.theme-swiss button.sw-sound span::after { content: 'sound off'; height: 0; visibility: hidden; }
+html.theme-swiss button.sw-sound i { width: .55em; height: .55em; box-sizing: border-box; border: 1px solid currentColor; border-radius: 50%; }
+html.theme-swiss button.sw-sound[aria-pressed="true"] i { background: currentColor; }
+html.theme-swiss button.sw-sound:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+html.theme-swiss:not(.js) button.sw-sound { display: none; } /* it does nothing without the script */
+/* The nav bar spreads its children apart; with the switch in it, the links and the switch stay together on the right. */
+html.theme-swiss .sw-nav-links { margin-left: auto; }
+/* An outlined chip held to the page gutter looks stranded short of the corner (Rohan: "a lot of space on the
+   right"), so it sits out in the gutter, about as far from the right edge as from the top. */
+html.theme-swiss .sw-nav-inner > button.sw-sound { margin-right: min(0px, 1.25rem - var(--gutter)); }
+/* Narrow bars show the menu button instead of the links: the switch sits beside it. */
+/* (the same widths as the menu button's rule in swiss.css) */
+@media (max-width: 539px), (max-width: 1024px) and (hover: none), (max-width: 1024px) and (pointer: coarse) {
+  html.theme-swiss .sw-nav-inner > button.sw-sound.sw-sound { margin-left: auto; margin-right: .75rem; }
+}
+/* The home page has no nav bar: the switch is fixed to the top right. Its top is set so its text is level with
+   the label on the top left (.sw-home-hero-label, top: 2rem), not its outline; its right is about as far in as
+   its top, clear of the scroll bar on the edge. It passes over every field of
+   colour in turn, so it is filled with paper: on the paper hero only the hairline shows, on the purple and dark
+   fields it is a paper chip. (Blending it with what is behind was tried: on purple the text came out olive.)
+   Both classes in the selector: the home page's own rule for .sw-label would otherwise win the colour. */
+html.theme-swiss button.sw-sound.sw-sound-corner { position: fixed; z-index: 30; top: 1.63rem; right: min(var(--gutter), 2.25rem); margin: 0; background: var(--paper); color: var(--ink); }
+/* Touch devices have no sound (see `capable` in scripts/swiss/sound.ts): no switch, and the home cue is not an
+   invitation to click. */
+@media (hover: none), (pointer: coarse) {
+  html.theme-swiss button.sw-sound, html.theme-swiss .sw-home-cue i { display: none; }
+}
+html.theme-swiss .sw-home-cue i { font-style: normal; }

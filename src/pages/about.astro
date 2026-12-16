@@ -26,7 +26,7 @@ const STATS = statsFor((await getCollection('projects')).filter((p) => !p.data.u
         <script is:inline>{`(function (img) { if (!img || img.complete) return; img.classList.add('is-pending'); var done = function () { img.classList.remove('is-pending'); }; img.addEventListener('load', done, { once: true }); img.addEventListener('error', done, { once: true }); })(document.currentScript.parentElement.querySelector('img'));`}</script>
       </figure>
       <div class="sw-about-caption">
-        <a class="sw-label sw-link-ext" href={RESUME_PATH} download={RESUME_FILENAME}>{RESUME_LABEL} <span class="sw-arrow" aria-hidden="true">↗</span></a>
+        <a class="sw-label sw-link-ext" data-detent="small" href={RESUME_PATH} download={RESUME_FILENAME}>{RESUME_LABEL} <span class="sw-arrow" aria-hidden="true">↗</span></a>
       </div>
     </div>
     <div class="sw-about-facts">
@@ -38,7 +38,7 @@ const STATS = statsFor((await getCollection('projects')).filter((p) => !p.data.u
           <p>{BIO_MUSIC}</p>
         </div>
         <div class="sw-about-links sw-rail-socials">
-          {SOCIALS.map((s) => <a class="sw-label sw-link-ext" href={s.href} target="_blank" rel="noopener noreferrer">{s.label.toLowerCase()} <span class="sw-arrow" aria-hidden="true">↗</span></a>)}
+          {SOCIALS.map((s) => <a class="sw-label sw-link-ext" data-detent="small" href={s.href} target="_blank" rel="noopener noreferrer">{s.label.toLowerCase()} <span class="sw-arrow" aria-hidden="true">↗</span></a>)}
         </div>
       </section>
       <section class="sw-about-cell" aria-labelledby="sw-stats-heading">

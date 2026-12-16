@@ -6,7 +6,7 @@ import { SOCIALS } from '../data/socials';
 ---
 <div class="sw-rail-links">
   <nav class="sw-rail-socials" aria-label="Social links">
-    {SOCIALS.map((s) => <a class="sw-label sw-link-ext" href={s.href} target="_blank" rel="noopener noreferrer">{s.label.toLowerCase()} <span class="sw-arrow" aria-hidden="true">↗</span></a>)}
+    {SOCIALS.map((s) => <a class="sw-label sw-link-ext" data-detent="small" href={s.href} target="_blank" rel="noopener noreferrer">{s.label.toLowerCase()} <span class="sw-arrow" aria-hidden="true">↗</span></a>)}
   </nav>
   <SwissThemeSwitch />
 </div>

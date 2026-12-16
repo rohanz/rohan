@@ -60,18 +60,18 @@ const photo = await portrait();
       <h1 class="sw-home-name">rohan<br />kulshrestha</h1>
       <p class="sw-home-hero-line">i design and build end-to-end products and ai solutions, and make music for fun.</p>
       <nav class="sw-home-ways" aria-label="Sections">
-        <a href="/projects">projects</a>
-        <a href="/music">music</a>
-        <a href="/about" data-portrait-srcset={photo.avifSrcset} data-portrait-sizes={PORTRAIT_SIZES}>about</a>
+        <a data-detent href="/projects">projects</a>
+        <a data-detent href="/music">music</a>
+        <a data-detent href="/about" data-portrait-srcset={photo.avifSrcset} data-portrait-sizes={PORTRAIT_SIZES}>about</a>
       </nav>
     </div>
     <ul class="sw-home-socials-row" aria-label="Elsewhere">
-      {SOCIALS.map((s) => <li><a class="sw-label sw-link" href={s.href} target="_blank" rel="noopener noreferrer">{s.label.toLowerCase()} <span class="sw-arrow" aria-hidden="true">↗</span></a></li>)}
+      {SOCIALS.map((s) => <li><a class="sw-label sw-link" data-detent="small" href={s.href} target="_blank" rel="noopener noreferrer">{s.label.toLowerCase()} <span class="sw-arrow" aria-hidden="true">↗</span></a></li>)}
     </ul>
     <span class="sw-home-hero-disc" aria-hidden="true"></span>
     {/* Without motion the figure sits here, on the static disc. With motion the copy inside the first section shows instead. */}
     <div class="sw-home-figs sw-home-purple"><SwissHomeLine slot="hero" /></div>
-    <a class="sw-home-cue" href={`#home-${sections[0].id}`} data-home-cue>selected work <span aria-hidden="true">↓</span></a>
+    <a class="sw-home-cue" href={`#home-${sections[0].id}`} data-home-cue data-sound-on><i>click for&nbsp;</i>selected work <span aria-hidden="true">↓</span></a>
     <span class="sw-home-bar" data-home-bar aria-hidden="true"><i></i></span>
     <span class="sw-home-path" aria-hidden="true"><i></i></span>
   </section>
@@ -130,7 +130,7 @@ const photo = await portrait();
       {rippleRings.map(({ r, opacity }) => <circle class="sw-home-draw sw-home-far" r={r} pathLength="1" style={`opacity:${opacity};--far:${r}`} />)}
     </svg>
     <nav class="sw-home-ends" aria-label="Sections">
-      {ends.map((e) => <a href={`/${e.name}`}>
+      {ends.map((e) => <a data-detent href={`/${e.name}`}>
         <span class="sw-home-ends-name">{e.name}</span>
         <span class="sw-home-ends-facts">
           {e.facts.map((f) => <span class="sw-home-fact"><b>{f.value}</b> <span class="sw-label">{f.label}</span></span>)}
@@ -138,9 +138,11 @@ const photo = await portrait();
       </a>)}
     </nav>
     <ul class="sw-home-socials" aria-label="Elsewhere">
-      {SOCIALS.map((s) => <li><a class="sw-label" href={s.href} target="_blank" rel="noopener noreferrer">{s.label.toLowerCase()} <span class="sw-arrow" aria-hidden="true">↗</span></a></li>)}
+      {SOCIALS.map((s) => <li><a class="sw-label" data-detent="small" href={s.href} target="_blank" rel="noopener noreferrer">{s.label.toLowerCase()} <span class="sw-arrow" aria-hidden="true">↗</span></a></li>)}
     </ul>
     <div class="sw-home-switch"><SwissThemeSwitch /></div>
   </section>
   <script>import '../scripts/swiss/home.ts';</script>
+  {/* Sound for what home.ts does; it listens to that script's events (the two can start in either order). */}
+  <script>import '../scripts/swiss/home-sound.ts';</script>
 </SwissLayout>

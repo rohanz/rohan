@@ -93,9 +93,9 @@ test('home headings run h1, h2, h3 in order and every card is reachable by keybo
   expect(levels.filter((level) => level === 3)).toHaveLength(rows.length);
   levels.forEach((level, i) => { if (i) expect(level - levels[i - 1], `heading ${i}`).toBeLessThanOrEqual(1); });
 
-  // Tab order: skip link, the three chips, the four socials, the cue, then the cards (one stop each).
+  // Tab order: skip link, the sound switch, the three chips, the four socials, the cue, then the cards (one stop each).
   const order: string[] = [];
-  for (let i = 0; i < 9 + rows.length; i++) {
+  for (let i = 0; i < 10 + rows.length; i++) {
     await page.keyboard.press('Tab');
     order.push(await page.evaluate(() => (document.activeElement as HTMLAnchorElement).getAttribute('href') ?? ''));
     // Whatever has focus shows it: its own outline, or (for a card) the outline of its row.
@@ -106,8 +106,8 @@ test('home headings run h1, h2, h3 in order and every card is reachable by keybo
     });
     expect(shown, `focus is visible on ${order[i]}`).toBe(true);
   }
-  expect(order.slice(0, 4)).toEqual(['#sw-main', '/projects', '/music', '/about']);
-  expect(order.slice(9)).toEqual(rows.map((row) => `/projects/${row.slug}`));
+  expect(order.slice(0, 5)).toEqual(['#sw-main', '', '/projects', '/music', '/about']);
+  expect(order.slice(10)).toEqual(rows.map((row) => `/projects/${row.slug}`));
   // The last stops on the page are the end cards, the socials and the theme switch.
   for (const link of await page.locator('.sw-home-end a').all()) {
     await link.focus();
@@ -219,8 +219,8 @@ const focusedLinkIsShown = (page: Page) => page.evaluate(() => {
 test('with motion on, a card focused by keyboard is brought into its opened field', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/');
-  // Skip link, three chips, four socials, the cue: then the cards, section after section.
-  for (let i = 0; i < 9; i++) await page.keyboard.press('Tab');
+  // Skip link, the sound switch, three chips, four socials, the cue: then the cards, section after section.
+  for (let i = 0; i < 10; i++) await page.keyboard.press('Tab');
   for (const row of rows) {
     await page.keyboard.press('Tab');
     expect(await page.evaluate(() => (document.activeElement as HTMLAnchorElement).getAttribute('href'))).toBe(`/projects/${row.slug}`);
@@ -301,4 +301,175 @@ test('later fields carry a ripple that trails off, and the first field has none'
   // Row-of-circles mode (below 900px) shows no ripple.
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(ripples.first()).toBeHidden();
+});
+
+test('the ball lights a project card as it reaches the card\'s node, and scrolling back unlights it', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/');
+  const card = page.locator('[data-home-row]').first();
+  await expect(card).not.toHaveClass(/is-lit/);
+  // Scroll until the ball has reached the first card's node.
+  for (let i = 0; i < 120 && !(await card.evaluate((el) => el.classList.contains('is-lit'))); i += 1) {
+    await page.mouse.wheel(0, 40);
+    await page.waitForTimeout(20);
+  }
+  await expect(card).toHaveClass(/is-lit/);
+  // The outline is traced by the ball's travel through the card: part-way in, it is part-way round.
+  await page.mouse.wheel(0, 120);
+  const surge = () => card.evaluate((el) => parseFloat(el.style.getPropertyValue('--surge')));
+  await expect.poll(surge).toBeGreaterThan(0);
+  expect(await surge()).toBeLessThan(180); // 180 degrees is all the way round
+  // The pointer does not complete the outline: the card keeps its faint edge under it.
+  await card.hover({ position: { x: 20, y: 20 } });
+  const edge = await card.evaluate((el) => getComputedStyle(el).borderTopColor);
+  expect(edge).toMatch(/\/ 0\.3\)|, 0\.3\)/);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(card).not.toHaveClass(/is-lit/);
+  expect(errors).toEqual([]);
+});
+
+test('sound is off until the switch is pressed, and the choice is remembered', async ({ page }) => {
+  const errors = collectErrors(page);
+  // Count the short sounds the page starts (each is one buffer; pads, which are oscillators, are not counted).
+  await page.addInitScript(() => {
+    (window as unknown as { started: number }).started = 0;
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      (window as unknown as { started: number }).started += 1;
+      return start.apply(this, args);
+    };
+  });
+  const started = () => page.evaluate(() => (window as unknown as { started: number }).started);
+  await page.goto('/projects');
+  const toggle = page.locator('.sw-sound');
+  await expect(toggle).toHaveText('sound off');
+  await page.locator('a.swiss-card').first().hover();
+  await page.waitForTimeout(200);
+  expect(await started()).toBe(0);
+  await toggle.click();
+  await expect(toggle).toHaveText('sound on');
+  // Arriving on a card clicks once; moving on to a tag inside it does not click again.
+  // The sound code is downloaded on the press, so the first arrivals may come before it is there: try until one sounds.
+  // Between tries the pointer rests at the very top edge of the window, on nothing that clicks.
+  const tag = page.locator('a.swiss-card').first().locator('.swiss-card-tags > *').first();
+  // Bring the whole card on screen, then only move the mouse: hover() may scroll, which carries the pointer across
+  // other cards (each a fair click of its own).
+  await tag.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(400);
+  const cardBox = (await page.locator('a.swiss-card').first().boundingBox())!;
+  const tagBox = (await tag.boundingBox())!;
+  for (let i = 0; i < 20 && (await started()) === 0; i += 1) {
+    await page.mouse.move(700, 2);
+    await page.waitForTimeout(350);
+    await page.mouse.move(cardBox.x + 30, cardBox.y + 30);
+    await page.waitForTimeout(150);
+  }
+  expect(await started()).toBe(1);
+  await page.mouse.move(tagBox.x + tagBox.width / 2, tagBox.y + tagBox.height / 2);
+  await page.waitForTimeout(200);
+  expect(await started()).toBe(1);
+  await page.reload();
+  await expect(page.locator('.sw-sound')).toHaveText('sound on');
+  await expect(page.locator('.sw-sound')).toHaveAttribute('aria-pressed', 'true');
+  // Sound left on cannot start until a first press. If that press is on the switch it starts the sound and leaves
+  // it on (it used to switch it off, so it took two presses to hear anything); the next press switches it off.
+  await page.locator('.sw-sound').click();
+  await expect(page.locator('.sw-sound')).toHaveText('sound on');
+  await page.waitForTimeout(1100);
+  await page.locator('.sw-sound').click();
+  await expect(page.locator('.sw-sound')).toHaveText('sound off');
+  // Switched off, arriving on a card is silent.
+  await page.mouse.move(700, 2);
+  await page.waitForTimeout(350);
+  await page.mouse.move(cardBox.x + 30, cardBox.y + 30);
+  await page.waitForTimeout(200);
+  expect(await started()).toBe(0); // the reload reset the count
+  // A quick second press is a real one: on, then straight off again.
+  await page.locator('.sw-sound').click();
+  await page.locator('.sw-sound').click();
+  await expect(page.locator('.sw-sound')).toHaveText('sound off');
+  expect(errors).toEqual([]);
+});
+
+test('with sound on, each opening field holds a pad that gives way to the next, and switching off stops them all', async ({ page }) => {
+  const errors = collectErrors(page);
+  // A pad is a set of oscillators. Track the ones started and the ones that have really ended (not merely been
+  // asked to stop: a stop scheduled in a context that is then suspended never happens), and every audio context.
+  await page.addInitScript(() => {
+    const w = window as unknown as { started: number; ended: number; contexts: AudioContext[] };
+    w.started = 0;
+    w.ended = 0;
+    w.contexts = [];
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (...args) {
+      w.started += 1;
+      this.addEventListener('ended', () => { w.ended += 1; });
+      return start.apply(this, args);
+    };
+    const Real = window.AudioContext;
+    window.AudioContext = class extends Real { constructor(options?: AudioContextOptions) { super(options); w.contexts.push(this); } };
+  });
+  type Probe = { started: number; ended: number; contexts: AudioContext[] };
+  const running = () => page.evaluate(() => { const w = window as unknown as Probe; return w.started - w.ended; });
+  const contextState = () => page.evaluate(() => (window as unknown as Probe).contexts.map((c) => c.state).join());
+  await page.goto('/');
+  await page.locator('.sw-sound').click();
+  await expect(page.locator('.sw-sound')).toHaveText('sound on');
+  expect(await running()).toBe(0); // nothing is open yet
+  // Scroll until the sound code has arrived and the first field's pad is up.
+  for (let i = 0; i < 60 && (await running()) === 0; i += 1) {
+    await page.mouse.wheel(0, 30);
+    await page.waitForTimeout(40);
+  }
+  const onePad = await running();
+  expect(onePad).toBeGreaterThan(0);
+  // At the foot of the page every earlier field has given way: only the last field's pad is left.
+  const end = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+  for (let y = 0; y < end; y += 60) {
+    await page.mouse.wheel(0, 60);
+    await page.waitForTimeout(16);
+  }
+  await expect.poll(running).toBe(onePad);
+  // Switched off: every oscillator really ends, and the one audio context goes to sleep.
+  await page.locator('.sw-sound').click();
+  await expect.poll(running).toBe(0);
+  await expect.poll(contextState).toBe('suspended');
+  // Back on: one fresh pad, with nothing from before coming back to life.
+  await page.locator('.sw-sound').click();
+  await expect.poll(contextState).toBe('running');
+  await expect.poll(running).toBe(onePad);
+  await page.waitForTimeout(500);
+  expect(await running()).toBe(onePad);
+  expect(errors).toEqual([]);
+});
+
+test('the cue switches sound on for a visitor who has never chosen, and glides to the first field', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await expect(page.locator('.sw-sound')).toHaveText('sound off');
+  // force: the cue's arrow bobs for ever, so the cue never counts as "stable".
+  await page.locator('[data-home-cue]').click({ force: true });
+  await expect(page.locator('.sw-sound')).toHaveText('sound on');
+  await expect(page.locator('.sw-sound')).toHaveAttribute('aria-pressed', 'true');
+  // An eased glide, not a jump: part of the way at first, then at rest further down.
+  const early = await page.evaluate(() => window.scrollY);
+  await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 4000 }).toBeGreaterThan(Math.max(early, 300));
+  // Switched off by hand, it stays off: the cue only scrolls.
+  await page.locator('.sw-sound').click();
+  await expect(page.locator('.sw-sound')).toHaveText('sound off');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.locator('[data-home-cue]').click({ force: true });
+  await page.waitForTimeout(300);
+  await expect(page.locator('.sw-sound')).toHaveText('sound off');
+});
+
+test('sound left on: a press elsewhere starts it, and the next press on the switch still switches it off', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await page.evaluate(() => localStorage.setItem('sw-sound', 'on'));
+  await page.reload();
+  await expect(page.locator('.sw-sound')).toHaveText('sound on');
+  await page.mouse.click(700, 300); // empty paper: the press that starts the sound
+  await page.locator('.sw-sound').click(); // straight after, a separate press
+  await expect(page.locator('.sw-sound')).toHaveText('sound off');
 });

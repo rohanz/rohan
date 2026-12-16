@@ -28,13 +28,36 @@
 // The styles switch on the same width (the two media queries in the motion
 // block of swiss-home.css); `lineMode` here must agree with them.
 //
+// Card contacts (line mode only): each project card has a node where the centre line crosses its top edge
+// (swiss-home.css). When the ball reaches it the card is `.is-lit`: its drawing plays (initRows) and 'sw-home-tick'
+// is sent for the sound script. The card's outline is then traced by the ball's own travel: as the ball moves down
+// through the card, the stroke runs at a steady speed out along the top edge, down both sides and in along the
+// foot, closing as the ball leaves (--surge). A first version traced it on a timer when the ball touched; Rohan found
+// that jarring. Scrolling back undoes all of it.
+//
 // Scroll indicator (initBar): replaces the native scrollbar for mouse users.
 //
 // Rows (initRows): the text fades in when the row is a third in view. The
-// drawing plays when most of it is in view, at a speed set per drawing so each
-// takes about two seconds; it plays once per visit (no replay on hover) and
-// resets once the row has left.
+// drawing plays at a speed set per drawing so each takes about two seconds,
+// with no replay on hover. In line mode it plays when the ball lights its card
+// and un-plays when the ball goes back above it; below 900px it plays when
+// most of it is in view. Either way it resets once the row has left.
 
+// What this script tells listeners (the sound script, home-sound.ts) through events on the page.
+// `quiet` marks a report that is not the visitor scrolling: the first draw of a page (which may load part-way
+// down), a redraw after the window was resized, the answer to 'sw-home-ask', or this script shutting down. A listener
+// may bring what it holds up to date from one (a held pad, say) but makes no one-off sound for it.
+/** 'sw-home-field', sent from a field: `open` is how far its disc is open, 0 to 1; `reach` how far its ripple is
+ *  drawn, in the ripple drawing's units (null: it has no ripple). */
+export type HomeField = { open: number; reach: number | null; quiet: boolean };
+/** 'sw-home-hit', sent from a field as it starts to open: in line mode, the ball meeting its checkpoint. */
+export type HomeHit = { quiet: boolean };
+/** 'sw-home-play', sent from a card's drawing as it starts to play. */
+export type HomePlay = { quiet: boolean };
+/** 'sw-home-tick', sent from a project card: the ball has lit it (`on`) or gone back above it. */
+export type HomeTick = { on: boolean; quiet: boolean };
+
+const CUE_GLIDE_MS = 1400; // the cue's glide down to the first field
 const reduce = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 
@@ -49,7 +72,9 @@ const lerp = (a: number, b: number, x: number) => a + (b - a) * x;
 const onFrame = new Set<(y: number) => void>();
 let frameRaf = 0;
 const frame = () => { frameRaf = 0; const y = window.scrollY; onFrame.forEach((draw) => draw(y)); };
+let scrolledAt = -1e9; // when the page last scrolled
 const wake = () => { frameRaf ||= requestAnimationFrame(frame); };
+const onScroll = () => { scrolledAt = performance.now(); wake(); };
 
 function initScroll(): () => void {
   if (reduce()) return () => {};
@@ -69,6 +94,31 @@ function initScroll(): () => void {
   // HIT and DRAW_HIT differ on purpose; do not merge them.
   const DRAW_HIT = 0.72;
   let stops: number[] = []; // the scroll positions at which the ball meets a checkpoint
+  // Card contacts: the project cards, the page position of each one's node (its top edge), and whether it is lit.
+  const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-home-row]'));
+  let cardTops: number[] = [];
+  let cardBoxes: { w: number; h: number; surge: string }[] = []; // each card's size, and the --surge last written
+  // The outline's traced angle for a ball `p` of the way down a card (0 at its top edge, 1 at its foot). --surge is
+  // the angle swept each side of the node, seen from the card's centre: 0 nothing, 180 the whole outline. The stroke
+  // runs at one steady speed the whole way round (half the top edge, a side, half the foot), so p is simply how far
+  // along that path it is. An earlier version kept the stroke level with the ball down the sides, which left the long
+  // top edge only an eighth of the ball's way: it shot across at once, and Rohan found that odd.
+  const surgeAt = (p: number, w: number, h: number) => {
+    const deg = (rise: number, run: number) => (Math.atan(rise / run) * 180) / Math.PI;
+    const along = p * (w + h); // distance travelled from the node
+    if (along <= w / 2) return deg(along, h / 2); // out along the top edge
+    if (along <= w / 2 + h) return 90 + deg(along - w / 2 - h / 2, w / 2); // down the side
+    return 180 - deg(w + h - along, h / 2); // in along the foot
+  };
+  const lit = cards.map(() => false);
+  // True while `measure` redraws (on load and after a resize): what changes then was not scrolled to.
+  let settling = false;
+  const light = (i: number, on: boolean, quiet = settling) => {
+    if (lit[i] === on) return;
+    lit[i] = on;
+    cards[i].classList.toggle('is-lit', on);
+    cards[i].dispatchEvent(new CustomEvent<HomeTick>('sw-home-tick', { bubbles: true, detail: { on, quiet } }));
+  };
   let ballY = -1;
   const fig = document.querySelector<HTMLElement>('[data-home-fig]');
   const cue = document.querySelector<HTMLElement>('[data-home-cue]');
@@ -98,6 +148,16 @@ function initScroll(): () => void {
   });
   let end = 0; // how far the page scrolls. Read in measure: reading it in draw, after the writes, forced a layout.
 
+  // Tells whoever listens how a field now stands (see HomeField). `opens` keeps what was last drawn, so a listener
+  // that starts after the first draw can ask for it with 'sw-home-ask': a field that is already fully open would
+  // otherwise never be reported, since nothing about it changes again.
+  const opens = wipes.map(() => 0);
+  const reachOf = (i: number) => (ripples[i] ? (lineMode ? Math.max(0, ripples[i]!.reach) : 0) : null);
+  const report = (i: number, quiet = settling) =>
+    wipes[i].dispatchEvent(new CustomEvent<HomeField>('sw-home-field', { bubbles: true, detail: { open: opens[i], reach: reachOf(i), quiet } }));
+  const onAsk = () => wipes.forEach((_, i) => report(i, true));
+  document.addEventListener('sw-home-ask', onAsk);
+
   const draw = (y: number) => {
     if (disposed) return;
     wipes.forEach((el, i) => {
@@ -106,11 +166,16 @@ function initScroll(): () => void {
       // '' hands back to the CSS rest state; past the end the section is clipped to its own box only (which is what
       // keeps its copy of the scroll indicator to itself, see swiss-home.css).
       const clip = p === 0 ? '' : p === 1 ? 'inset(0)' : `circle(${(w.r + (w.full - w.r) * p ** 1.6).toFixed(1)}px at ${w.cx}px ${w.cy}px)`;
-      if (clip !== w.clip) {
+      const moved = clip !== w.clip;
+      if (moved) {
         el.style.clipPath = w.clip = clip;
         // Rows wait for .is-open (their text in swiss-home.css, their drawings in initRows), so nothing plays under the old field.
         if (el.classList.toggle('is-open', p === 1)) el.dispatchEvent(new Event('sw-home-open', { bubbles: true }));
-        el.classList.toggle('is-opening', p > 0); // checkpoint in front of the line, see swiss-home.css
+        // checkpoint in front of the line, see swiss-home.css. 'sw-home-hit' tells the sound script (home-sound.ts)
+        // the moment a field starts to open, which in line mode is the ball meeting its checkpoint.
+        const wasOpening = el.classList.contains('is-opening');
+        el.classList.toggle('is-opening', p > 0);
+        if (p > 0 && !wasOpening) el.dispatchEvent(new CustomEvent<HomeHit>('sw-home-hit', { bubbles: true, detail: { quiet: settling } }));
       }
       // ripple. --reach is the disc's radius in the drawing's units: each ring draws once the disc
       // holds it (the .sw-home-far rule), so the rings run outward with the disc and back in when scrolling up.
@@ -123,6 +188,8 @@ function initScroll(): () => void {
         if (reach !== rip.reach) rip.svg.style.setProperty('--reach', String((rip.reach = reach)));
         if (opacity !== rip.opacity) rip.svg.style.opacity = rip.opacity = opacity;
       }
+      opens[i] = p;
+      if (moved) report(i);
     });
     slots.forEach((s, i) => {
       // A motif is drawn by scroll, and where it can be seen. Two limits, whichever is behind:
@@ -152,6 +219,13 @@ function initScroll(): () => void {
       const next = stops[k + 1] ?? end;
       const at = Math.round(y < s + ride ? hit - (y - s) : lerp(top, hit, clamp((y - s - ride) / (next - s - ride))));
       if (at !== ballY) { ballY = at; for (const b of balls) b.style.transform = `translateY(${at}px)`; }
+      // The ball is `at` down the screen, so y + at down the page: it has reached a card once that passes the card's node.
+      cardTops.forEach((top, i) => {
+        light(i, y + at >= top);
+        const box = cardBoxes[i];
+        const surge = `${surgeAt(clamp((y + at - top) / box.h), box.w, box.h).toFixed(1)}deg`;
+        if (surge !== box.surge) cards[i].style.setProperty('--surge', (box.surge = surge));
+      });
     }
     if (fig) {
       const first = plan[0];
@@ -197,6 +271,9 @@ function initScroll(): () => void {
     end = document.documentElement.scrollHeight - vh;
     slotMids = slots.map((s) => { const b = s.getBoundingClientRect(); return b.top + b.height / 2 + window.scrollY; });
     rowTops = rows.map((s) => s.getBoundingClientRect().top + window.scrollY);
+    cardTops = lineMode ? cards.map((c) => c.getBoundingClientRect().top + window.scrollY) : [];
+    cardBoxes = cards.map((c, i) => ({ w: c.offsetWidth, h: c.offsetHeight, surge: cardBoxes[i]?.surge ?? '' }));
+    if (!lineMode) cards.forEach((_, i) => light(i, false, true)); // no ball below 900px: cards play as they come into view
     slotOpen = slots.map((s) => {
       const el = s.closest<HTMLElement>('[data-home-wipe]')!;
       const w = plan[wipes.indexOf(el)];
@@ -222,7 +299,9 @@ function initScroll(): () => void {
       rip.unit = rip.svg.getBoundingClientRect().width / rip.svg.viewBox.baseVal.width || 1;
       rip.gone = Math.max(plan[i].to + 1, Math.min(plan[i].to + figGone - plan[0].to, end));
     });
+    settling = true;
     draw(window.scrollY);
+    settling = false;
   };
   measure(); // before any scroll event can draw
   const began = performance.now();
@@ -240,8 +319,25 @@ function initScroll(): () => void {
   window.addEventListener('resize', measure);
   // The cue glides just far enough for the first field to open, instead of jumping to its heading as a plain
   // anchor would (without this script, or with reduced motion, it stays a plain anchor).
-  const onCue = (e: Event) => { e.preventDefault(); window.scrollTo({ top: plan[0].to, behavior: 'smooth' }); };
+  // Eased by hand: the browser's own smooth scroll has no ease-out to speak of and a length that varies by browser.
+  // The visitor taking over the scroll ends it.
+  let glide = 0;
+  const stopGlide = () => cancelAnimationFrame(glide);
+  const onCue = (e: Event) => {
+    e.preventDefault();
+    stopGlide();
+    // Just past the end of the first field's growth, so its last ring is drawn (and its last note played): a stop
+    // exactly on the end can land a fraction of a pixel short of it.
+    const from = window.scrollY, to = Math.ceil(plan[0].to) + window.innerHeight * 0.22, t0 = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, (now - t0) / CUE_GLIDE_MS);
+      window.scrollTo({ top: from + (to - from) * (1 - (1 - t) ** 4), behavior: 'instant' });
+      if (t < 1) glide = requestAnimationFrame(step);
+    };
+    glide = requestAnimationFrame(step);
+  };
   cue?.addEventListener('click', onCue);
+  for (const type of ['wheel', 'touchstart', 'keydown'] as const) window.addEventListener(type, stopGlide, { passive: true });
   // Keyboard focus on a link in a field that is still closed (a card further down, an end card): the browser only
   // scrolls the link to the edge of the screen, where the field's disc has not reached it, so it would be focused
   // and unseen. Bring its card to the middle, and far enough for the field to be open. Not for a mouse press, which
@@ -259,16 +355,28 @@ function initScroll(): () => void {
     disposed = true;
     ro.disconnect();
     cue?.removeEventListener('click', onCue);
+    stopGlide();
+    for (const type of ['wheel', 'touchstart', 'keydown'] as const) window.removeEventListener(type, stopGlide);
     document.removeEventListener('focusin', onFocus);
     onFrame.delete(draw);
     cancelAnimationFrame(introRaf);
     window.removeEventListener('resize', measure);
     // Hand everything this script set back to the stylesheet: the page may stay up without it (reduced motion
     // switched on while it is open), and its static layout must not keep a half-grown clip.
-    for (const el of wipes) { el.style.clipPath = ''; el.classList.remove('is-open', 'is-opening'); }
+    wipes.forEach((el, i) => {
+      el.style.clipPath = '';
+      el.classList.remove('is-open', 'is-opening');
+      // Nothing is open any more: a listener holding a sound for it lets go.
+      opens[i] = 0;
+      if (ripples[i]) ripples[i]!.reach = -1;
+      report(i, true);
+    });
+    document.removeEventListener('sw-home-ask', onAsk);
     for (const rip of ripples) if (rip) { rip.svg.style.opacity = ''; rip.svg.style.removeProperty('--reach'); } // ripple
     for (const el of [...slots, ...rows]) { el.style.removeProperty('--q'); el.classList.remove('is-done'); }
     for (const b of balls) b.style.transform = '';
+    cards.forEach((_, i) => light(i, false, true));
+    for (const c of cards) c.style.removeProperty('--surge');
     if (fig) { fig.style.opacity = ''; fig.style.removeProperty('--reach'); fig.style.removeProperty('--q'); fig.classList.remove('is-done', 'is-far-done'); }
     if (cue) { cue.style.opacity = ''; cue.style.visibility = ''; }
   };
@@ -284,6 +392,9 @@ function initRows(): () => void {
   // .is-hover is the class the project drawings animate on (src/styles/swiss-cards.css and each drawing's own CSS).
   const play = (art: HTMLElement) => {
     art.classList.add('is-hover');
+    // A drawing only starts because of a scroll (the ball, coming into view, its field opening), a frame or two
+    // after it. One that starts otherwise (the page set up again, a resize) is quiet: its sounds are not wanted.
+    art.dispatchEvent(new CustomEvent<HomePlay>('sw-home-play', { bubbles: true, detail: { quiet: performance.now() - scrolledAt > 400 } }));
     // Once the class has started its transitions and animations, retime them all by one factor, so the drawing keeps its own rhythm.
     requestAnimationFrame(() => {
       const anims = art.getAnimations({ subtree: true }).filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime as number));
@@ -293,8 +404,15 @@ function initRows(): () => void {
       anims.forEach((a) => { a.playbackRate = rate; });
     });
   };
-  // Mostly on screen, in a field whose disc has finished opening (see initScroll), and not played yet.
-  const ready = (art: HTMLElement) => art.hasAttribute('data-home-seen') && !!art.closest('.is-open') && !art.classList.contains('is-hover');
+  // Due to play: with the centre line (900px and wider) once the ball has lit its card and the card is on screen;
+  // without it, once most of the drawing is on screen. Either way its field's disc must have finished opening (see
+  // initScroll) and it must not have played yet.
+  const wide = window.matchMedia('(min-width: 900px)');
+  const ready = (art: HTMLElement) => {
+    const row = art.closest('[data-home-row]')!;
+    const due = wide.matches ? row.classList.contains('is-lit') && row.classList.contains('is-in') : art.hasAttribute('data-home-seen');
+    return due && !!art.closest('.is-open') && !art.classList.contains('is-hover');
+  };
   // Back to the start in one step: without .sw-home-snap the drawing would animate its way back.
   const reset = (art: HTMLElement) => {
     // A drawing that never played is already at rest. Without this, the observer's first report (every row, most of
@@ -305,13 +423,20 @@ function initRows(): () => void {
     void art.offsetWidth;
     art.classList.remove('sw-home-snap');
   };
+  // Scrolling back up past a card's node: the drawing un-animates. Taking the class off without .sw-home-snap lets
+  // each drawing run its own way back to the start (Rohan's choice, over a fade or a hard cut).
+  const unplay = (art: HTMLElement) => art.classList.remove('is-hover');
   const text = new IntersectionObserver((entries) => {
     for (const e of entries) {
       const on = e.intersectionRatio >= 0.3;
       if (!on && e.isIntersecting) continue; // partly in view: leave it as it is
       e.target.classList.toggle('is-in', on);
       const art = artOf(e.target);
-      if (!on && art) reset(art); // fully gone: ready to play again next time
+      // Fully gone, without the centre line: ready to play again next time. With the line a played drawing holds
+      // its end state off screen too, so scrolling back up finds it finished; only the ball going back above the
+      // card's node un-plays it (onTick).
+      if (!on && art && !wide.matches) reset(art);
+      if (on && art && ready(art)) play(art); // a lit card coming back on screen
     }
   }, { threshold: [0, 0.3] });
   // The drawing plays once 70% of it is on screen, so its whole run is watched; it then holds its end state.
@@ -325,6 +450,17 @@ function initRows(): () => void {
   // A field that has just finished opening plays the drawings that were waiting for it.
   const onOpen = (e: Event) => (e.target as Element).querySelectorAll<HTMLElement>('.sw-home-art').forEach((art) => { if (ready(art)) play(art); });
   document.addEventListener('sw-home-open', onOpen);
+  // The ball has reached a card's node (or gone back above it): play its drawing, or put it back to the start.
+  const onTick = (e: Event) => {
+    const art = artOf(e.target as Element);
+    if (!art) return;
+    const { on, quiet } = (e as CustomEvent<HomeTick>).detail;
+    // A quiet unlight is not the ball going back up: the window went below 900px, where there is no ball. The
+    // drawing stays as it is, or plays if it was waiting on the ball and is on screen.
+    if (!on && !quiet) unplay(art);
+    else if (ready(art)) play(art);
+  };
+  document.addEventListener('sw-home-tick', onTick);
   rows.forEach((row) => {
     text.observe(row);
     const art = artOf(row);
@@ -332,6 +468,7 @@ function initRows(): () => void {
   });
   return () => {
     document.removeEventListener('sw-home-open', onOpen);
+    document.removeEventListener('sw-home-tick', onTick);
     text.disconnect();
     arts.disconnect();
     rows.forEach((row) => {
@@ -396,14 +533,15 @@ function initBar(): () => void {
 let cleanups: (() => void)[] = [];
 const stop = () => {
   cleanups.forEach((c) => c()); cleanups = [];
-  window.removeEventListener('scroll', wake);
+  window.removeEventListener('scroll', onScroll);
   cancelAnimationFrame(frameRaf); frameRaf = 0;
 };
 const start = () => {
   stop();
   if (!document.body.classList.contains('sw-home')) return;
+  scrolledAt = -1e9; // a new page: nothing has been scrolled to yet
   cleanups = [initScroll(), initRows(), initBar()];
-  window.addEventListener('scroll', wake, { passive: true });
+  window.addEventListener('scroll', onScroll, { passive: true });
 };
 document.addEventListener('astro:page-load', start);
 document.addEventListener('astro:before-swap', stop);

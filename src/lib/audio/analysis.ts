@@ -22,6 +22,31 @@ export interface BandState {
   freqHighlightTargets: Float32Array;
 }
 
+/** Band `i`'s level for one frame of byte-frequency data, before smoothing:
+ *  log-spaced binning, the average/peak blend and power-law shaping (0..0.7).
+ *  The value `computeBands` chases; the resting spectrum averages it. */
+export function shapedBand(freqData: Uint8Array | ArrayLike<number>, i: number): number {
+  const freqBins = freqData.length;
+  const minBin = 2;
+  const maxBin = Math.min(freqBins - 1, Math.floor(freqBins * 0.62));
+  const startT = i / FREQ_BANDS;
+  const endT = (i + 1) / FREQ_BANDS;
+  const start = Math.max(minBin, Math.floor(minBin * Math.pow(maxBin / minBin, startT)));
+  const end = Math.max(start + 1, Math.floor(minBin * Math.pow(maxBin / minBin, endT)));
+  let total = 0;
+  let bandPeak = 0;
+  let count = 0;
+  for (let bin = start; bin < end; bin++) {
+    const value = freqData[bin] || 0;
+    total += value;
+    bandPeak = Math.max(bandPeak, value);
+    count++;
+  }
+  const average = count ? total / count : 0;
+  const level = (average * 0.62 + bandPeak * 0.38) / 255;
+  return Math.min(0.7, Math.pow(level, 0.68) * 0.74);
+}
+
 /**
  * Log-spaced 128-band binning of a raw byte-frequency-data buffer, with the
  * average/peak blend, power-law shaping, one-pole smoothing, and transient
@@ -30,27 +55,9 @@ export interface BandState {
  * frame in the original code, same rationale kept here).
  */
 export function computeBands(freqData: Uint8Array | ArrayLike<number>, state: BandState): void {
-  const freqBins = freqData.length;
-  const minBin = 2;
-  const maxBin = Math.min(freqBins - 1, Math.floor(freqBins * 0.62));
   const { freqSmoothed, freqHighlightTargets } = state;
   for (let i = 0; i < FREQ_BANDS; i++) {
-    const startT = i / FREQ_BANDS;
-    const endT = (i + 1) / FREQ_BANDS;
-    const start = Math.max(minBin, Math.floor(minBin * Math.pow(maxBin / minBin, startT)));
-    const end = Math.max(start + 1, Math.floor(minBin * Math.pow(maxBin / minBin, endT)));
-    let total = 0;
-    let bandPeak = 0;
-    let count = 0;
-    for (let bin = start; bin < end; bin++) {
-      const value = freqData[bin] || 0;
-      total += value;
-      bandPeak = Math.max(bandPeak, value);
-      count++;
-    }
-    const average = count ? total / count : 0;
-    const level = (average * 0.62 + bandPeak * 0.38) / 255;
-    const shaped = Math.min(0.7, Math.pow(level, 0.68) * 0.74);
+    const shaped = shapedBand(freqData, i);
     const rise = Math.max(0, shaped - freqSmoothed[i]);
     const bandT = i / Math.max(1, FREQ_BANDS - 1);
     const lowKickBias = bandT < 0.28 ? 1.55 - bandT * 1.2 : 1;

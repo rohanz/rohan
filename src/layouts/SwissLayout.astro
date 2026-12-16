@@ -6,6 +6,7 @@ import { ClientRouter } from 'astro:transitions';
 import { SOCIALS } from '../data/socials';
 import { DEFAULT_ACCENT } from '../lib/swiss/accents';
 import '../styles/swiss.css';
+import '../styles/swiss-sound.css';
 import '../styles/copy-lines.css';
 import { PORTRAIT_SIZES, portrait } from '../lib/portrait';
 
@@ -90,33 +91,37 @@ const photo = await portrait();
     <a href="#sw-main" class="sr-only">Skip to content</a>
     {!hideNav && <header class="sw-nav">
       <div class="sw-wrap sw-nav-inner">
-        <a class="sw-wordmark" href="/" aria-label="rohan.jk — home"><SwissLogo class="sw-logo" />rohan.jk</a>
+        <a class="sw-wordmark" data-detent href="/" aria-label="rohan.jk — home"><SwissLogo class="sw-logo" />rohan.jk</a>
         <nav class="sw-nav-links" aria-label="Primary">
-          {nav.map((n) => <a class="sw-link" href={n.href} aria-current={section === n.id ? 'page' : undefined} {...(n.id === 'about' ? { 'data-portrait-srcset': photo.avifSrcset, 'data-portrait-sizes': PORTRAIT_SIZES } : {})}>{n.label}</a>)}
+          {nav.map((n) => <a class="sw-link" data-detent href={n.href} aria-current={section === n.id ? 'page' : undefined} {...(n.id === 'about' ? { 'data-portrait-srcset': photo.avifSrcset, 'data-portrait-sizes': PORTRAIT_SIZES } : {})}>{n.label}</a>)}
         </nav>
-        <button class="sw-menu-toggle" type="button" aria-expanded="false" aria-controls="sw-mobile-menu">
+        <button class="sw-sound sw-label" type="button" aria-label="sound" aria-pressed="false"><i aria-hidden="true"></i><span>sound off</span></button>
+        <button class="sw-menu-toggle" data-detent type="button" aria-expanded="false" aria-controls="sw-mobile-menu">
           <span class="sw-menu-toggle-label">menu</span>
           <span class="sw-menu-toggle-mark" aria-hidden="true"></span>
         </button>
       </div>
       <div class="sw-mobile-menu" id="sw-mobile-menu" hidden>
         <nav class="sw-mobile-primary" aria-label="Mobile primary">
-          {nav.map((n) => <a href={n.href} aria-current={section === n.id ? 'page' : undefined}>{n.label}</a>)}
+          {nav.map((n) => <a data-detent href={n.href} aria-current={section === n.id ? 'page' : undefined}>{n.label}</a>)}
         </nav>
         <SwissThemeSwitch />
       </div>
     </header>}
+    {/* The sound switch (scripts/swiss/sound.ts wires it). With no nav bar to sit in, it is fixed to the corner. */}
+    {hideNav && <button class="sw-sound sw-sound-corner sw-label" type="button" aria-label="sound" aria-pressed="false"><i aria-hidden="true"></i><span>sound off</span></button>}
     <main id="sw-main"><slot /></main>
     {!hideFooter && <footer class="sw-footer">
       <div class="sw-wrap sw-footer-inner">
         <div class="sw-themes">
-          {SOCIALS.map((s) => <a class="sw-label sw-link" href={s.href} target="_blank" rel="noopener noreferrer">{s.label}</a>)}
+          {SOCIALS.map((s) => <a class="sw-label sw-link" data-detent="small" href={s.href} target="_blank" rel="noopener noreferrer">{s.label}</a>)}
         </div>
         <SwissThemeSwitch />
       </div>
     </footer>}
     <script>
       import '../scripts/swiss/reveal.ts';
+      import '../scripts/swiss/sound.ts';
       import '../lib/theme-switch.ts';
       import { installCopyLines } from '../lib/chrome/copy-lines';
       installCopyLines();

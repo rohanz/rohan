@@ -275,8 +275,46 @@ the pinned canvas box; outro fade, Media Session), `testimonials.ts` (rAF
 loop owns countdown + ring; no visible controls by design: pointer hover
 or keyboard focus pauses, a tap does not; reduced motion rotates nothing
 and `swiss-about.css` lays every quote out stacked), `filters.ts`,
-`clock.ts`, `reveal.ts` (line wrappers only; no fades). Every script must
-init on `astro:page-load` and clean up on `astro:before-swap`.
+`clock.ts`, `reveal.ts` (line wrappers only; no fades).
+At rest, the waveform, spectrum and scope canvases show each meter frozen on a
+moment of its snippet, dimmed: one frame of waveform, the average spectrum, a
+cloud of scope dots and the correlation marker. Rest and live are drawn by the
+same function (`drawSignal` in `music-viz.ts`) on the same canvas, and the
+intro and outro crossfade them. Keep it that way: two separate drawings (a
+filled envelope, then an SVG copy of the live trace) were both tried and Rohan
+found neither matched the live look. Its data is the committed `src/data/music-rest.json`; after adding
+a song or replacing a snippet run `npm run music:rest` (needs ffmpeg; builds
+never do) and commit the JSON. A song without an entry simply shows no picture. Every script must
+init on `astro:page-load` and clean up on `astro:before-swap` (the one exception
+is `sound.ts`, which lives for the whole visit so a sound can play through a
+page change).
+
+**Sound.** Off until the visitor turns on the "sound" switch (a chip at the end
+of the nav bar, or fixed top right on the home page, which has no nav; markup in
+SwissLayout, styles in `swiss-sound.css`; remembered in localStorage
+`sw-sound`). An element marked `data-sound-on` (the home page's "click for
+selected work" cue) also turns it on when pressed, but only for a visitor who
+has never chosen. Browsers play nothing before a first press, so that cue is
+how most visitors get sound. Touch devices get no sound at all: no switch,
+and the cue reads just "selected work". Every sound is made
+live from code, no audio files, and the engine (`src/lib/sound/`: `render.ts`
+and `hits.ts` for the clicks, `tones.ts` for the ripple note and reverb,
+`player.ts` for Web Audio) is only downloaded once sound is on.
+`src/data/sound.ts` is the record of what plays where and at what settings,
+all chosen by Rohan by ear, plus the list of things tried and dropped: read it
+before adding or changing a sound, and do not add more unasked.
+`scripts/swiss/sound.ts` (loaded by SwissLayout) owns the switch and the hover
+detent: an element clicks on hover only if its markup carries `data-detent`
+(`"small"` for the higher one), so mark new links and buttons there.
+`scripts/swiss/home-sound.ts` adds the home page's sounds from the events
+`home.ts` sends (`sw-home-field`, `sw-home-hit`, `sw-home-tick`); it reads
+no drawn state off the page. Tests:
+`src/lib/sound/sound.test.ts`. Page changes play the fold, bloom, lift or
+settle (`NAV` in the data file; next/previous links carry `data-sound`).
+On the home page at 900px and wider each project card has a node on the centre
+line: when the ball reaches it the card is `.is-lit`, its drawing plays, and
+its outline is traced by the ball's travel (`--surge`); see the header of
+`home.ts`. Hover does not complete that outline.
 
 **Home page.** `src/pages/index.astro`, styles `swiss-home.css` (scoped
 under `body.sw-home`, classes `sw-home-*`), script `scripts/swiss/home.ts`,

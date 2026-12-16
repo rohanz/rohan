@@ -3,6 +3,8 @@ import { FREQ_BANDS, computeBands, smoothCurve, onePole } from '../../lib/audio/
 import { deviceDpr, sizeCanvasWithDpr } from '../../lib/visuals/canvas';
 import { VuChannel } from '../../lib/visuals/bqst-vu';
 import { VU_CALIBRATION_GAIN, VU_LAMP_FROM, vuAverage, vuNeedleDegrees } from '../../lib/visuals/vu-face';
+import { isRestPicture } from '../../lib/audio/rest-picture';
+import restData from '../../data/music-rest.json';
 
 let context: AudioContext | null = null;
 // A media element can be connected only once, including after route swaps.
@@ -55,7 +57,7 @@ const PHOSPHOR_DECAY = 0.22;
 
 // The meters' static faces (grids, axes, the VU meters) are rendered in the page
 // by SwissMeterFace.astro, so they paint with the first frame and follow the
-// row's colour tokens. The canvas above each face carries only live signal;
+// row's colour tokens. The canvas above each face carries only signal;
 // the VU meters have no canvas, their printed needle is rotated in place.
 function clearSurface(surface: Surface) {
   surface.ctx.globalAlpha = 1; // the outro leaves this canvas faded
@@ -110,9 +112,155 @@ function restVu(row: HTMLElement) {
   stepVu(row, null, 0, 0);
 }
 
-/** At rest the canvases are empty: the page's static faces show through. */
+// What the three canvases draw: one moment of signal. Live, it is the
+// analysers' current buffers; at rest, it is a stored moment of the same song
+// (src/data/music-rest.json). Both go through drawSignal, so the resting
+// picture is the live drawing, only dimmer. (Earlier versions drew the resting
+// picture separately as SVG, and it never quite matched: Rohan's "looks low
+// res... use the same code from the visualizations".)
+type Signal = {
+  wave: ArrayLike<number>; // bytes, 128 is silence, as the analyser gives them
+  curve: ArrayLike<number>; // the spectrum curve, 0 to 1 of the meter's height
+  left: Float32Array;
+  right: Float32Array;
+  corr: number; // +1 mono, 0 wide, -1 out of phase
+};
+// How strong the resting picture's ink is next to the live signal's.
+const REST_ALPHA = 0.38;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+
+const rests = new WeakMap<HTMLElement, Signal | null>();
+/** The row's stored resting moment, or null if its song has none. */
+function restSignal(row: HTMLElement): Signal | null {
+  if (!rests.has(row)) {
+    const key = row.querySelector<HTMLElement>('[data-audio]')?.dataset.audio ?? '';
+    const entry: unknown = (restData as Record<string, unknown>)[key];
+    rests.set(row, isRestPicture(entry) ? {
+      wave: entry.wave.map((v) => 128 + v * 1.28),
+      curve: entry.freq.map((v) => v / 1000),
+      left: Float32Array.from(entry.scope.filter((_, i) => i % 2 === 0), (v) => v / 100),
+      right: Float32Array.from(entry.scope.filter((_, i) => i % 2 === 1), (v) => v / 100),
+      corr: entry.corr / 100,
+    } : null);
+  }
+  return rests.get(row) ?? null;
+}
+
+/** Draws one moment of signal on a canvas, over whatever is there. `alpha`
+ *  scales the ink. `persist` (the live scope at full strength) keeps the
+ *  scope's phosphor trail between frames. */
+function drawSignal(surface: Surface, signal: Signal, ink: string, accent: string, alpha: number, persist = false) {
+  const { ctx, canvas, w, h } = surface;
+  const { wave, curve, left, right } = signal;
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  if (canvas.dataset.viz === 'wave') {
+    for (let i = 0; i < wave.length; i++) {
+      const x = i / (wave.length - 1) * w;
+      const y = h / 2 + (wave[i] / 128 - 1) * (h / 2 - METER_PADDING);
+      if (!i) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  } else if (canvas.dataset.viz === 'freq') {
+    // One continuous line; no highlighted peak.
+    for (let i = 0; i < curve.length; i++) {
+      const x = i / (curve.length - 1) * w;
+      const y = h - METER_PADDING - curve[i] * (h - 2 * METER_PADDING);
+      if (!i) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  } else {
+    // Uniform scale on both axes (a true goniometer); the wide cell just gives
+    // wide signals room sideways instead of stretching the figure.
+    const rx = Math.max(1, w / 2 - METER_PADDING);
+    const ry = Math.max(1, h / 2 - METER_PADDING);
+    // Gain chosen so loud peaks reach the cell edge rather than shooting past it.
+    const GAIN = 1.25;
+    const scale = Math.min(rx, ry) * GAIN;
+    const bufLen = Math.min(left.length, right.length);
+    const step = Math.max(1, Math.floor(bufLen / 512));
+    const trail = persist ? surface.trail : undefined;
+    const dc = trail ? trail.ctx : ctx;
+    if (trail) {
+      dc.globalCompositeOperation = 'destination-out';
+      dc.globalAlpha = PHOSPHOR_DECAY;
+      dc.fillStyle = '#000';
+      dc.fillRect(0, 0, w, h);
+      dc.globalCompositeOperation = 'source-over';
+    }
+    dc.save();
+    dc.fillStyle = ink;
+    // Batch each size at one opacity; no per-dot state changes or shadows.
+    if (!reduced.matches) {
+      dc.globalAlpha = .25 * alpha;
+      for (let i = 0; i < bufLen; i += step) {
+        const x = w / 2 + (left[i] - right[i]) * .5 * scale;
+        const y = h / 2 - (left[i] + right[i]) * .5 * scale;
+        dc.fillRect(x - 2, y - 2, 4, 4);
+      }
+    }
+    dc.globalAlpha = alpha;
+    for (let i = 0; i < bufLen; i += step) {
+      const mid = (left[i] + right[i]) * .5;
+      const side = (left[i] - right[i]) * .5;
+      const x = w / 2 + side * scale;
+      const y = h / 2 - mid * scale;
+      dc.fillRect(x - 1, y - 1, 2, 2);
+    }
+    dc.restore();
+    dc.globalAlpha = 1;
+    if (trail) ctx.drawImage(trail.canvas, 0, 0, w, h);
+    // Correlation marker: -1 left, +1 right. It fills the strip below the
+    // track (part of the static face), covering the track line where it sits.
+    const { x0: bx0, x1: bx1, y: by } = corrTrack(w, h);
+    const mx = bx0 + (bx1 - bx0) * (signal.corr + 1) / 2;
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = signal.corr < 0 ? accent : ink;
+    ctx.fillRect(Math.round(mx) - 2, by, 4, h - by); // top flush with the track
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** Clears the row's canvases and draws its resting picture at `strength`
+ *  (1 at rest; the live paint fades it out as the signal fades in). */
+function paintRest(row: HTMLElement, strength: number, ink: string, accent: string) {
+  const rest = restSignal(row);
+  for (const surface of surfaces.get(row) ?? []) {
+    clearSurface(surface);
+    if (rest && strength > 0) drawSignal(surface, rest, ink, accent, REST_ALPHA * strength);
+  }
+}
+
+/** At rest the canvases show the resting picture, in the row's current ink. */
 function idle(row: HTMLElement) {
-  surfaces.get(row)?.forEach(clearSurface);
+  const style = getComputedStyle(row);
+  paintRest(row, 1, style.getPropertyValue('--ink').trim(), style.getPropertyValue('--accent').trim());
+}
+
+// Rows whose canvases the live paint owns (playing, or fading out after a stop).
+const live = new WeakSet<HTMLElement>();
+// The row's colours change on hover and focus, fading unless motion is reduced.
+// A canvas cannot follow CSS by itself, so a resting row is redrawn each frame
+// from the moment either changes until the fade is over. (Listening for the
+// fade's own transition missed reduced motion, which has none: the picture
+// kept the old ink and vanished against the new background.)
+function followFade(row: HTMLElement): () => void {
+  let until = 0;
+  let frame = 0;
+  const step = () => {
+    frame = 0;
+    if (!live.has(row)) idle(row);
+    if (performance.now() < until) frame = requestAnimationFrame(step);
+  };
+  const kick = () => {
+    until = performance.now() + fadeMs() + 50;
+    frame ||= requestAnimationFrame(step);
+  };
+  const events = ['pointerenter', 'pointerleave', 'focusin', 'focusout'];
+  events.forEach((type) => row.addEventListener(type, kick));
+  return () => { events.forEach((type) => row.removeEventListener(type, kick)); cancelAnimationFrame(frame); };
 }
 
 /** Size the canvases without creating an audio context. */
@@ -134,10 +282,11 @@ export function observeViz(row: HTMLElement): () => void {
   };
   const onDpr = () => { resize(row); idle(row); watchDpr(); };
   watchDpr();
-  return () => { observer.disconnect(); dprQuery?.removeEventListener('change', onDpr); cancelOutro(row); surfaces.delete(row); vus.delete(row); };
+  const unfollow = followFade(row);
+  return () => { unfollow(); observer.disconnect(); dprQuery?.removeEventListener('change', onDpr); cancelOutro(row); surfaces.delete(row); vus.delete(row); };
 }
 
-/** Attach only the playing row; cleanup clears back to the static faces. */
+/** Attach only the playing row; cleanup fades back to the resting picture. */
 export function attachViz(row: HTMLElement, audio: HTMLAudioElement): () => void {
   try {
     context = ensureAudioContext(context);
@@ -150,6 +299,7 @@ export function attachViz(row: HTMLElement, audio: HTMLAudioElement): () => void
   if (context.state === 'suspended') void context.resume().catch(() => {});
   if (!graph?.analyser) return () => {};
   cancelOutro(row);
+  live.add(row);
   const { analyser, analyserL, analyserR } = graph;
   const wave = new Uint8Array(analyser.frequencyBinCount);
   const freq = new Uint8Array(analyser.frequencyBinCount);
@@ -157,7 +307,6 @@ export function attachViz(row: HTMLElement, audio: HTMLAudioElement): () => void
   const right = new Float32Array(analyserR?.fftSize ?? 2048);
   const bands = { freqSmoothed: new Float32Array(FREQ_BANDS), freqHighlightTargets: new Float32Array(FREQ_BANDS) };
   const curve = new Float32Array(FREQ_BANDS);
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let frame = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let stopped = false;
@@ -177,8 +326,8 @@ export function attachViz(row: HTMLElement, audio: HTMLAudioElement): () => void
     return den > 1e-9 ? num / den : 1;
   }
 
-  // Paints one frame from the current buffers. `alpha` scales the signal ink
-  // (the outro fades it over the static face).
+  // Paints one frame from the current buffers. `alpha` scales the signal ink:
+  // the intro and outro crossfade it with the resting picture underneath.
   function paint(alpha: number) {
     // Playback and its outro cross row states; never retain the old palette.
     const style = getComputedStyle(row);
@@ -186,85 +335,14 @@ export function attachViz(row: HTMLElement, audio: HTMLAudioElement): () => void
     const accent = style.getPropertyValue('--accent').trim();
     computeBands(freq, bands);
     smoothCurve(bands.freqSmoothed, curve);
+    paintRest(row, 1 - alpha, ink, accent);
+    const signal: Signal = { wave, curve, left, right, corr: corrSmoothed };
     for (const surface of surfaces.get(row) ?? []) {
-      const { ctx, canvas, w, h } = surface;
-      clearSurface(surface);
-      ctx.globalAlpha = alpha;
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      if (canvas.dataset.viz === 'wave') {
-        for (let i = 0; i < wave.length; i++) {
-          const x = i / (wave.length - 1) * w;
-          const y = h / 2 + (wave[i] / 128 - 1) * (h / 2 - METER_PADDING);
-          if (!i) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        }
-      } else if (canvas.dataset.viz === 'freq') {
-        // One continuous line; no highlighted peak.
-        for (let i = 0; i < curve.length; i++) {
-          const x = i / (curve.length - 1) * w;
-          const y = h - METER_PADDING - curve[i] * (h - 2 * METER_PADDING);
-          if (!i) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-        continue;
-      } else {
-        // Uniform scale on both axes (a true goniometer); the wide cell just gives
-        // wide signals room sideways instead of stretching the figure.
-        const rx = Math.max(1, w / 2 - METER_PADDING);
-        const ry = Math.max(1, h / 2 - METER_PADDING);
-        // Gain chosen so loud peaks reach the cell edge rather than shooting past it.
-        const GAIN = 1.25;
-        const scale = Math.min(rx, ry) * GAIN;
-        const bufLen = Math.min(left.length, right.length);
-        const step = Math.max(1, Math.floor(bufLen / 512));
-        // Trails only at full strength: during the intro and outro a persistent
-        // scope would stack faint frames and outlast the other meters.
-        const trail = surface.trail;
-        const persist = !!trail && !reduced.matches && alpha >= 1;
-        if (trail && !persist) trail.ctx.clearRect(0, 0, w, h);
-        const dc = persist ? trail!.ctx : ctx;
-        if (persist) {
-          dc.globalCompositeOperation = 'destination-out';
-          dc.globalAlpha = PHOSPHOR_DECAY;
-          dc.fillStyle = '#000';
-          dc.fillRect(0, 0, w, h);
-          dc.globalCompositeOperation = 'source-over';
-        }
-        dc.save();
-        dc.fillStyle = ink;
-        // Batch each size at one opacity; no per-dot state changes or shadows.
-        if (!reduced.matches) {
-          dc.globalAlpha = .25 * alpha;
-          for (let i = 0; i < bufLen; i += step) {
-            const x = w / 2 + (left[i] - right[i]) * .5 * scale;
-            const y = h / 2 - (left[i] + right[i]) * .5 * scale;
-            dc.fillRect(x - 2, y - 2, 4, 4);
-          }
-        }
-        dc.globalAlpha = alpha;
-        for (let i = 0; i < bufLen; i += step) {
-          const mid = (left[i] + right[i]) * .5;
-          const side = (left[i] - right[i]) * .5;
-          const x = w / 2 + side * scale;
-          const y = h / 2 - mid * scale;
-          dc.fillRect(x - 1, y - 1, 2, 2);
-        }
-        dc.restore();
-        dc.globalAlpha = 1;
-        if (persist) ctx.drawImage(trail!.canvas, 0, 0, w, h);
-        // Correlation marker: -1 left, +1 right. It fills the strip below the
-        // track (part of the static face), covering the track line where it sits.
-        const { x0: bx0, x1: bx1, y: by } = corrTrack(w, h);
-        const mx = bx0 + (bx1 - bx0) * (corrSmoothed + 1) / 2;
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = corrSmoothed < 0 ? accent : ink;
-        ctx.fillRect(Math.round(mx) - 2, by, 4, h - by); // top flush with the track
-        ctx.globalAlpha = 1;
-        continue;
-      }
-      ctx.stroke();
-      ctx.globalAlpha = 1;
+      // Trails only at full strength: during the intro and outro a persistent
+      // scope would stack faint frames and outlast the other meters.
+      const persist = !reduced.matches && alpha >= 1;
+      if (surface.trail && !persist) surface.trail.ctx.clearRect(0, 0, surface.w, surface.h);
+      drawSignal(surface, signal, ink, accent, alpha, persist);
     }
   }
 
@@ -303,19 +381,19 @@ export function attachViz(row: HTMLElement, audio: HTMLAudioElement): () => void
     // A previous track's queued pause event can arrive after the next play.
     if (audio.paused) cleanup();
   }
-  // Graceful reset: the signals fade over the static face while the VU meters
+  // Graceful reset: the signals fade back into the resting picture while the VU meters
   // are fed silence and fall back under their own ballistics; the loop ends
   // once the canvases are clear and both needles have stopped.
   function outro() {
     cancelOutro(row);
-    if (reduced.matches) { idle(row); restVu(row); return; }
+    if (reduced.matches) { live.delete(row); idle(row); restVu(row); return; }
     const t0 = performance.now();
     let prev = t0;
     let faded = false;
     const step = (now: number) => {
       const t = (now - t0) / fade;
       if (t < 1) paint(Math.pow(1 - t, 3));
-      else if (!faded) { idle(row); faded = true; }
+      else if (!faded) { live.delete(row); idle(row); faded = true; }
       const moving = stepVu(row, null, (now - prev) / 1000, now);
       prev = now;
       if (t >= 1 && !moving) { outros.delete(row); return; }

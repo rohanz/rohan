@@ -21,7 +21,7 @@ import { MUSIC_DESCRIPTION } from '../data/page-meta';
     </header>
     <div class="sw-tracks" data-reveal-group>
       {SONGS.map((s) => (
-        <div class="sw-track" data-reveal="block">
+        <div class="sw-track" data-detent data-reveal="block">
           <button class="sw-play" type="button" data-audio={s.audio} data-title={s.title} data-artist={s.artist} data-cover={s.cover} aria-pressed="false" aria-label={`Play preview of ${s.title}`}>
             <span class="sw-play-icon" aria-hidden="true"></span>
           </button>
@@ -43,9 +43,9 @@ import { MUSIC_DESCRIPTION } from '../data/page-meta';
             ))}
           </div>
           <div class="sw-track-links">
-            <a class="sw-label sw-link-ext" href={s.spotifyUrl} target="_blank" rel="noopener noreferrer">spotify <span class="sw-arrow" aria-hidden="true">↗</span></a>
-            <a class="sw-label sw-link-ext" href={s.appleMusicUrl} target="_blank" rel="noopener noreferrer">apple <span class="sw-arrow" aria-hidden="true">↗</span></a>
-            <a class="sw-label sw-link-ext" href={s.youtubeUrl} target="_blank" rel="noopener noreferrer">youtube <span class="sw-arrow" aria-hidden="true">↗</span></a>
+            <a class="sw-label sw-link-ext" data-detent="small" href={s.spotifyUrl} target="_blank" rel="noopener noreferrer">spotify <span class="sw-arrow" aria-hidden="true">↗</span></a>
+            <a class="sw-label sw-link-ext" data-detent="small" href={s.appleMusicUrl} target="_blank" rel="noopener noreferrer">apple <span class="sw-arrow" aria-hidden="true">↗</span></a>
+            <a class="sw-label sw-link-ext" data-detent="small" href={s.youtubeUrl} target="_blank" rel="noopener noreferrer">youtube <span class="sw-arrow" aria-hidden="true">↗</span></a>
           </div>
         </div>
       ))}

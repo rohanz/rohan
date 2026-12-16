@@ -324,3 +324,20 @@ html.theme-swiss .sw-home-switch .sw-themes > a:is(:focus-visible, :active) { ba
   .sw-home .sw-home-ends a { grid-template-columns: minmax(0, 1fr); row-gap: 1.5rem; }
   .sw-home .sw-home-ends-name { font-size: clamp(3rem, 15vw, 6rem); }
 }
+
+/* Card contacts: with motion, at 900px and wider. Each project card has a node where the centre line crosses its
+   top edge (a small bar). When the ball reaches it (home.ts sets .is-lit) the node fills, with a soft glow that fades. The card's
+   outline is then traced by the ball's own travel down through the card: --surge (set by home.ts from the scroll)
+   is the angle traced each side of the node, seen from the card's centre. Nothing on the outline runs on a timer. */
+@media (prefers-reduced-motion: no-preference) and (width >= 900px) {
+  html.js .sw-home .sw-home-row::before { content: ''; position: absolute; inset: -1px; border: 1px solid var(--hot); pointer-events: none; -webkit-mask: conic-gradient(from 0deg, #000 var(--surge, 0deg), transparent 0 calc(360deg - var(--surge, 0deg)), #000 0); mask: conic-gradient(from 0deg, #000 var(--surge, 0deg), transparent 0 calc(360deg - var(--surge, 0deg)), #000 0); }
+  /* The node: a small flat bar lying across the card's top edge, hollow until lit. A bar, not a circle: circles on
+     this line are checkpoints (Rohan's choice). */
+  html.js .sw-home .sw-home-row::after { content: ''; position: absolute; z-index: 2; left: calc(50% - 9px); top: -3px; width: 18px; height: 5px; box-sizing: border-box; border: 1px solid var(--hot); background: var(--field); pointer-events: none; transition: background-color .5s ease; }
+  /* Here the outline belongs to the ball, so the pointer must not complete it: a card under the pointer keeps its
+     faint edge (it used to jump to full while the stroke was still part-way round). The button and the underlined
+     name still show the hover. */
+  @media (hover: hover) { html.js .sw-home .sw-home-row:hover { border-color: rgb(from var(--hot) r g b / .3); } }
+  html.js .sw-home .sw-home-row.is-lit::after { background: var(--hot); animation: sw-home-surge 1.4s ease-out; }
+  @keyframes sw-home-surge { from { filter: drop-shadow(0 0 5px var(--hot)); } to { filter: drop-shadow(0 0 0 transparent); } }
+}
