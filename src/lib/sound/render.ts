@@ -135,9 +135,19 @@ function addNoise(out: Float32Array, start: number, noise: Noise, g: number, ran
   }
 }
 
-// Renders a recipe without balancing its level. `wobble` returns 0 to 1 and
-// sets every per-hit variation; a constant 0.5 means "exactly as designed".
-function renderRaw(recipe: Recipe, feel: Feel, wobble: () => number, noiseRandom: () => number, sr: number): Float32Array {
+/**
+ * One ingredient of a hit as it is actually rendered: a resonance or a noise
+ * puff, with the frequency and die-away time this hit's variation gave it.
+ * `part` is the index of its contact in the recipe; `at` is when that contact
+ * happens in this hit, in ms. Ingredients are numbered in this order: by part,
+ * then the part's modes, then its noise.
+ */
+export type Ingredient = { part: number; at: number; kind: 'mode' | 'noise'; f: number; ms: number };
+
+// Draws every per-hit variation from `wobble` (0 to 1; a constant 0.5 means
+// "exactly as designed"). Always draws in the same order, so a seed always
+// gives the same plan whatever is later left silent.
+function plan(recipe: Recipe, feel: Feel, wobble: () => number) {
   // vary(0.1) is a factor between 0.9 and 1.1.
   const vary = (amount: number) => 1 + (wobble() * 2 - 1) * amount;
   const intensity = clamp(feel.intensity, 0, 1);
@@ -149,7 +159,7 @@ function renderRaw(recipe: Recipe, feel: Feel, wobble: () => number, noiseRandom
   // A harder strike is a shorter contact, which is what makes it brighter.
   const contactScale = (1.35 - 0.7 * intensity) / feel.tone;
 
-  const plans = recipe.parts.map((part) => {
+  return recipe.parts.map((part) => {
     const at = Math.max(0, part.at + (wobble() * 2 - 1) * (part.jitter ?? 0));
     const contactMs = part.contactMs * contactScale * vary(0.12);
     const modes = part.modes.map((m) => ({
@@ -162,23 +172,30 @@ function renderRaw(recipe: Recipe, feel: Feel, wobble: () => number, noiseRandom
     const longest = Math.max(0, ...modes.map((m) => m.ms), noise ? noise.attackMs + noise.ms : 0);
     return { at, contactMs, modes, noise, g: part.g, end: at + contactMs + longest };
   });
+}
 
+// Renders a recipe without balancing its level. `sounding(i)` says whether
+// ingredient i is heard (see Ingredient for the numbering).
+function renderRaw(recipe: Recipe, feel: Feel, wobble: () => number, noiseRandom: () => number, sr: number, sounding = (_i: number) => true): Float32Array {
+  const plans = plan(recipe, feel, wobble);
   const seconds = Math.min(MAX_SECONDS, Math.max(...plans.map((p) => p.end)) / 1000);
   const out = new Float32Array(Math.ceil(seconds * sr));
 
-  for (const plan of plans) {
-    const start = Math.round((plan.at / 1000) * sr);
+  let i = 0;
+  for (const p of plans) {
+    const start = Math.round((p.at / 1000) * sr);
     // The contact push: one smooth bump (a raised cosine) with total size 1.
-    const length = Math.max(2, Math.round((plan.contactMs / 1000) * sr));
+    const length = Math.max(2, Math.round((p.contactMs / 1000) * sr));
     const push = new Float32Array(length);
-    for (let n = 0; n < length; n++) push[n] = ((1 - Math.cos((2 * Math.PI * (n + 0.5)) / length)) / length) * plan.g;
-    for (const m of plan.modes) addMode(out, start, push, m, sr);
-    if (plan.noise) addNoise(out, start, plan.noise, plan.noise.g * plan.g, noiseRandom, sr);
+    for (let n = 0; n < length; n++) push[n] = ((1 - Math.cos((2 * Math.PI * (n + 0.5)) / length)) / length) * p.g;
+    for (const m of p.modes) if (sounding(i++)) addMode(out, start, push, m, sr);
+    // A silent puff is still made, at no gain: its noise uses up the shared random numbers that the level after it reads.
+    if (p.noise) addNoise(out, start, p.noise, sounding(i++) ? p.noise.g * p.g : 0, noiseRandom, sr);
   }
 
   // The tail is already about 60 dB down; this short fade makes the last sample exactly 0.
   const fade = Math.min(out.length, Math.round((FADE_MS / 1000) * sr));
-  for (let i = 0; i < fade; i++) out[out.length - 1 - i] *= i / fade;
+  for (let n = 0; n < fade; n++) out[out.length - 1 - n] *= n / fade;
   return out;
 }
 
@@ -206,15 +223,25 @@ function balanceFor(recipe: Recipe, sr: number): number {
 /**
  * Renders one hit of a recipe as samples between -1 and 1.
  * The same seed gives the same hit; a new seed gives a slightly different one.
+ * With `sounding`, only the ingredients it accepts are heard, in exactly the
+ * hit the same seed gives with all of them (see ingredients()).
  */
-export function render(recipe: Recipe, feel: Feel, seed: number, sr = 48000): Float32Array {
+export function render(recipe: Recipe, feel: Feel, seed: number, sr = 48000, sounding?: (i: number) => boolean): Float32Array {
   const random = seeded(seed);
-  const out = renderRaw(recipe, feel, random, random, sr);
+  const out = renderRaw(recipe, feel, random, random, sr, sounding);
   const intensity = clamp(feel.intensity, 0, 1);
   // Soft hits are quieter as well as duller; about 1 dB of level wander per hit.
   const gain = balanceFor(recipe, sr) * (0.2 + 0.8 * Math.pow(intensity, 1.5)) * (1 + (random() * 2 - 1) * 0.1);
   for (let i = 0; i < out.length; i++) out[i] *= gain;
   return out;
+}
+
+/** The ingredients of the hit render() gives for this seed, numbered as `sounding` counts them. */
+export function ingredients(recipe: Recipe, feel: Feel, seed: number): Ingredient[] {
+  return plan(recipe, feel, seeded(seed)).flatMap((p, part) => [
+    ...p.modes.map((m) => ({ part, at: p.at, kind: 'mode' as const, f: m.f, ms: m.ms })),
+    ...(p.noise ? [{ part, at: p.at, kind: 'noise' as const, f: p.noise.f, ms: p.noise.ms }] : []),
+  ]);
 }
 
 /** Hits closer together than this are dropped: the ear hears a buzz, not clicks. */

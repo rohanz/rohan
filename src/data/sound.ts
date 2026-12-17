@@ -57,6 +57,20 @@ export const NAV = {
   glide: { low: 261.63, high: 523.25, seconds: 0.32, level: 0.082 },
 };
 
+/**
+ * Pressing something that is not a link to another page. What sounds is marked in the markup with `data-press`:
+ * - `data-press="notch"` (an article's contents list): the page jumps to a section, so it gets the checkpoint's
+ *   notch, softer than the home page's.
+ * - `data-press="rocker"` (the project filters): a filter is a switch. Choosing one is the card-lighting rocker;
+ *   going back to "all" is its lower, softer twin. Pressing the filter that is already chosen is silent.
+ * Social links are deliberately unmarked: a press there leaves the site.
+ */
+export const PRESS = {
+  notch: { ...plain, intensity: 0.5 } satisfies Feel,
+  rockerOn: { ...plain, intensity: 0.7 } satisfies Feel,
+  rockerOff: { ...plain, intensity: 0.45, size: 0.8 } satisfies Feel,
+};
+
 /** The home page's sounds. See scripts/swiss/home-sound.ts for when each plays. */
 export const HOME = {
   /** The ball meets a checkpoint. */

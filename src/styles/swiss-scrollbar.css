@@ -1,0 +1,5 @@
+/* The classic theme's page scroll bar: the browser's own, thin, in ink on paper. Only the home page replaces the
+   bar (swiss-home.css, "the scroll indicator"); everywhere else the native one keeps find-in-page marks and the
+   system's scroll settings. scrollbar-color is inherited, so scroll areas inside a page match.
+   Kept out of swiss.css because the share cards are hashed over that file (AGENTS.md, Share images). */
+html.theme-swiss { scrollbar-width: thin; scrollbar-color: rgb(from var(--ink) r g b / .6) var(--paper); }

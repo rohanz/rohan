@@ -1,7 +1,8 @@
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { FIELD_CHORDS, HOME, HOVER, MONITOR_CHORD, NAV, rippleNote } from '../../data/sound';
 import { hitNames, hits } from './hits';
-import { DEFAULT_FEEL, MIN_GAP_MS, peak, rapidGain, render, type Feel } from './render';
+import { DEFAULT_FEEL, MIN_GAP_MS, ingredients, peak, rapidGain, render, type Feel, type Recipe } from './render';
 import { renderBloom, renderFold, renderGlide, renderTinkle, reverbTail } from './tones';
 
 const SR = 48000;
@@ -50,6 +51,51 @@ describe('every hit', () => {
       // The chord monitor's e: four semitones up, an octave down.
       expect(pitch(render(hits.tine, { ...full, size: 2 ** (4 / 12 - 1) }, seed, SR))).toBeCloseTo(659.6, -1);
     }
+  });
+});
+
+describe('one ingredient at a time', () => {
+  it('leaves the ordinary render exactly as it was', () => {
+    // Recorded from render() before `sounding` and ingredients() were added (December 2026).
+    const hash = createHash('sha256');
+    for (const name of hitNames) {
+      for (const intensity of [0, 0.29, 1]) {
+        for (const seed of [1, 2, 99]) {
+          hash.update(Buffer.from(render(hits[name], { intensity, tone: 1.12, size: 0.84, ring: 1.3 }, seed, 48000).buffer));
+          hash.update(Buffer.from(render(hits[name], { intensity, tone: 1, size: 1, ring: 1 }, seed, 44100).buffer));
+        }
+      }
+    }
+    expect(hash.digest('hex')).toBe('274cb534b16ac3043f2c96672a0c34b12c23d598516fc61ba7d54dce07974b12');
+  });
+
+  it('renders ingredients that add up to the whole hit, for every recipe', () => {
+    for (const name of hitNames) {
+      for (const seed of [1, 7]) {
+        const feel = { ...DEFAULT_FEEL, intensity: 0.8 };
+        const whole = render(hits[name], feel, seed, SR);
+        expect(render(hits[name], feel, seed, SR, () => true)).toEqual(whole);
+        const parts = ingredients(hits[name], feel, seed);
+        const recipe: Recipe = hits[name];
+        expect(parts.length).toBe(recipe.parts.reduce((n, p) => n + p.modes.length + (p.noise ? 1 : 0), 0));
+        const sum = new Float64Array(whole.length);
+        parts.forEach((_, i) => render(hits[name], feel, seed, SR, (k) => k === i).forEach((v, n) => { sum[n] += v; }));
+        let worst = 0;
+        sum.forEach((v, n) => { worst = Math.max(worst, Math.abs(v - whole[n])); });
+        expect(worst).toBeLessThan(1e-6);
+      }
+    }
+  });
+
+  it('labels each ingredient with the pitch and die-away this hit actually used', () => {
+    const feel = { ...DEFAULT_FEEL, size: 2, ring: 0.5 };
+    const [lift, snap] = [0, 4].map((i) => ingredients(hits.detent, feel, 3)[i]);
+    expect(lift).toMatchObject({ part: 0, kind: 'mode' });
+    expect(lift.f / (3900 * 2)).toBeCloseTo(1, 1);
+    expect(lift.ms / 2.5).toBeCloseTo(1, 0);
+    expect(snap.part).toBe(1);
+    expect(snap.at).toBeGreaterThan(5);
+    expect(ingredients(hits.detent, feel, 3).at(-1)!.kind).toBe('noise');
   });
 });
 
@@ -145,5 +191,21 @@ describe('page change sounds', () => {
     // Every section's chord is in C major, the home page's key.
     const cMajor = [0, 2, 4, 5, 7, 9, 11];
     for (const hz of chords.flat()) expect(cMajor).toContain(((Math.round(12 * Math.log2(hz / 261.63)) % 12) + 12) % 12);
+  });
+
+  it('the fold can stop at each stage of its construction, and plays the whole of it by default', () => {
+    const [notes, { seconds, level }] = [NAV.sections['/'], NAV.fold];
+    const stage = (s?: 'struck' | 'reversed' | 'full') => renderFold(notes, seconds, level, SR, s);
+    expect(Array.from(stage())).toEqual(Array.from(stage('full')));
+    const struck = stage('struck');
+    const reversed = stage('reversed');
+    const head = (s: Float32Array) => peak(s.slice(0, s.length * 0.25));
+    const tail = (s: Float32Array) => peak(s.slice(s.length * 0.75));
+    // Struck notes are loudest near the start, the reverse near the end.
+    expect(head(struck)).toBeGreaterThan(tail(struck) * 2);
+    expect(tail(reversed)).toBeGreaterThan(head(reversed) * 2);
+    // Without the pluck the reverse starts quiet; the pluck is what makes it sound at once.
+    const first5ms = (s: Float32Array) => peak(s.slice(0, SR * 0.005)) / peak(s);
+    expect(first5ms(reversed)).toBeLessThan(first5ms(stage('full')));
   });
 });

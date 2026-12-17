@@ -332,3 +332,47 @@ for (const width of [1280, 390]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   });
 }
+
+// The site-sound article's widgets draw on load, without a press. Audio output cannot be asserted; what is checked
+// is that a strike draws a new hit (no two are alike), that switching an ingredient off changes the sum, and that
+// the fold's stages measure differently.
+test('site-sound widgets draw, strike anew, switch layers and measure each fold stage', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+  page.on('pageerror', (error) => errors.push(String(error)));
+  await page.goto('/projects/site-sound');
+  const sum = page.locator('#snd-strike .snd-plot canvas');
+  const canvases = page.locator('#snd-strike canvas, #snd-fold canvas, #snd-ripple canvas');
+  // The detent: one row per ingredient (six), then the sum.
+  await expect(page.locator('#snd-strike .snd-layer canvas')).toHaveCount(6);
+  // Something is drawn on every canvas: some pixel is not fully transparent.
+  await expect.poll(() => canvases.evaluateAll((els) => els.every((c) => {
+    const canvas = c as HTMLCanvasElement;
+    const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
+    return data.some((v, i) => i % 4 === 3 && v > 0);
+  }))).toBe(true);
+
+  const picture = () => sum.evaluate((c) => (c as HTMLCanvasElement).toDataURL());
+  const strike = page.locator('#snd-strike').getByRole('button', { name: 'strike', exact: true });
+  await strike.click();
+  const first = await picture();
+  await strike.click();
+  const second = await picture();
+  expect(second).not.toBe(first);
+
+  const toggle = page.locator('#snd-strike .snd-toggle').nth(1);
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  expect(await picture()).not.toBe(second);
+
+  const fold = page.locator('#snd-fold');
+  const readout = fold.locator('.snd-readout');
+  const full = await readout.textContent();
+  await fold.getByRole('button', { name: 'reversed', exact: true }).click();
+  await expect(readout).not.toHaveText(full!);
+  await expect(fold.getByRole('button', { name: 'reversed', exact: true })).toHaveAttribute('aria-pressed', 'true');
+
+  expect(errors).toEqual([]);
+});

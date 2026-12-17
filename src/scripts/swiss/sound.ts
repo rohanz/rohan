@@ -4,15 +4,16 @@
 // The sound code itself (lib/sound/player) is only downloaded then, and every
 // sound is made live from code: there are no audio files.
 //
-// This script owns the switch and the two sounds every page shares: a ratchet
-// detent as the pointer arrives on a marked link or button, and a short sound
-// on going to another page (HOVER and NAV in data/sound.ts). The home page adds
+// This script owns the switch and the sounds every page shares: a ratchet
+// detent as the pointer arrives on a marked link or button, a click on
+// pressing a marked control, and a short sound on going to another page
+// (HOVER, PRESS and NAV in data/sound.ts). The home page adds
 // its own sounds on top in home-sound.ts, through `sound()` below.
 //
 // Unlike the page scripts, this one lives for the whole visit: the router
 // keeps the window across pages, and a sound must be able to play through a
 // page change. So its listeners are added once and never removed.
-import { HOVER, NAV } from '../../data/sound';
+import { HOVER, NAV, PRESS } from '../../data/sound';
 
 type Player = typeof import('../../lib/sound/player');
 
@@ -161,6 +162,16 @@ document.addEventListener('pointerover', (e) => {
   }
   over = now;
 });
+
+// ---- Pressing an element marked data-press (see PRESS in data/sound.ts). ----
+// In the capture phase, so a filter still shows the state it had before this press: filters.ts changes it as the
+// click bubbles, and the already chosen filter must stay silent.
+document.addEventListener('click', (e) => {
+  const el = (e.target as Element).closest?.<HTMLElement>('[data-press]');
+  if (!el) return;
+  if (el.dataset.press === 'notch') sound()?.play('notch', PRESS.notch);
+  else if (el.getAttribute('aria-pressed') !== 'true') sound()?.play('rocker', el.dataset.filter === 'all' ? PRESS.rockerOff : PRESS.rockerOn);
+}, true);
 
 // ---- Going to another page (what plays is NAV in data/sound.ts). ----
 // The router keeps this window across pages, so a sound started here plays on through the swap.

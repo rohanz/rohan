@@ -32,4 +32,6 @@ html.theme-swiss button.sw-sound.sw-sound-corner { position: fixed; z-index: 30;
 @media (hover: none), (pointer: coarse) {
   html.theme-swiss button.sw-sound, html.theme-swiss .sw-home-cue i { display: none; }
 }
-html.theme-swiss .sw-home-cue i { font-style: normal; }
+/* The cue is a flex row with a gap (for its arrow). The words are two flex items, so cancel the gap between them:
+   the space after "for" is the only one wanted. */
+html.theme-swiss .sw-home-cue i { font-style: normal; margin-right: -.6em; }

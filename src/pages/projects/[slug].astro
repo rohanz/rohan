@@ -64,7 +64,7 @@ const sections = firstH2 === -1 ? [] : h2h3.slice(firstH2);
         <ol>
           {sections.map((h) => (
             <li class={h.depth === 3 ? 'sub' : ''} data-depth={h.depth}>
-              <a data-detent="small" href={`#${h.slug}`} data-target={h.slug}><span class="toc-label">{h.text}</span></a>
+              <a data-detent="small" data-press="notch" href={`#${h.slug}`} data-target={h.slug}><span class="toc-label">{h.text}</span></a>
             </li>
           ))}
         </ol>

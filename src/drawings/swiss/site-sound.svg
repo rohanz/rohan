@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <style>
+    /* A clamped tine, struck at its tip. On hover the sound it makes draws in
+       beside it: a wave dying away, as the engine computes it. Undrawn dashes
+       sit one unit past the path start so a round cap leaves no dot. */
+    .swiss-snd-wave { stroke-dasharray: 100 102; stroke-dashoffset: 101; }
+    @media (prefers-reduced-motion: no-preference) {
+      .swiss-snd-wave { transition: stroke-dashoffset .9s cubic-bezier(.2,.7,.2,1); }
+      .swiss-card.is-hover .swiss-snd-wave { stroke-dashoffset: 0; transition-delay: .1s; }
+    }
+  </style>
+  <!-- the clamp holding the tine -->
+  <rect x="40" y="148" width="28" height="56"/>
+  <path d="M46 160l16 16M46 176l16 16" stroke-width="1.25" stroke-opacity=".45"/>
+  <!-- the tine at rest, and faintly where it swings to -->
+  <path d="M68 176h108" stroke-width="2.5"/>
+  <path d="M68 176Q130 176 176 160M68 176Q130 176 176 192" stroke-width="1.25" stroke-opacity=".35"/>
+  <!-- the strike -->
+  <path d="M176 120v26m-6-7 6 7 6-7" stroke="var(--accent)"/>
+  <!-- where the sound will be: a faint axis at rest -->
+  <path d="M196 176h168" stroke-width="1.25" stroke-opacity=".18" stroke-dasharray="2 5"/>
+  <!-- the ring dying away -->
+  <path class="swiss-snd-wave" pathLength="100" d="M196 176C200.3 121.3 203.7 121.3 208 176C212.3 219.5 215.7 219.5 220 176C224.3 141.4 227.7 141.4 232 176C236.3 203.6 239.7 203.6 244 176C248.3 154.1 251.7 154.1 256 176C260.3 193.4 263.7 193.4 268 176C272.3 162.1 275.7 162.1 280 176C284.3 187 287.7 187 292 176C296.3 167.2 299.7 167.2 304 176C308.3 183 311.7 183 316 176C320.3 170.4 323.7 170.4 328 176C332.3 180.4 335.7 180.4 340 176C344.3 172.5 347.7 172.5 352 176C356.3 178.8 359.7 178.8 364 176"/>
+</svg>

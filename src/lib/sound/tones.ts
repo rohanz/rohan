@@ -70,8 +70,18 @@ export function renderTinkle(f: number, intensity: number, seed: number, sr = 48
  * (Rohan), so a short soft pluck of the landing note is laid over the start:
  * the press is heard at once, then the swell runs into the landing. A version
  * with no reverse at all (struck notes running downward) lost the character.
+ *
+ * `stage` stops the construction early, for the site-sound article's demo:
+ * 'struck' is the notes before reversing, 'reversed' is without the pluck,
+ * 'full' (the default) is what the site plays. Each is scaled to `level`.
  */
-export function renderFold(notes: number[], seconds: number, level: number, sr = 48000): Float32Array {
+export function renderFold(
+  notes: number[],
+  seconds: number,
+  level: number,
+  sr = 48000,
+  stage: 'struck' | 'reversed' | 'full' = 'full',
+): Float32Array {
   const out = new Float32Array(Math.round(seconds * sr));
   notes.forEach((f, i) => {
     const at = seconds * 0.07 * i;
@@ -79,8 +89,8 @@ export function renderFold(notes: number[], seconds: number, level: number, sr =
     // well up at the start instead of rising from nothing (that read as a late start).
     ring(out, at, f, (seconds - at) * 2, 1 - 0.12 * i, sr, 0.004);
   });
-  out.reverse();
-  ring(out, 0, notes[0], seconds * 0.5, 0.4, sr, 0.001); // the pluck on the press
+  if (stage !== 'struck') out.reverse();
+  if (stage === 'full') ring(out, 0, notes[0], seconds * 0.5, 0.4, sr, 0.001); // the pluck on the press
   return shape(out, level, 0.0005, 0.012, sr);
 }
 

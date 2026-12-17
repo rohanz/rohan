@@ -306,6 +306,9 @@ before adding or changing a sound, and do not add more unasked.
 `scripts/swiss/sound.ts` (loaded by SwissLayout) owns the switch and the hover
 detent: an element clicks on hover only if its markup carries `data-detent`
 (`"small"` for the higher one), so mark new links and buttons there.
+A press sounds only where the markup carries `data-press` (`"notch"` on an
+article's contents links, `"rocker"` on the project filters; `PRESS` in the
+data file).
 `scripts/swiss/home-sound.ts` adds the home page's sounds from the events
 `home.ts` sends (`sw-home-field`, `sw-home-hit`, `sw-home-tick`); it reads
 no drawn state off the page. Tests:
@@ -454,7 +457,8 @@ switches stay paper with an accent border when selected; one rule in
 `swiss-widgets.css`. Sliders are Swiss-styled (hairline track, accent fill,
 square thumb, 44px hit area). Newer widgets live as shared modules used by
 every theme (`src/lib/visuals/qla2-widgets.ts`, `qls-widgets.ts`,
-`mle-replay.ts`, `room-run.ts`, each with its own stylesheet); older ones
+`mle-replay.ts`, `room-run.ts`, `site-sound.ts` (plays the sound engine's pure renderers through its
+own small player, never `player.ts` or the sound switch), each with its own stylesheet); older ones
 (bqst, chord, analyst, research) are still duplicated between
 `src/scripts/article-widgets.ts` (classic + transit) and
 `themes/blueprint/src/article-widgets.ts`, so fixes there land twice until
