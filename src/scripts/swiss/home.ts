@@ -19,29 +19,25 @@
 // Motifs get --q (0 undrawn, 1 drawn) from the scroll position. That is Rohan's
 // choice: a motif is drawn by scrolling, not played on a timer.
 //
-// Where a field's disc rests, and when it opens, has two modes:
-// - 900px and wider: one line down the middle of the page with a ball on it.
-//   Each resting disc is a checkpoint on the line and the field opens when the
-//   ball reaches it.
-// - narrower: a row of circles at each section's foot, one per field, traced
-//   in; the next field's resting disc is the filled one among them.
-// The styles switch on the same width (the two media queries in the motion
-// block of swiss-home.css); `lineMode` here must agree with them.
+// The line and ball: one line runs the length of the page with a ball on it. Each later field's resting disc is a
+// checkpoint on the line and the field opens when the ball reaches it. Where the line is, is the stylesheet's
+// business alone (down the middle at 900px and wider, down the left margin below that, with the content beside it):
+// this script reads each checkpoint's and card's box and works the same either way.
 //
-// Card contacts (line mode only): each project card has a node where the centre line crosses its top edge
-// (swiss-home.css). When the ball reaches it the card is `.is-lit`: its drawing plays (initRows) and 'sw-home-tick'
-// is sent for the sound script. The card's outline is then traced by the ball's own travel: as the ball moves down
-// through the card, the stroke runs at a steady speed out along the top edge, down both sides and in along the
-// foot, closing as the ball leaves (--surge). A first version traced it on a timer when the ball touched; Rohan found
-// that jarring. Scrolling back undoes all of it.
+// Card contacts: each project card has a node where the line meets its top edge (swiss-home.css): across the edge
+// where the centre line crosses the card, or a short bar reaching out to the card's top left corner from the line in
+// the margin. When the ball reaches it the card is `.is-lit`: its drawing plays (initRows) and 'sw-home-tick' is sent
+// for the sound script. The card's outline is then traced by the ball's own travel: as the ball moves down through
+// the card, two strokes run at one steady speed from the node, one each way round the outline, and close on the far
+// side as the ball leaves (--from, --surge, --surge-back). A first version traced it on a timer when the ball
+// touched; Rohan found that jarring. Scrolling back undoes all of it.
 //
 // Scroll indicator (initBar): replaces the native scrollbar for mouse users.
 //
 // Rows (initRows): the text fades in when the row is a third in view. The
 // drawing plays at a speed set per drawing so each takes about two seconds,
-// with no replay on hover. In line mode it plays when the ball lights its card
-// and un-plays when the ball goes back above it; below 900px it plays when
-// most of it is in view. Either way it resets once the row has left.
+// with no replay on hover. It plays when the ball lights its card and
+// un-plays when the ball goes back above it.
 
 // What this script tells listeners (the sound script, home-sound.ts) through events on the page.
 // `quiet` marks a report that is not the visitor scrolling: the first draw of a page (which may load part-way
@@ -50,7 +46,7 @@
 /** 'sw-home-field', sent from a field: `open` is how far its disc is open, 0 to 1; `reach` how far its ripple is
  *  drawn, in the ripple drawing's units (null: it has no ripple). */
 export type HomeField = { open: number; reach: number | null; quiet: boolean };
-/** 'sw-home-hit', sent from a field as it starts to open: in line mode, the ball meeting its checkpoint. */
+/** 'sw-home-hit', sent from a field as it starts to open: the ball meeting its checkpoint. */
 export type HomeHit = { quiet: boolean };
 /** 'sw-home-play', sent from a card's drawing as it starts to play. */
 export type HomePlay = { quiet: boolean };
@@ -80,11 +76,8 @@ function initScroll(): () => void {
   if (reduce()) return () => {};
   const wipes = Array.from(document.querySelectorAll<HTMLElement>('[data-home-wipe]'));
   const slots = Array.from(document.querySelectorAll<HTMLElement>('[data-home-slot]'));
-  const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-home-seeds]'));
-  // The ball on the centre line: one copy per field, all moved alike. Only shown and moved in line mode.
+  // The ball on the line: one copy per field, all moved alike.
   const balls = Array.from(document.querySelectorAll<HTMLElement>('.sw-home-path > i'));
-  const wide = window.matchMedia('(min-width: 900px)');
-  let lineMode = false;
   // Where the ball is on the screen (shares of its height): it meets each checkpoint at HIT, rides up with it to
   // TOP while that field opens, then runs ahead of the page down to HIT again for the next. A ball held at one
   // height on a plain line did not look as if it moved at all.
@@ -97,18 +90,31 @@ function initScroll(): () => void {
   // Card contacts: the project cards, the page position of each one's node (its top edge), and whether it is lit.
   const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-home-row]'));
   let cardTops: number[] = [];
-  let cardBoxes: { w: number; h: number; surge: string }[] = []; // each card's size, and the --surge last written
-  // The outline's traced angle for a ball `p` of the way down a card (0 at its top edge, 1 at its foot). --surge is
-  // the angle swept each side of the node, seen from the card's centre: 0 nothing, 180 the whole outline. The stroke
-  // runs at one steady speed the whole way round (half the top edge, a side, half the foot), so p is simply how far
-  // along that path it is. An earlier version kept the stroke level with the ball down the sides, which left the long
-  // top edge only an eighth of the ball's way: it shot across at once, and Rohan found that odd.
-  const surgeAt = (p: number, w: number, h: number) => {
-    const deg = (rise: number, run: number) => (Math.atan(rise / run) * 180) / Math.PI;
-    const along = p * (w + h); // distance travelled from the node
-    if (along <= w / 2) return deg(along, h / 2); // out along the top edge
-    if (along <= w / 2 + h) return 90 + deg(along - w / 2 - h / 2, w / 2); // down the side
-    return 180 - deg(w + h - along, h / 2); // in along the foot
+  // Each card's size, where its node is along its top edge (px from its left: the middle with the centre line, 0 with
+  // the line in the margin), and the outline last written.
+  type CardBox = { w: number; h: number; node: number; outline: string };
+  let cardBoxes: CardBox[] = [];
+  // The outline for a ball `p` of the way down a card (0 at its top edge, 1 at its foot). Two strokes leave the node,
+  // one each way round, at one steady speed, and meet on the far side as the ball leaves: each has run p of half the
+  // outline. The mask in swiss-home.css is a cone from the card's centre, so each stroke's end is given as an angle
+  // seen from there: --from is the node's (clockwise from straight up), --surge how far the clockwise stroke has
+  // swept, --surge-back the other, 0 to 180 each. With the node in the middle of the top edge the two are equal.
+  // An earlier version kept the stroke level with the ball down the sides, which left the long top edge only an
+  // eighth of the ball's way: it shot across at once, and Rohan found that odd.
+  const outlineAt = (p: number, { w, h, node }: CardBox) => {
+    const round = 2 * (w + h);
+    // The angle of the point `d` along the outline, clockwise from the top left corner.
+    const angle = (d: number) => {
+      d = ((d % round) + round) % round;
+      const [x, y] = d <= w ? [d, 0] : d <= w + h ? [w, d - w] : d <= 2 * w + h ? [2 * w + h - d, h] : [0, round - d];
+      return (Math.atan2(x - w / 2, h / 2 - y) * 180) / Math.PI;
+    };
+    const turn = (deg: number) => ((deg % 360) + 360) % 360;
+    const along = p * (w + h);
+    const from = angle(node);
+    // Nothing swept is 0, not a full turn that float error could make of it.
+    const [cw, ccw] = along > 0 ? [turn(angle(node + along) - from), turn(from - angle(node - along))] : [0, 0];
+    return [from, cw, ccw].map((deg) => `${deg.toFixed(1)}deg`);
   };
   const lit = cards.map(() => false);
   // True while `measure` redraws (on load and after a resize): what changes then was not scrolled to.
@@ -120,13 +126,20 @@ function initScroll(): () => void {
     cards[i].dispatchEvent(new CustomEvent<HomeTick>('sw-home-tick', { bubbles: true, detail: { on, quiet } }));
   };
   let ballY = -1;
+  // Where the hero's copy lies over the line (below 900px; see --cover-top in swiss-home.css): the hero's own line
+  // stops behind the name, the sentence and the chips, the first field's behind the name alone.
+  const name = document.querySelector<HTMLElement>('.sw-home-name');
+  const ways = document.querySelector<HTMLElement>('.sw-home-ways');
+  const covered = [
+    { line: document.querySelector<HTMLElement>('.sw-home-hero > .sw-home-path'), to: ways },
+    { line: document.querySelector<HTMLElement>('.sw-home-first > .sw-home-path'), to: name },
+  ];
   const fig = document.querySelector<HTMLElement>('[data-home-fig]');
   const cue = document.querySelector<HTMLElement>('[data-home-cue]');
   const firstRow = document.querySelector<HTMLElement>('[data-home-row]');
   // from/to: scroll positions the growth runs between; cx, cy, r: the seed, in the section's own box.
   let plan: { from: number; to: number; cx: number; cy: number; r: number; full: number; clip: string }[] = [];
   let slotMids: number[] = [];
-  let rowTops: number[] = [];
   let slotOpen: number[] = []; // the scroll position at which each field's disc has uncovered most of its motif
   let figUnit = 1;   // one unit of the figure's drawing, in px
   let figOff = 0;    // from the disc's centre to the middle of the figure, in px
@@ -152,7 +165,7 @@ function initScroll(): () => void {
   // that starts after the first draw can ask for it with 'sw-home-ask': a field that is already fully open would
   // otherwise never be reported, since nothing about it changes again.
   const opens = wipes.map(() => 0);
-  const reachOf = (i: number) => (ripples[i] ? (lineMode ? Math.max(0, ripples[i]!.reach) : 0) : null);
+  const reachOf = (i: number) => (ripples[i] ? Math.max(0, ripples[i]!.reach) : null);
   const report = (i: number, quiet = settling) =>
     wipes[i].dispatchEvent(new CustomEvent<HomeField>('sw-home-field', { bubbles: true, detail: { open: opens[i], reach: reachOf(i), quiet } }));
   const onAsk = () => wipes.forEach((_, i) => report(i, true));
@@ -172,7 +185,7 @@ function initScroll(): () => void {
         // Rows wait for .is-open (their text in swiss-home.css, their drawings in initRows), so nothing plays under the old field.
         if (el.classList.toggle('is-open', p === 1)) el.dispatchEvent(new Event('sw-home-open', { bubbles: true }));
         // checkpoint in front of the line, see swiss-home.css. 'sw-home-hit' tells the sound script (home-sound.ts)
-        // the moment a field starts to open, which in line mode is the ball meeting its checkpoint.
+        // the moment a field starts to open, which is the ball meeting its checkpoint.
         const wasOpening = el.classList.contains('is-opening');
         el.classList.toggle('is-opening', p > 0);
         if (p > 0 && !wasOpening) el.dispatchEvent(new CustomEvent<HomeHit>('sw-home-hit', { bubbles: true, detail: { quiet: settling } }));
@@ -181,7 +194,7 @@ function initScroll(): () => void {
       // holds it (the .sw-home-far rule), so the rings run outward with the disc and back in when scrolling up.
       // Like the hero figure they dim to a faint backdrop as the disc grows, then are gone by `rip.gone` (see measure).
       const rip = ripples[i];
-      if (rip && lineMode) {
+      if (rip) {
         const grown = p ** 1.6;
         const reach = Math.round((w.r + (w.full - w.r) * grown) / rip.unit);
         const opacity = (lerp(1, 0.3, grown) * (1 - clamp((y - w.to) / (rip.gone - w.to)))).toFixed(3);
@@ -204,29 +217,25 @@ function initScroll(): () => void {
       s.classList.toggle('is-done', q === 1);
     });
 
-    // The row of circles at a section's foot traces in over the last 20% of the screen it enters by.
-    rows.forEach((s, i) => {
-      const q = clamp((y + vh - rowTops[i]) / (vh * 0.2));
-      s.style.setProperty('--q', q.toFixed(3));
-      s.classList.toggle('is-done', q === 1);
+    const hit = vh * HIT, top = vh * TOP, ride = hit - top;
+    let k = -1;
+    while (k + 1 < stops.length && stops[k + 1] <= y) k++;
+    const s = k < 0 ? -ride : stops[k]; // before the first checkpoint it runs from TOP at the top of the page
+    const next = stops[k + 1] ?? end;
+    const at = Math.round(y < s + ride ? hit - (y - s) : lerp(top, hit, clamp((y - s - ride) / (next - s - ride))));
+    if (at !== ballY) { ballY = at; for (const b of balls) b.style.transform = `translateY(${at}px)`; }
+    // The ball is `at` down the screen, so y + at down the page: it has reached a card once that passes the card's node.
+    cardTops.forEach((top, i) => {
+      light(i, y + at >= top);
+      const box = cardBoxes[i];
+      const [from, cw, ccw] = outlineAt(clamp((y + at - top) / box.h), box);
+      const outline = `${from} ${cw} ${ccw}`;
+      if (outline === box.outline) return;
+      box.outline = outline;
+      cards[i].style.setProperty('--from', from);
+      cards[i].style.setProperty('--surge', cw);
+      cards[i].style.setProperty('--surge-back', ccw);
     });
-
-    if (lineMode) {
-      const hit = vh * HIT, top = vh * TOP, ride = hit - top;
-      let k = -1;
-      while (k + 1 < stops.length && stops[k + 1] <= y) k++;
-      const s = k < 0 ? -ride : stops[k]; // before the first checkpoint it runs from TOP at the top of the page
-      const next = stops[k + 1] ?? end;
-      const at = Math.round(y < s + ride ? hit - (y - s) : lerp(top, hit, clamp((y - s - ride) / (next - s - ride))));
-      if (at !== ballY) { ballY = at; for (const b of balls) b.style.transform = `translateY(${at}px)`; }
-      // The ball is `at` down the screen, so y + at down the page: it has reached a card once that passes the card's node.
-      cardTops.forEach((top, i) => {
-        light(i, y + at >= top);
-        const box = cardBoxes[i];
-        const surge = `${surgeAt(clamp((y + at - top) / box.h), box.w, box.h).toFixed(1)}deg`;
-        if (surge !== box.surge) cards[i].style.setProperty('--surge', (box.surge = surge));
-      });
-    }
     if (fig) {
       const first = plan[0];
       const grown = clamp((y - first.from) / (first.to - first.from)) ** 1.6; // the disc's own growth curve
@@ -240,7 +249,6 @@ function initScroll(): () => void {
     if (cue) { const o = 1 - clamp(y / (vh * 0.12)); cue.style.opacity = o.toFixed(2); cue.style.visibility = o ? '' : 'hidden'; }
   };
   const measure = () => {
-    lineMode = wide.matches;
     vh = window.innerHeight;
     const w = document.documentElement.clientWidth;
     plan = wipes.map((el, i) => {
@@ -249,19 +257,12 @@ function initScroll(): () => void {
       const r = seed.offsetWidth / 2;
       const cx = seed.offsetLeft + r;
       const cy = seed.offsetTop + r;
-      // The first section starts under the hero and grows over the first 60% of a
-      // screen. The others finish with their seed 3% of a screen from the top
-      // (--under in swiss-home.css is worked out from that 3%, in lvh: `vh` here is
-      // never more than that, whatever a phone's toolbar is doing). They start once the seed
-      // is whole on screen, and not before the last row of the section above has
-      // been read: the seed sits right under that row, so the circle waits until
-      // the row's middle has climbed to 30% of the screen, then opens quickly.
+      // The first section starts under the hero and grows over the first 60% of a screen. The others start the
+      // moment the ball reaches their resting disc, and finish with it 3% of a screen from the top (--under in
+      // swiss-home.css is worked out from that 3%, in lvh: `vh` here is never more than that, whatever a phone's
+      // toolbar is doing).
       const to = first ? vh * 0.6 : el.offsetTop + cy - r - vh * 0.03;
-      const whole = el.offsetTop + cy + r + vh * 0.02 - vh;
-      const above = Array.from(wipes[i - 1]?.querySelectorAll<HTMLElement>('[data-home-row]') ?? []).pop()?.getBoundingClientRect();
-      const read = above ? above.top + above.height / 2 + window.scrollY - vh * 0.3 : whole;
-      // With the line and ball, the field opens at the moment the ball reaches its resting disc instead.
-      const from = first ? 0 : lineMode ? el.offsetTop + cy - vh * HIT : Math.min(Math.max(whole, read), to - vh * 0.3); // never less than 30% of a screen to open in
+      const from = first ? 0 : el.offsetTop + cy - vh * HIT;
       // Radius that reaches the far corner of the screen when the growth ends, wherever the seed is.
       const y = el.offsetTop + cy - to;
       const full = Math.hypot(Math.max(cx, w - cx), Math.max(y, vh - y)) * 1.02;
@@ -270,10 +271,19 @@ function initScroll(): () => void {
     stops = plan.slice(1).map((w) => w.from);
     end = document.documentElement.scrollHeight - vh;
     slotMids = slots.map((s) => { const b = s.getBoundingClientRect(); return b.top + b.height / 2 + window.scrollY; });
-    rowTops = rows.map((s) => s.getBoundingClientRect().top + window.scrollY);
-    cardTops = lineMode ? cards.map((c) => c.getBoundingClientRect().top + window.scrollY) : [];
-    cardBoxes = cards.map((c, i) => ({ w: c.offsetWidth, h: c.offsetHeight, surge: cardBoxes[i]?.surge ?? '' }));
-    if (!lineMode) cards.forEach((_, i) => light(i, false, true)); // no ball below 900px: cards play as they come into view
+    cardTops = cards.map((c) => c.getBoundingClientRect().top + window.scrollY);
+    cardBoxes = cards.map((c, i) => {
+      // The node is where the line meets the card's top edge, or its nearest corner when the line passes beside it.
+      const box = c.getBoundingClientRect();
+      const line = c.closest('[data-home-wipe]')!.querySelector(':scope > .sw-home-path')!.getBoundingClientRect();
+      const node = Math.min(box.width, Math.max(0, line.left + line.width / 2 - box.left));
+      return { w: c.offsetWidth, h: c.offsetHeight, node, outline: cardBoxes[i]?.outline ?? '' };
+    });
+    // The name's line height is under 1, so its letters reach a little past its box: the gap does too. Only read
+    // here; the gaps are written below, after every other box has been read, so the writes force no second layout.
+    const spill = name ? parseFloat(getComputedStyle(name).fontSize) * 0.1 : 0;
+    const coverFrom = name ? name.getBoundingClientRect().top - spill : 0;
+    const gaps = covered.map(({ line, to }) => name && line && to && { line, top: line.getBoundingClientRect().top, end: to.getBoundingClientRect().bottom + spill });
     slotOpen = slots.map((s) => {
       const el = s.closest<HTMLElement>('[data-home-wipe]')!;
       const w = plan[wipes.indexOf(el)];
@@ -282,7 +292,7 @@ function initScroll(): () => void {
       // motifs are round, so their boxes' corners are empty), turned back into scroll through the growth curve.
       const m = s.querySelector('svg')!.getBoundingClientRect();
       const far = Math.hypot((b.left + b.right) / 2 - e.left - w.cx, (b.top + b.bottom) / 2 - e.top - w.cy) + m.width * 0.4;
-      const from = w.from && lineMode ? el.offsetTop + w.cy - vh * DRAW_HIT : w.from; // see DRAW_HIT
+      const from = w.from ? el.offsetTop + w.cy - vh * DRAW_HIT : 0; // see DRAW_HIT (the first field opens from the top)
       return from + clamp((far - w.r) / (w.full - w.r)) ** (1 / 1.6) * (w.to - from);
     });
     if (fig && firstRow) {
@@ -299,8 +309,14 @@ function initScroll(): () => void {
       rip.unit = rip.svg.getBoundingClientRect().width / rip.svg.viewBox.baseVal.width || 1;
       rip.gone = Math.max(plan[i].to + 1, Math.min(plan[i].to + figGone - plan[0].to, end));
     });
+    const at = window.scrollY; // read before the writes below, so they force no layout
+    for (const gap of gaps) {
+      if (!gap) continue;
+      gap.line.style.setProperty('--cover-top', `${(coverFrom - gap.top).toFixed(1)}px`);
+      gap.line.style.setProperty('--cover-end', `${(gap.end - gap.top).toFixed(1)}px`);
+    }
     settling = true;
-    draw(window.scrollY);
+    draw(at);
     settling = false;
   };
   measure(); // before any scroll event can draw
@@ -315,6 +331,9 @@ function initScroll(): () => void {
   introRaf = requestAnimationFrame(traceIn);
   const ro = new ResizeObserver(measure);
   ro.observe(document.body);
+  // The hero's copy changes size when its fonts load (a re-wrapped sentence moves the name up or down too), while the
+  // page's height does not: follow each part, so the line's gap behind it stays in place.
+  for (const el of [name, document.querySelector('.sw-home-hero-line'), ways]) if (el) ro.observe(el);
   onFrame.add(draw);
   window.addEventListener('resize', measure);
   // The cue glides just far enough for the first field to open, instead of jumping to its heading as a plain
@@ -373,10 +392,11 @@ function initScroll(): () => void {
     });
     document.removeEventListener('sw-home-ask', onAsk);
     for (const rip of ripples) if (rip) { rip.svg.style.opacity = ''; rip.svg.style.removeProperty('--reach'); } // ripple
-    for (const el of [...slots, ...rows]) { el.style.removeProperty('--q'); el.classList.remove('is-done'); }
+    for (const el of slots) { el.style.removeProperty('--q'); el.classList.remove('is-done'); }
     for (const b of balls) b.style.transform = '';
+    for (const { line } of covered) { line?.style.removeProperty('--cover-top'); line?.style.removeProperty('--cover-end'); }
     cards.forEach((_, i) => light(i, false, true));
-    for (const c of cards) c.style.removeProperty('--surge');
+    for (const c of cards) for (const prop of ['--from', '--surge', '--surge-back']) c.style.removeProperty(prop);
     if (fig) { fig.style.opacity = ''; fig.style.removeProperty('--reach'); fig.style.removeProperty('--q'); fig.classList.remove('is-done', 'is-far-done'); }
     if (cue) { cue.style.opacity = ''; cue.style.visibility = ''; }
   };
@@ -404,19 +424,18 @@ function initRows(): () => void {
       anims.forEach((a) => { a.playbackRate = rate; });
     });
   };
-  // Due to play: with the centre line (900px and wider) once the ball has lit its card and the card is on screen;
-  // without it, once most of the drawing is on screen. Either way its field's disc must have finished opening (see
-  // initScroll) and it must not have played yet.
-  const wide = window.matchMedia('(min-width: 900px)');
+  // Due to play once the ball has lit its card, the card is on screen and so is some of the drawing, its field's disc
+  // has finished opening (see initScroll), and it has not played yet. The drawing's own test is for phones, where it
+  // sits above the card's text: scrolled back up to a card, its text can be on screen with the drawing still above,
+  // which would play unseen. Side by side (900px and wider) the drawing fills most of its card's height, so in
+  // practice some of it is on screen whenever the card is; where it is not yet, it plays as soon as it arrives.
   const ready = (art: HTMLElement) => {
     const row = art.closest('[data-home-row]')!;
-    const due = wide.matches ? row.classList.contains('is-lit') && row.classList.contains('is-in') : art.hasAttribute('data-home-seen');
-    return due && !!art.closest('.is-open') && !art.classList.contains('is-hover');
+    return row.classList.contains('is-lit') && row.classList.contains('is-in') && art.hasAttribute('data-home-seen') && !!art.closest('.is-open') && !art.classList.contains('is-hover');
   };
-  // Back to the start in one step: without .sw-home-snap the drawing would animate its way back.
+  // Back to the start in one step, on cleanup: without .sw-home-snap the drawing would animate its way back.
   const reset = (art: HTMLElement) => {
-    // A drawing that never played is already at rest. Without this, the observer's first report (every row, most of
-    // them off screen) forced a style and layout pass per row on load.
+    // A drawing that never played is already at rest: no need for the forced style and layout pass.
     if (!art.classList.contains('is-hover')) return;
     art.classList.add('sw-home-snap');
     art.classList.remove('is-hover');
@@ -431,22 +450,19 @@ function initRows(): () => void {
       const on = e.intersectionRatio >= 0.3;
       if (!on && e.isIntersecting) continue; // partly in view: leave it as it is
       e.target.classList.toggle('is-in', on);
+      // A played drawing holds its end state off screen, so scrolling back up finds it finished; only the ball going
+      // back above the card's node un-plays it (onTick).
       const art = artOf(e.target);
-      // Fully gone, without the centre line: ready to play again next time. With the line a played drawing holds
-      // its end state off screen too, so scrolling back up finds it finished; only the ball going back above the
-      // card's node un-plays it (onTick).
-      if (!on && art && !wide.matches) reset(art);
       if (on && art && ready(art)) play(art); // a lit card coming back on screen
     }
   }, { threshold: [0, 0.3] });
-  // The drawing plays once 70% of it is on screen, so its whole run is watched; it then holds its end state.
-  const arts = new IntersectionObserver((entries) => {
+  const seen = new IntersectionObserver((entries) => {
     for (const e of entries) {
       const art = e.target as HTMLElement;
-      art.toggleAttribute('data-home-seen', e.intersectionRatio >= 0.7);
-      if (ready(art)) play(art);
+      art.toggleAttribute('data-home-seen', e.isIntersecting);
+      if (ready(art)) play(art); // a lit card's drawing coming on screen
     }
-  }, { threshold: 0.7 });
+  });
   // A field that has just finished opening plays the drawings that were waiting for it.
   const onOpen = (e: Event) => (e.target as Element).querySelectorAll<HTMLElement>('.sw-home-art').forEach((art) => { if (ready(art)) play(art); });
   document.addEventListener('sw-home-open', onOpen);
@@ -455,8 +471,8 @@ function initRows(): () => void {
     const art = artOf(e.target as Element);
     if (!art) return;
     const { on, quiet } = (e as CustomEvent<HomeTick>).detail;
-    // A quiet unlight is not the ball going back up: the window went below 900px, where there is no ball. The
-    // drawing stays as it is, or plays if it was waiting on the ball and is on screen.
+    // A quiet unlight is not the ball going back up but the page being set up again (a resize moved the card below
+    // the ball): the drawing stays as it is.
     if (!on && !quiet) unplay(art);
     else if (ready(art)) play(art);
   };
@@ -464,13 +480,13 @@ function initRows(): () => void {
   rows.forEach((row) => {
     text.observe(row);
     const art = artOf(row);
-    if (art) arts.observe(art);
+    if (art) seen.observe(art);
   });
   return () => {
     document.removeEventListener('sw-home-open', onOpen);
     document.removeEventListener('sw-home-tick', onTick);
     text.disconnect();
-    arts.disconnect();
+    seen.disconnect();
     rows.forEach((row) => {
       row.classList.remove('is-in');
       const art = artOf(row);

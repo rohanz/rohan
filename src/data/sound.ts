@@ -21,7 +21,7 @@ const plain = { tone: 1, size: 1, ring: 1 };
  * `data-detent="small"` (filters, label links, contents links) plays the same detent `smallPitch` times higher, so
  * it reads as a smaller part. Things inside a marked element do not click again (a card's tags, a song's play
  * button). Deliberately unmarked: the home page's project cards, which already have the ball's effects
- * (a detent as well was too much), its "click for selected work" cue (which
+ * (a detent as well was too much), its "click to explore work" cue (which
  * switches sound on instead), and the sound switch.
  */
 export const HOVER = {

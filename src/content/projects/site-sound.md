@@ -16,7 +16,7 @@ technologies:
 
 The classic theme of this site has sound, off until you turn it on with the switch at the top of the page. Links click like a ratchet when the pointer lands on them. Changing page plays a short swell on that section's chord. On the home page, a ball rolls down a line as you scroll: it knocks against each checkpoint, and each ripple ring plucks a note as it is drawn.
 
-None of that is an audio file. There are about forty-five distinct sounds, and the whole engine that makes them is 3.4 KB of compressed JavaScript, downloaded only when sound is switched on. Each sound is calculated as raw samples at the moment it is needed, played once and thrown away.
+None of that is an audio file. There are about forty-five distinct sounds, and the whole engine that makes them is 3.4 KB of compressed JavaScript. Everywhere but this page, it is downloaded only when sound is switched on. Each sound is calculated as raw samples at the moment it is needed, played once and thrown away.
 
 The demos on this page use the same code as the site, so they play whether or not the switch is on.
 
@@ -72,7 +72,7 @@ A model that can play any pitch needs someone to decide which pitches. Everythin
 
 The home page has five fields of colour, and each has a chord. Their lowest notes climb a step at a time, C, D, E, F, and then rise to the C above, so each field sounds higher than the last and the page ends where it began. As a field opens, fourteen ripple rings are drawn, and each plucks the next note up from that field's chord. Five notes to the octave is what lets fourteen of them rise without ending harshly high: the top one is about 2350 Hz.
 
-Pick a field below to hear its fourteen notes, or press any single mark to pluck it. The other fields' runs stay on the ladder so you can see each one starting higher than the one before.
+Pick a field below to hear its fourteen notes, then press any single mark, or step through with the two buttons, to pluck one alone. The other fields' runs stay on the ladder so you can see each one starting higher than the one before.
 
 <div id="snd-ripple"></div>
 

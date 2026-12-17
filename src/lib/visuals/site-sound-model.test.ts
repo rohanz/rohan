@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIELD_CHORDS, NAV } from '../../data/sound';
+import { FIELD_CHORDS, HOME, NAV } from '../../data/sound';
 import { fft } from '../audio/rest-picture';
 import { hitNames, hits } from '../sound/hits';
 import { ingredients, render } from '../sound/render';
@@ -45,7 +45,7 @@ describe('site-sound widgets', () => {
     }
   });
 
-  it('never clip, at any slider setting or with the demo gain', () => {
+  it('never clip at the sliders\' extremes (sampled: full force, ten seeds) or with the demo gain', () => {
     for (const name of hitNames) {
       for (const size of [SLIDERS.size.min, 1, SLIDERS.size.max]) {
         for (const ring of [SLIDERS.ring.min, 1, SLIDERS.ring.max]) {
@@ -55,7 +55,7 @@ describe('site-sound widgets', () => {
     }
     for (const { stage } of FOLD_STAGES) expect(peakOf(renderFold(NAV.sections['/'], NAV.fold.seconds, NAV.fold.level, SR, stage)) * DEMO_GAIN).toBeLessThan(0.5);
     const room = reverbRoom();
-    const wet = 0.7 * convolverScale(room);
+    const wet = HOME.ripple.wet * convolverScale(room);
     FIELD_CHORDS.forEach((_, field) => {
       const dry = rippleRun(field, 1);
       for (const side of room) {

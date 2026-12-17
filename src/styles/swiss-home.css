@@ -9,8 +9,8 @@
   --hero-y: 69svh;                              /* its centre, from the top of the page: below the middle, level with the name's second line */
   --first-x: var(--axis); --first-y: var(--hero-y); --first-r: calc(var(--disc) / 2); /* the first field's disc */
   --dome: min(20svh, 34vw);                     /* without motion: the next field's disc, half sunk in the boundary */
-  /* with motion: the next field's disc at rest. Capped so the row of five with one-disc gaps (18 radii) fits a phone. */
-  --seed: min(4.5svh, (100vw - var(--gutter) * 2) / 18);
+  --fig: calc(var(--disc) * .38);               /* the hero figure's width; its rings and the ripples share its unit */
+  --seed: 1.2svh;                               /* with motion: the next field's disc at rest, a checkpoint on the line; the ball is its size */
   /* with motion: how far a field runs on under the next one. It must still reach the bottom of the screen when the
      next field's circle finishes growing, or the old colour ends in a straight edge inside the screen. The circle
      finishes with its seed 3svh from the top of the screen (`to` in home.ts) and the seed starts 1rem into the overlap
@@ -52,14 +52,14 @@ html.theme-swiss .sw-home .sw-label { color: inherit; }
 .sw-home .sw-home-draw.sw-home-faint { opacity: .55; }
 .sw-home .sw-home-fig .sw-home-draw { stroke-width: .9; }
 .sw-home .sw-home-fig .sw-home-draw.sw-home-firm { stroke-width: 2; }
-.sw-home .sw-home-ripple { display: none; } /* ripple: with motion at 900px and wider only, see the motion block */
+.sw-home .sw-home-ripple { display: none; } /* ripple: with motion only, see the motion block */
 .sw-home .sw-home-far { visibility: hidden; } /* the figure's continuation: only with motion, as its disc grows */
 
 /* ---------- hero ---------- */
 .sw-home .sw-home-hero { position: relative; display: flex; flex-direction: column; justify-content: center; height: 100svh; overflow: hidden; padding: calc(2rem + 13svh) var(--gutter) 2rem; } /* the extra at the top sets the copy below the middle, nearer the disc's level */
 .sw-home .sw-home-hero-disc { position: absolute; left: calc(var(--first-x) - var(--first-r)); top: calc(var(--first-y) - var(--first-r)); width: calc(var(--first-r) * 2); aspect-ratio: 1; border-radius: 50%; background: var(--accent); }
 /* The figure sits at the disc's centre, below the name. */
-.sw-home .sw-home-figs { --fig: calc(var(--disc) * .38); --fig-y: calc(var(--hero-y) + var(--disc) * .04 - var(--fig) / 2); position: absolute; z-index: 3; left: calc(var(--first-x) - var(--fig) / 2); top: var(--fig-y); width: var(--fig); height: var(--fig); background: none; pointer-events: none; }
+.sw-home .sw-home-figs { --fig-y: calc(var(--hero-y) + var(--disc) * .04 - var(--fig) / 2); position: absolute; z-index: 3; left: calc(var(--first-x) - var(--fig) / 2); top: var(--fig-y); width: var(--fig); height: var(--fig); background: none; pointer-events: none; }
 .sw-home .sw-home-sec .sw-home-figs { display: none; z-index: -1; } /* the first field's copy: only with motion, and behind that field's content */
 .sw-home .sw-home-fig { display: block; width: 100%; height: 100%; overflow: visible; }
 
@@ -104,8 +104,7 @@ html.theme-swiss .sw-home .sw-label { color: inherit; }
 .sw-home .sw-home-to-ink { background: var(--ink); }
 .sw-home .sw-home-to-paper { background: var(--paper); }
 /* With motion: where the section's circle rests. Invisible; home.ts reads its box, CSS draws the same circle. */
-.sw-home :is(.sw-home-seeds, .sw-home-path) { display: none; } /* with motion only, see the motion block */
-.sw-home .sw-home-seeds .sw-home-draw { stroke-width: 1.5; opacity: .6; }
+.sw-home .sw-home-path { display: none; } /* with motion only, see the motion block */
 .sw-home .sw-home-seed { position: absolute; left: calc(var(--sx) - var(--seed)); top: calc(var(--seed-y) - var(--seed)); width: calc(var(--seed) * 2); aspect-ratio: 1; visibility: hidden; }
 .sw-home .sw-home-first .sw-home-seed { left: calc(var(--first-x) - var(--first-r)); top: calc(var(--first-y) - var(--first-r)); width: calc(var(--first-r) * 2); }
 
@@ -206,51 +205,55 @@ html.theme-swiss .sw-home-switch .sw-themes > a:is(:focus-visible, :active) { ba
      runs on underneath so the old colour is what shows outside the circle. */
   html.js .sw-home .sw-home-hero-disc, html.js .sw-home .sw-home-dome { display: none; }
   html.js .sw-home :is(.sw-home-sec, .sw-home-end) { margin-top: calc((var(--under) + var(--lift)) * -1); padding-top: calc(var(--lift) + var(--seed) * 2 + 2.5rem); clip-path: circle(var(--seed) at var(--sx) var(--seed-y)); }
-  /* Below 900px: a row of circles, one per field, --j counting them. A field's disc rests in its own place in the
-     row at the foot of the field before, so the filled one steps along as the page goes on. The row is set against
-     the right margin, or the left for .sw-home-flip fields; --sx is its j-th centre either way. Only the side
-     changes: the timing in home.ts and the --under rule depend on the seed's height alone, and its reach (`full`)
-     is measured from wherever it is. */
-  @media (width < 900px) {
-    html.js .sw-home :is(.sw-home-sec, .sw-home-end) { --sx: calc(100vw - var(--gutter) - var(--seed) * (17 - var(--j) * 4)); }
-    html.js .sw-home .sw-home-flip { --sx: calc(var(--gutter) + var(--seed) * (1 + var(--j) * 4)); }
-    /* The other four, outlined, in the field they stand on: level with the next field's resting disc (1rem into the overlap). */
-    html.js .sw-home .sw-home-seeds { display: block; position: absolute; right: var(--gutter); bottom: calc(var(--under) - 1rem - var(--seed) * 2); width: calc(var(--seed) * 18); height: calc(var(--seed) * 2); overflow: visible; }
-    html.js .sw-home .sw-home-seeds.sw-home-left { right: auto; left: var(--gutter); }
-  }
-  /* At 900px and wider: the line and ball instead (home.ts tests the same width). One line runs down the middle of
-     the whole page and one ball stays on it, moved by home.ts so that it visibly travels down the line as the page
-     scrolls. Each field's resting disc is a small checkpoint on the line; when the ball reaches it, that field's
-     colour opens from it, evenly to both sides (home.ts times the growth to that moment), and the content is laid
-     out in two halves either side of the line. Line and ball are really one copy per field, in that field's
-     contrast colour: the line spans the field's whole box and the ball is fixed to the screen, and because every
-     field is clipped to its disc, the copy showing at any spot is the one of the field showing there. So the line
-     never breaks and the ball never goes. */
+  /* The line and ball (home.ts). One line runs the length of the page and one ball stays on it, moved by home.ts so
+     that it visibly travels down the line as the page scrolls. Each field's resting disc is a small checkpoint on the
+     line; when the ball reaches it, that field's colour opens from it (home.ts times the growth to that moment).
+     Line and ball are really one copy per field, in that field's contrast colour: the line spans the field's whole
+     box and the ball is fixed to the screen, and because every field is clipped to its disc, the copy showing at any
+     spot is the one of the field showing there. So the line never breaks and the ball never goes. Where the line
+     runs (--sx) is set by width below: down the middle at 900px and wider, down the left margin under that. */
+  html.js .sw-home .sw-home-path { display: block; position: absolute; left: calc(var(--sx) - .5px); top: 0; bottom: 0; width: 1px; background: rgb(from var(--hot) r g b / .4); pointer-events: none; }
+  html.js .sw-home .sw-home-path.sw-home-under { top: 100svh; bottom: auto; height: 100svh; z-index: 1; background: rgb(from var(--ink) r g b / .4); }
+  html.js .sw-home .sw-home-path i { position: fixed; z-index: 4; left: calc(var(--sx) - var(--seed)); top: calc(var(--seed) * -1); width: calc(var(--seed) * 2); aspect-ratio: 1; border-radius: 50%; background: var(--hot); transform: translateY(20svh); will-change: transform; }
+  html.js .sw-home .sw-home-hero .sw-home-path i { z-index: 1; } /* under the later fields, like the hero's bar */
+  /* checkpoint in front of the line: a field at rest is its checkpoint dot, and its own copy of the
+     line used to show across the dot. The line is now left out until the field starts to open (.is-opening,
+     from home.ts), so the dot is solid and the line of the field before runs behind it. The ball sits exactly
+     on the dot at that moment, so the line arriving under it is not seen. Not the first field: its disc is the
+     hero's, not a checkpoint. */
+  html.js .sw-home [data-home-wipe]:not(.sw-home-first, .is-opening) > .sw-home-path { background: none; }
+  /* ripple: rings round a later field's checkpoint, like the hero figure's continuation round the
+     first disc. One svg per field, centred on the checkpoint, behind the field's content (z-index -1, as
+     .sw-home-figs), in the hero figure's units (--u is one unit; 1320 is the viewBox in index.astro), with a thinner stroke. Each ring is a .sw-home-far
+     part: drawn once the growing disc holds all of it, from --reach (the disc's radius in units, set on the svg
+     by home.ts, which also fades it). Nothing is laid out by it and it takes no pointer events. */
+  html.js .sw-home .sw-home-ripple { --u: calc(var(--fig) / 250); --w: calc(var(--u) * 1320); display: block; position: absolute; z-index: -1; left: calc(var(--sx) - var(--w) / 2); top: calc(var(--seed-y) - var(--w) / 2); width: var(--w); height: var(--w); overflow: visible; pointer-events: none; opacity: 0; }
+  html.js .sw-home .sw-home-ripple .sw-home-draw { stroke-width: .7; } /* the hero figure's is .9 */
+  /* At 900px and wider the line runs down the middle and the content is laid out in two halves either side of it,
+     so the colour opens evenly to both sides. */
   @media (width >= 900px) {
-    html.js .sw-home { --seed: 1.2svh; }
     html.js .sw-home :is(.sw-home-hero, .sw-home-sec, .sw-home-end, .sw-home-under) { --sx: 50vw; }
     html.js .sw-home .sw-home-lead { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: clamp(3rem, 8vw, 8rem); }
     html.js .sw-home .sw-home-statement { font-size: clamp(2.75rem, 5.2vw, 7rem); }
     html.js .sw-home .sw-home-motif { justify-self: center; } /* in the middle of its half, like the row drawings */
     /* The long selector outranks the alternating 5:7 columns above, which are for the page without motion. */
     html.js .sw-home .sw-home-sec .sw-home-rows .sw-home-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: clamp(3rem, 8vw, 8rem); }
-    html.js .sw-home .sw-home-path { display: block; position: absolute; left: calc(var(--sx) - .5px); top: 0; bottom: 0; width: 1px; background: rgb(from var(--hot) r g b / .4); pointer-events: none; }
-    html.js .sw-home .sw-home-path.sw-home-under { top: 100svh; bottom: auto; height: 100svh; z-index: 1; background: rgb(from var(--ink) r g b / .4); }
-    html.js .sw-home .sw-home-path i { position: fixed; z-index: 4; left: calc(var(--sx) - var(--seed)); top: calc(var(--seed) * -1); width: calc(var(--seed) * 2); aspect-ratio: 1; border-radius: 50%; background: var(--hot); transform: translateY(20svh); will-change: transform; }
-    html.js .sw-home .sw-home-hero .sw-home-path i { z-index: 1; } /* under the later fields, like the hero's bar */
-    /* checkpoint in front of the line: a field at rest is its checkpoint dot, and its own copy of the
-       line used to show across the dot. The line is now left out until the field starts to open (.is-opening,
-       from home.ts), so the dot is solid and the line of the field before runs behind it. The ball sits exactly
-       on the dot at that moment, so the line arriving under it is not seen. Not the first field: its disc is the
-       hero's, not a checkpoint. */
-    html.js .sw-home [data-home-wipe]:not(.sw-home-first, .is-opening) > .sw-home-path { background: none; }
-    /* ripple: rings round a later field's checkpoint, like the hero figure's continuation round the
-       first disc. One svg per field, centred on the checkpoint, behind the field's content (z-index -1, as
-       .sw-home-figs), in the hero figure's units (--u is one unit; 1320 is the viewBox in index.astro), with a thinner stroke. Each ring is a .sw-home-far
-       part: drawn once the growing disc holds all of it, from --reach (the disc's radius in units, set on the svg
-       by home.ts, which also fades it). Nothing is laid out by it and it takes no pointer events. */
-    html.js .sw-home .sw-home-ripple { --u: calc(var(--disc) * .38 / 250); --w: calc(var(--u) * 1320); display: block; position: absolute; z-index: -1; left: calc(var(--sx) - var(--w) / 2); top: calc(var(--seed-y) - var(--w) / 2); width: var(--w); height: var(--w); overflow: visible; pointer-events: none; opacity: 0; }
-    html.js .sw-home .sw-home-ripple .sw-home-draw { stroke-width: .7; } /* the hero figure's is .9 */
+  }
+  /* Below 900px a line down the middle would cut through every card and line of text, so it runs down the left
+     margin instead, with everything after the hero beside it and nothing under it. The ball's left edge is on the
+     gutter, and that content starts --beside: a node's length (the bar that joins a card to the line, below) right
+     of the line. The colour then opens from the left edge, across the screen. */
+  @media (width < 900px) {
+    html.js .sw-home { --sx: calc(var(--gutter) + var(--seed)); --beside: calc(var(--sx) + 1.25rem); }
+    html.js .sw-home :is(.sw-home-sec, .sw-home-end) { padding-left: var(--beside); }
+    /* The hero's copy keeps the phone poster's own margin and lies over the line instead (Rohan's choice): the line
+       stops behind it, so it never shows between the letters. A paper box behind the copy would do it on the paper
+       hero, but the name stays above the first field's purple disc as it grows (z-index 3), where a paper box would
+       show. So the two copies of the line that pass the copy leave a gap there, from --cover-top to --cover-end
+       (measured by home.ts in each line's own box): the hero's from the top of the name to the foot of the chips,
+       the first field's for the name alone (the sentence and chips are under that field). The ball is not part of
+       the line's background, so it is not cut. */
+    html.js .sw-home :is(.sw-home-hero, .sw-home-first) > .sw-home-path { background: linear-gradient(rgb(from var(--hot) r g b / .4) var(--cover-top, 0px), transparent 0 var(--cover-end, 0px), rgb(from var(--hot) r g b / .4) 0); }
   }
   html.js .sw-home .sw-home-sec { padding-bottom: calc(var(--under) + 1.5rem); }
   /* The first field's circle is the hero disc: it lies over the whole hero. */
@@ -260,7 +263,7 @@ html.theme-swiss .sw-home-switch .sw-themes > a:is(:focus-visible, :active) { ba
      The dash is a little longer than the path and its gap longer still, and the offset runs from 1.04 to 0: at 0
      progress the path lies wholly in the gap (no dot where it will start), at full progress wholly in the dash.
      Once a graphic is done (.is-done) the dash is dropped, so a closed circle is a closed circle with no seam. */
-  html.js .sw-home :is(.sw-home-figs, .sw-home-slot, .sw-home-seeds) { --q: 0; }
+  html.js .sw-home :is(.sw-home-figs, .sw-home-slot) { --q: 0; }
   html.js .sw-home .sw-home-draw { stroke-dasharray: 1.02 2; stroke-dashoffset: clamp(0, calc(1.04 - (var(--q) - var(--at, 0)) * 3.12), 1.04); }
   html.js .sw-home .is-done .sw-home-draw:not(.sw-home-far) { stroke-dasharray: none; }
   /* The hero figure's continuation runs on --reach instead: how far the growing disc reaches from the middle of the
@@ -290,7 +293,7 @@ html.theme-swiss .sw-home-switch .sw-themes > a:is(:focus-visible, :active) { ba
      the one gap between the disc and the name (the name's auto margin); the gaps inside the stack are fixed and
      grow slightly down it. The buttons run the full width, so the stack has the name's two edges. The label and
      the socials are left off: with them the screen was crowded (the socials are at the foot of the page). */
-  .sw-home { --disc: 124vw; --axis: 50vw; --first-x: 84vw; --hero-y: 16vw; }
+  .sw-home { --disc: 124vw; --axis: 50vw; --first-x: 84vw; --hero-y: 16vw; --fig: 54vw; }
   .sw-home .sw-home-hero { justify-content: flex-start; padding: 30vw var(--gutter) 6.5rem; }
   .sw-home .sw-home-hero-copy { display: contents; }
   .sw-home .sw-home-hero-label { display: none; }
@@ -299,7 +302,6 @@ html.theme-swiss .sw-home-switch .sw-themes > a:is(:focus-visible, :active) { ba
   .sw-home .sw-home-ways { flex-wrap: nowrap; margin: 0; max-width: 28rem; }
   .sw-home .sw-home-ways a { flex: 1 1 0; justify-content: center; padding: 0 .5rem; font-size: 1.25rem; }
   .sw-home .sw-home-hero > .sw-home-socials-row { display: none; }
-  .sw-home .sw-home-figs { --fig: 54vw; }
   .sw-home .sw-home-cue { right: auto; left: 50%; bottom: 1rem; translate: -50% 0; min-height: 44px; padding: 0 1rem; font-size: 1rem; white-space: nowrap; } /* small, in the middle of the foot */
 
   .sw-home .sw-home-sec { padding-top: 2.5rem; }
@@ -310,7 +312,6 @@ html.theme-swiss .sw-home-switch .sw-themes > a:is(:focus-visible, :active) { ba
   .sw-home .sw-home-motif { max-width: 15rem; justify-self: center; }
   /* Rows stack: drawing, then its text. */
   .sw-home .sw-home-rows { row-gap: 2.5rem; margin-top: 2rem; }
-  .sw-home .sw-home-seeds .sw-home-draw { stroke-width: 3; } /* the row is drawn at under half size here */
   .sw-home .sw-home-row { grid-template-columns: minmax(0, 1fr); row-gap: 1.25rem; }
   .sw-home .sw-home-row-art { height: 12rem; }
   .sw-home .sw-home-award { margin-bottom: 1rem; }
@@ -325,15 +326,19 @@ html.theme-swiss .sw-home-switch .sw-themes > a:is(:focus-visible, :active) { ba
   .sw-home .sw-home-ends-name { font-size: clamp(3rem, 15vw, 6rem); }
 }
 
-/* Card contacts: with motion, at 900px and wider. Each project card has a node where the centre line crosses its
-   top edge (a small bar). When the ball reaches it (home.ts sets .is-lit) the node fills, with a soft glow that fades. The card's
-   outline is then traced by the ball's own travel down through the card: --surge (set by home.ts from the scroll)
-   is the angle traced each side of the node, seen from the card's centre. Nothing on the outline runs on a timer. */
-@media (prefers-reduced-motion: no-preference) and (width >= 900px) {
-  html.js .sw-home .sw-home-row::before { content: ''; position: absolute; inset: -1px; border: 1px solid var(--hot); pointer-events: none; -webkit-mask: conic-gradient(from 0deg, #000 var(--surge, 0deg), transparent 0 calc(360deg - var(--surge, 0deg)), #000 0); mask: conic-gradient(from 0deg, #000 var(--surge, 0deg), transparent 0 calc(360deg - var(--surge, 0deg)), #000 0); }
-  /* The node: a small flat bar lying across the card's top edge, hollow until lit. A bar, not a circle: circles on
-     this line are checkpoints (Rohan's choice). */
+/* Card contacts: with motion. Each project card has a node where the line meets its top edge (a small bar). When the
+   ball reaches it (home.ts sets .is-lit) the node fills, with a soft glow that fades. The card's outline is then traced
+   by the ball's own travel down through the card: two strokes leave the node, one each way round, and close on the far
+   side as the ball leaves. home.ts sets them from the scroll as angles seen from the card's centre: --from the node's,
+   --surge and --surge-back how far each stroke has swept. Nothing on the outline runs on a timer. */
+@media (prefers-reduced-motion: no-preference) {
+  html.js .sw-home .sw-home-row::before { content: ''; position: absolute; inset: -1px; border: 1px solid var(--hot); pointer-events: none; -webkit-mask: conic-gradient(from var(--from, 0deg), #000 var(--surge, 0deg), transparent 0 calc(360deg - var(--surge-back, 0deg)), #000 0); mask: conic-gradient(from var(--from, 0deg), #000 var(--surge, 0deg), transparent 0 calc(360deg - var(--surge-back, 0deg)), #000 0); }
+  /* The node: a small flat bar, hollow until lit. A bar, not a circle: circles on this line are checkpoints (Rohan's
+     choice). Where the centre line crosses the card it lies across the top edge there. */
   html.js .sw-home .sw-home-row::after { content: ''; position: absolute; z-index: 2; left: calc(50% - 9px); top: -3px; width: 18px; height: 5px; box-sizing: border-box; border: 1px solid var(--hot); background: var(--field); pointer-events: none; transition: background-color .5s ease; }
+  /* With the line in the margin it is the card's top edge reaching out to it: from the line to the card's top left
+     corner, where the strokes start (home.ts puts the node at the corner nearest the line). */
+  @media (width < 900px) { html.js .sw-home .sw-home-row::after { left: calc(var(--sx) - var(--beside) - 1px); width: calc(var(--beside) - var(--sx) + 1px); } }
   /* Here the outline belongs to the ball, so the pointer must not complete it: a card under the pointer keeps its
      faint edge (it used to jump to full while the stroke was still part-way round). The button and the underlined
      name still show the hover. */

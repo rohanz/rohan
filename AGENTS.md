@@ -292,11 +292,13 @@ page change).
 **Sound.** Off until the visitor turns on the "sound" switch (a chip at the end
 of the nav bar, or fixed top right on the home page, which has no nav; markup in
 SwissLayout, styles in `swiss-sound.css`; remembered in localStorage
-`sw-sound`). An element marked `data-sound-on` (the home page's "click for
-selected work" cue) also turns it on when pressed, but only for a visitor who
+`sw-sound`). An element marked `data-sound-on` (the home page's "click to
+explore work" cue) also turns it on when pressed, but only for a visitor who
 has never chosen. Browsers play nothing before a first press, so that cue is
-how most visitors get sound. Touch devices get no sound at all: no switch,
-and the cue reads just "selected work". Every sound is made
+how most visitors get sound. Touch devices (a primary pointer that is coarse or cannot hover; a
+touchscreen laptop used with a mouse counts as desktop) get no sound at all: no switch,
+and the cue reads "tap to explore work" (both wordings are in the markup;
+`swiss-sound.css` shows one, on the same touch query as `sound.ts`). Every sound is made
 live from code, no audio files, and the engine (`src/lib/sound/`: `render.ts`
 and `hits.ts` for the clicks, `tones.ts` for the ripple note and reverb,
 `player.ts` for Web Audio) is only downloaded once sound is on.
@@ -314,9 +316,9 @@ data file).
 no drawn state off the page. Tests:
 `src/lib/sound/sound.test.ts`. Page changes play the fold, bloom, lift or
 settle (`NAV` in the data file; next/previous links carry `data-sound`).
-On the home page at 900px and wider each project card has a node on the centre
-line: when the ball reaches it the card is `.is-lit`, its drawing plays, and
-its outline is traced by the ball's travel (`--surge`); see the header of
+On the home page each project card has a node on the line: when the ball
+reaches it the card is `.is-lit`, its drawing plays, and its outline is traced
+by the ball's travel (`--from`, `--surge`, `--surge-back`); see the header of
 `home.ts`. Hover does not complete that outline.
 
 **Home page.** `src/pages/index.astro`, styles `swiss-home.css` (scoped
@@ -331,24 +333,34 @@ designed page, approved as it is: change what it looks like only when asked.
   foot of the one before, clipped to a circle that `home.ts` grows with the
   scroll. Everything is a function of the scroll position, so scrolling back
   undoes it; only the hero figure's trace-in on load runs on time.
-- Two modes, switched at 900px in both the CSS (two media queries in the
-  motion block) and `home.ts` (`lineMode`): a centre line with a ball at
-  900px and wider, a row of circles at each section's foot below that. Keep
-  the two in step.
+- One line with a ball at every width; only where it runs changes, and that
+  is CSS alone (`--sx`, two media queries in the motion block): down the
+  middle at 900px and wider, with the content in two halves either side;
+  down the left margin below 900px, with everything after the hero laid out
+  beside it (`--beside`) and never under it (Rohan wanted it not to cut
+  through the cards on a phone). The phone hero's copy keeps its own margin
+  and lies over the line instead: `home.ts` measures `--cover-top` and
+  `--cover-end`, and the two copies of the line that pass the copy leave a
+  gap there. (Not a paper box behind the copy: the name stays above the
+  first field's purple disc, where a box would show.) There a card's node is a bar reaching from the line to
+  its top left corner, and the outline is traced from that corner. `home.ts`
+  reads the checkpoints' and cards' boxes and has no width test. (Until
+  Dec 2026 phones had a row of circles at each section's foot instead; it
+  was removed, not hidden.)
 - `HIT` and `DRAW_HIT` in `home.ts` differ on purpose. `HIT` (62% of the
   screen) is where the ball meets a field's checkpoint and the field opens.
   The motifs still time themselves from `DRAW_HIT` (72%), where the
   checkpoint used to be: it was moved later by eye and the drawings were
   left where they were. Do not merge them.
 - Ripples: each field after the first has rings round its checkpoint
-  (`svg[data-home-ripple]`, 900px and wider only), drawn outward by `--reach`
+  (`svg[data-home-ripple]`), drawn outward by `--reach`
   as its disc grows and faded out after it opens, over the same stretch of
   scroll as the hero figure fades after the first field opens (Rohan liked
   the first one's pace; they used to differ by screen size). They are deliberately much
   quieter than the hero figure's, and each ring out starts fainter than the
   last so they trail off (Rohan's choices). The hero disc and its own
   continuation are separate and were left as they are.
-- A closed field's own copy of the centre line is hidden until it starts to
+- A closed field's own copy of the line is hidden until it starts to
   open (`.is-opening`), so each checkpoint dot sits in front of the line.
 - The motifs are drawn by the scroll (`--q`), not played on a timer. That is
   Rohan's choice.
@@ -393,7 +405,8 @@ designed page, approved as it is: change what it looks like only when asked.
   `src/data/home.test.ts` checks it. The numbers on the end cards are
   counted from the content at build time.
 - Tests: `e2e/swiss-home.spec.ts`, the home test in
-  `e2e/swiss-mobile-home.spec.ts`, `src/data/home.test.ts`.
+  `e2e/swiss-mobile-home.spec.ts`, the phone line test in
+  `e2e/swiss-mobile-touch.spec.ts`, `src/data/home.test.ts`.
 
 **Phones (touch, or ≤899px).** Home is a poster of one screen (`100svh`:
 disc top right, then name, sentence, chips and scroll cue at the foot) and

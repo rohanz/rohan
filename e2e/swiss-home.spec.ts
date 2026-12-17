@@ -151,11 +151,14 @@ test.describe('without JavaScript', () => {
   });
 });
 
-test('home motion: fields open with the scroll, in line mode at 900px and wider only', async ({ page }) => {
+// Where the line runs, in px from the left of the screen.
+const lineX = (page: Page) => page.locator('.sw-home-hero > .sw-home-path').evaluate((el) => { const b = el.getBoundingClientRect(); return b.left + b.width / 2; });
+
+test('home motion: fields open with the scroll, from a line down the middle at 900px and wider', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/');
   await expect(page.locator('.sw-home-hero > .sw-home-path')).toBeVisible();
-  await expect(page.locator('.sw-home-seeds').first()).toBeHidden();
+  expect(await lineX(page)).toBeCloseTo(720, 0);
   const first = page.locator('[data-home-wipe]').first();
   // At rest the first field is the hero disc: clipped to a circle.
   expect(await first.evaluate((el) => getComputedStyle(el).clipPath)).toMatch(/^circle\(/);
@@ -170,12 +173,11 @@ test('home motion: fields open with the scroll, in line mode at 900px and wider 
   await row.evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 200, behavior: 'instant' }));
   await expect(row.locator('.sw-home-row-text')).toHaveCSS('opacity', '1');
 
-  // Resizing below 900px swaps the line for the row of circles, and back.
+  // Resizing below 900px moves the line to the left margin, and back.
   await page.setViewportSize({ width: 800, height: 900 });
-  await expect(page.locator('.sw-home-hero > .sw-home-path')).toBeHidden();
-  await expect(page.locator('.sw-home-seeds').first()).toBeVisible();
+  await expect.poll(() => lineX(page)).toBeLessThan(60);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await expect(page.locator('.sw-home-hero > .sw-home-path')).toBeVisible();
+  await expect.poll(() => lineX(page)).toBeCloseTo(720, 0);
   // The fields still open where the ball meets them after the resize.
   await page.evaluate(() => window.scrollTo({ top: innerHeight, behavior: 'instant' }));
   await expect(first).toHaveClass(/is-open/);
@@ -288,7 +290,7 @@ test('a page loaded with reduced motion works when motion is then turned on', as
   await expect(row.locator('.sw-home-row-text')).toHaveCSS('opacity', '1');
 });
 
-test('later fields carry a ripple that trails off, and the first field has none', async ({ page }) => {
+test('later fields carry a ripple whose rings start fainter outward, and the first field has none', async ({ page }) => {
   await page.goto('/');
   // One per field after the first (the first field's is the hero figure's own continuation).
   const ripples = page.locator('[data-home-ripple]');
@@ -298,9 +300,10 @@ test('later fields carry a ripple that trails off, and the first field has none'
   expect(opacities.length).toBeGreaterThan(6);
   // Each ring out starts fainter than the one before.
   for (let k = 1; k < opacities.length; k += 1) expect(opacities[k]).toBeLessThan(opacities[k - 1]);
-  // Row-of-circles mode (below 900px) shows no ripple.
+  // Below 900px the checkpoints are on the line in the margin, and keep their ripples.
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(ripples.first()).toBeHidden();
+  await expect(ripples.first()).toBeAttached();
+  expect(await ripples.first().evaluate((el) => getComputedStyle(el).display)).toBe('block');
 });
 
 test('the ball lights a project card as it reaches the card\'s node, and scrolling back unlights it', async ({ page }) => {
@@ -314,11 +317,14 @@ test('the ball lights a project card as it reaches the card\'s node, and scrolli
     await page.waitForTimeout(20);
   }
   await expect(card).toHaveClass(/is-lit/);
-  // The outline is traced by the ball's travel through the card: part-way in, it is part-way round.
+  // The outline is traced by the ball's travel through the card: part-way in, it is part-way round, from the node in
+  // the middle of the top edge (--from 0) the same way each side.
   await page.mouse.wheel(0, 120);
   const surge = () => card.evaluate((el) => parseFloat(el.style.getPropertyValue('--surge')));
   await expect.poll(surge).toBeGreaterThan(0);
   expect(await surge()).toBeLessThan(180); // 180 degrees is all the way round
+  expect(await card.evaluate((el) => Math.abs(parseFloat(el.style.getPropertyValue('--from'))))).toBeLessThan(1);
+  expect(await card.evaluate((el) => parseFloat(el.style.getPropertyValue('--surge-back')))).toBeCloseTo(await surge(), 0);
   // The pointer does not complete the outline: the card keeps its faint edge under it.
   await card.hover({ position: { x: 20, y: 20 } });
   const edge = await card.evaluate((el) => getComputedStyle(el).borderTopColor);
@@ -447,6 +453,9 @@ test('the cue switches sound on for a visitor who has never chosen, and glides t
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
   await expect(page.locator('.sw-sound')).toHaveText('sound off');
+  // A mouse is told to click (a finger to tap: swiss-mobile-touch.spec.ts), and only one wording is read out.
+  await expect(page.locator('[data-home-cue]')).toHaveText(/^click\s+to explore work\s+↓$/, { useInnerText: true });
+  await expect(page.getByRole('link', { name: /^click\s+to explore work/ })).toBeVisible();
   // force: the cue's arrow bobs for ever, so the cue never counts as "stable".
   await page.locator('[data-home-cue]').click({ force: true });
   await expect(page.locator('.sw-sound')).toHaveText('sound on');

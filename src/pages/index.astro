@@ -47,8 +47,6 @@ const ends = [
 const RIPPLES = 14;
 const rippleRings = [...Array(RIPPLES)].map((_, k) => ({ r: 47 * (k + 1), opacity: +(0.18 * (1 - k / RIPPLES)).toFixed(3) }));
 const rippleBox = rippleRings[rippleRings.length - 1].r + 2; // half the viewBox: the last ring and its stroke
-// The fields a disc opens: one per section, then the end. The row of circles at each section's foot has one each.
-const fieldCount = sections.length + 1;
 // The layout's idle prefetch of the about portrait reads these from a link to /about; with no header, the chip carries them.
 const photo = await portrait();
 ---
@@ -71,14 +69,14 @@ const photo = await portrait();
     <span class="sw-home-hero-disc" aria-hidden="true"></span>
     {/* Without motion the figure sits here, on the static disc. With motion the copy inside the first section shows instead. */}
     <div class="sw-home-figs sw-home-purple"><SwissHomeLine slot="hero" /></div>
-    <a class="sw-home-cue" href={`#home-${sections[0].id}`} data-home-cue data-sound-on><i>click for&nbsp;</i>selected work <span aria-hidden="true">↓</span></a>
+    <a class="sw-home-cue" href={`#home-${sections[0].id}`} data-home-cue data-sound-on><i class="sw-cue-click">click&nbsp;</i><i class="sw-cue-tap">tap&nbsp;</i>to explore work <span aria-hidden="true">↓</span></a>
     <span class="sw-home-bar" data-home-bar aria-hidden="true"><i></i></span>
     <span class="sw-home-path" aria-hidden="true"><i></i></span>
   </section>
-  {/* The centre line under the first field: below the hero, outside that field's growing disc, there is only the page. */}
+  {/* The line under the first field: below the hero, outside that field's growing disc, there is only the page. */}
   <span class="sw-home-path sw-home-under" aria-hidden="true"></span>
 
-  {sections.map((s, n) => <section class:list={['sw-home-sec', `sw-home-${s.field}`, n === 0 && 'sw-home-first', n % 2 === 1 && 'sw-home-flip']} aria-labelledby={`home-${s.id}`} style={`--j:${n}`} data-home-wipe>
+  {sections.map((s, n) => <section class:list={['sw-home-sec', `sw-home-${s.field}`, n === 0 && 'sw-home-first', n % 2 === 1 && 'sw-home-flip']} aria-labelledby={`home-${s.id}`} data-home-wipe>
     <span class="sw-home-seed" data-home-seed aria-hidden="true"></span>
     <span class="sw-home-bar" data-home-bar aria-hidden="true"><i></i></span>
     {/* With motion the hero figure lives in the first field, behind its content, and is continued outward as the field's disc grows. */}
@@ -112,16 +110,11 @@ const photo = await portrait();
     </ol>
     {/* Without motion: the next field's disc, as a dome on the boundary. */}
     <span class:list={['sw-home-dome', `sw-home-to-${sections[n + 1]?.field ?? 'paper'}`]} aria-hidden="true"></span>
-    {/* With motion, below 900px, at the foot: one circle per field of the page. The next field's is left out here,
-        because that field's own resting disc sits exactly in its place, filled, and grows from it. */}
-    <svg class:list={['sw-home-seeds', n % 2 === 0 && 'sw-home-left']} viewBox="0 0 720 80" data-home-seeds aria-hidden="true">
-      {[...Array(fieldCount)].map((_, j) => j !== n + 1 && <circle class="sw-home-draw" cx={40 + j * 160} cy="40" r="39" pathLength="1" style={`--at:${(j * 0.15).toFixed(2)}`} />)}
-    </svg>
-    {/* With motion, at 900px and wider: this field's copy of the centre line and its ball. */}
+    {/* With motion: this field's copy of the line and its ball. */}
     <span class="sw-home-path" aria-hidden="true"><i></i></span>
   </section>)}
 
-  <section class="sw-home-end sw-home-paper" style={`--j:${sections.length}`} data-home-wipe>
+  <section class="sw-home-end sw-home-paper" data-home-wipe>
     <span class="sw-home-seed" data-home-seed aria-hidden="true"></span>
     <span class="sw-home-bar" data-home-bar aria-hidden="true"><i></i></span>
     <span class="sw-home-path" aria-hidden="true"><i></i></span>

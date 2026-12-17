@@ -27,11 +27,14 @@ html.theme-swiss .sw-nav-inner > button.sw-sound { margin-right: min(0px, 1.25re
    fields it is a paper chip. (Blending it with what is behind was tried: on purple the text came out olive.)
    Both classes in the selector: the home page's own rule for .sw-label would otherwise win the colour. */
 html.theme-swiss button.sw-sound.sw-sound-corner { position: fixed; z-index: 30; top: 1.63rem; right: min(var(--gutter), 2.25rem); margin: 0; background: var(--paper); color: var(--ink); }
-/* Touch devices have no sound (see `capable` in scripts/swiss/sound.ts): no switch, and the home cue is not an
-   invitation to click. */
+/* The home cue says "click to explore work" to a mouse and "tap to explore work" to a finger. Both wordings are
+   in the markup and exactly one is shown (and read out), on the same test sound.ts uses for touch. */
+html.theme-swiss .sw-home-cue .sw-cue-tap { display: none; }
+/* Touch devices have no sound (see `capable` in scripts/swiss/sound.ts): no switch, and the cue's tap only scrolls. */
 @media (hover: none), (pointer: coarse) {
-  html.theme-swiss button.sw-sound, html.theme-swiss .sw-home-cue i { display: none; }
+  html.theme-swiss button.sw-sound, html.theme-swiss .sw-home-cue .sw-cue-click { display: none; }
+  html.theme-swiss .sw-home-cue .sw-cue-tap { display: inline; }
 }
 /* The cue is a flex row with a gap (for its arrow). The words are two flex items, so cancel the gap between them:
-   the space after "for" is the only one wanted. */
+   the space after "click" or "tap" is the only one wanted. */
 html.theme-swiss .sw-home-cue i { font-style: normal; margin-right: -.6em; }

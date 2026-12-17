@@ -45,9 +45,20 @@ for (const phone of phones) {
       const cue = (await page.locator('.sw-home-cue').boundingBox())!;
       expect(cue.height).toBeGreaterThanOrEqual(44);
       expect(cue.y + cue.height).toBeLessThanOrEqual(phone.viewport.height);
-      // Phones get the row of circles, not the centre line, and no theme switch.
-      await expect(page.locator('.sw-home-hero > .sw-home-path')).toBeHidden();
-      await expect(page.locator('.sw-home-seeds').first()).toBeVisible();
+      // Phones get the line and ball down the left margin, and no theme switch. The hero's copy keeps the poster's
+      // own margin (the ball's left edge is on it too) and lies over the line: the line has a gap from the top of the
+      // name to the foot of the chips. (Below the hero the content sits beside the line: swiss-mobile-touch.spec.ts.)
+      const ball = (await page.locator('.sw-home-hero > .sw-home-path i').boundingBox())!;
+      expect(ball.x).toBeGreaterThanOrEqual(8);
+      for (const copy of ['.sw-home-name', '.sw-home-hero-line', '.sw-home-ways']) {
+        expect((await page.locator(copy).boundingBox())!.x, `${copy} at the hero's margin`).toBeCloseTo(ball.x, 0);
+      }
+      const line = page.locator('.sw-home-hero > .sw-home-path');
+      const gap = await line.evaluate((el) => ['--cover-top', '--cover-end'].map((n) => parseFloat(el.style.getPropertyValue(n)) + el.getBoundingClientRect().top));
+      expect(gap[0]).toBeLessThanOrEqual((await page.locator('.sw-home-name').boundingBox())!.y);
+      const ways = (await page.locator('.sw-home-ways').boundingBox())!;
+      expect(gap[1]).toBeGreaterThanOrEqual(ways.y + ways.height);
+      expect(await line.evaluate((el) => getComputedStyle(el).backgroundImage)).toMatch(/^linear-gradient/);
       await expect(page.getByRole('navigation', { name: 'Site themes' })).toBeHidden();
       // The page scrolls, with no sideways overflow from top to bottom.
       const height = await page.evaluate(() => document.documentElement.scrollHeight);

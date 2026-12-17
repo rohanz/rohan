@@ -10,11 +10,11 @@
 .article :is(#snd-strike, #snd-fold, #snd-ripple):empty { display: block; margin: 1.4rem 0 2rem; }
 .article #snd-strike:empty { min-height: calc(420px + 35.5rem); }
 .article #snd-fold:empty { min-height: calc(180px + 12.4rem); }
-.article #snd-ripple:empty { min-height: calc(260px + 11rem); }
+.article #snd-ripple:empty { min-height: calc(260px + 16.6rem); }
 @media (max-width: 480px) {
   .article #snd-strike:empty { min-height: 1126px; }
   .article #snd-fold:empty { min-height: 515px; }
-  .article #snd-ripple:empty { min-height: 526px; }
+  .article #snd-ripple:empty { min-height: 617px; }
 }
 
 .snd-widget .snd-row { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1rem; }

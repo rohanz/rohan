@@ -333,10 +333,11 @@ for (const width of [1280, 390]) {
   });
 }
 
-// The site-sound article's widgets draw on load, without a press. Audio output cannot be asserted; what is checked
-// is that a strike draws a new hit (no two are alike), that switching an ingredient off changes the sum, and that
-// the fold's stages measure differently.
-test('site-sound widgets draw, strike anew, switch layers and measure each fold stage', async ({ page }) => {
+// The site-sound article's widgets put pixels on every canvas on load, without a press. Audio output cannot be
+// asserted; what is checked is the drawing and the readouts: a strike redraws (no two hits are alike), switching an
+// ingredient off redraws the sum, the fold's three stages read in the order the article says, and the ripple's
+// stepping buttons pick single notes.
+test('site-sound widgets: canvases painted, a strike and a layer switch redraw, fold stages read in order, notes step', async ({ page }) => {
   const errors: string[] = [];
   page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
   page.on('pageerror', (error) => errors.push(String(error)));
@@ -369,10 +370,26 @@ test('site-sound widgets draw, strike anew, switch layers and measure each fold 
 
   const fold = page.locator('#snd-fold');
   const readout = fold.locator('.snd-readout');
-  const full = await readout.textContent();
-  await fold.getByRole('button', { name: 'reversed', exact: true }).click();
-  await expect(readout).not.toHaveText(full!);
-  await expect(fold.getByRole('button', { name: 'reversed', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  // The share of the peak heard in the first 5 ms: struck is well up, reversed starts near nothing, the pluck
+  // brings it back part of the way.
+  const share = async (stage: string) => {
+    const button = fold.getByRole('button', { name: stage, exact: true });
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    return Number((await readout.textContent())!.match(/(\d+)%/)![1]);
+  };
+  const struck = await share('struck');
+  const reversed = await share('reversed');
+  const plucked = await share('with the pluck');
+  expect(reversed).toBeLessThan(10);
+  expect(plucked).toBeGreaterThan(reversed + 10);
+  expect(struck).toBeGreaterThan(plucked);
+
+  const ripple = page.locator('#snd-ripple');
+  await ripple.getByRole('button', { name: 'next note' }).click();
+  await expect(ripple.locator('.snd-note')).toContainText('Note 1:');
+  await ripple.getByRole('button', { name: 'previous note' }).click();
+  await expect(ripple.locator('.snd-note')).toContainText('Note 14:');
 
   expect(errors).toEqual([]);
 });

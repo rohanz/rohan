@@ -1,5 +1,22 @@
-/* The classic theme's page scroll bar: the browser's own, thin, in ink on paper. Only the home page replaces the
-   bar (swiss-home.css, "the scroll indicator"); everywhere else the native one keeps find-in-page marks and the
-   system's scroll settings. scrollbar-color is inherited, so scroll areas inside a page match.
+/* The classic theme's page scroll bar, drawn to match the home page's own indicator (swiss-home.css, "the scroll
+   indicator"): a hairline track with a narrow ink thumb. It is still the browser's bar, so find-in-page marks and
+   the system's scroll settings keep working; only the home page replaces it.
+   Chrome and Safari take the ::-webkit-scrollbar rules, which also make the bar always visible (a Mac otherwise
+   hides it until you scroll, and ignores colours on the hidden kind). Other browsers get the standard properties.
+   The two must not both apply: Chrome ignores the ::-webkit rules once scrollbar-color is set.
+   Mouse users only, like the home indicator: a phone keeps the system's overlay bar.
+   The bar takes 18px of width that a Mac's hidden bar did not, and the home page (which hides the native bar and
+   draws its indicator over its own right edge) takes none. That difference is accepted: home shares no top bar
+   or column with the other pages, so nothing visibly jumps between them.
    Kept out of swiss.css because the share cards are hashed over that file (AGENTS.md, Share images). */
-html.theme-swiss { scrollbar-width: thin; scrollbar-color: rgb(from var(--ink) r g b / .6) var(--paper); }
+@media (hover: hover) and (pointer: fine) {
+  html.theme-swiss::-webkit-scrollbar { width: 18px; }
+  html.theme-swiss::-webkit-scrollbar-track { background: linear-gradient(to right, var(--paper) 9px, rgb(from var(--ink) r g b / .35) 9px 10px, var(--paper) 10px); }
+  html.theme-swiss::-webkit-scrollbar-thumb { background: var(--ink); border: solid var(--paper); border-width: 0 5px 0 6px; }
+  /* Home hides the native bar with scrollbar-width: none (swiss-home.css). A Safari too old for that property
+     would otherwise show this bar beside the home indicator. */
+  html.js:has(.sw-home)::-webkit-scrollbar { display: none; }
+}
+@supports not selector(::-webkit-scrollbar) {
+  html.theme-swiss { scrollbar-width: thin; scrollbar-color: var(--ink) var(--paper); }
+}

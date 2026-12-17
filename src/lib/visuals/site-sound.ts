@@ -514,6 +514,7 @@ function mountRipple(node: HTMLElement, options: SiteSoundOptions, player: Playe
     pick.select(i);
     clearTimers();
     plucked = -1;
+    player.stop(); // a run still sounding (and its reverb) would otherwise play on under the new field's
     player.play(rippleRun(field, freshSeed()), { boost: true, wet: HOME.ripple.wet });
     if (reducedMotion()) lit = RIPPLE_NOTES; // the end state at once, no sequence
     else {
@@ -527,7 +528,12 @@ function mountRipple(node: HTMLElement, options: SiteSoundOptions, player: Playe
   plot.canvas.classList.add('snd-ladder');
   const readout = el('p', 'snd-note');
   readout.setAttribute('aria-live', 'polite');
-  body.append(pick.bar, plot.wrap, readout);
+  // The single notes again as two buttons: for a keyboard, a screen reader, or a thumb wider than a column.
+  const step = el('div', 'snd-row');
+  const previous = button('previous note');
+  const next = button('next note');
+  step.append(previous, next);
+  body.append(pick.bar, plot.wrap, step, readout);
 
   // Layout shared by drawing and hit-testing.
   const LO = 240;
@@ -545,25 +551,31 @@ function mountRipple(node: HTMLElement, options: SiteSoundOptions, player: Playe
     };
   };
 
-  // Any press on the ladder plucks the selected field's note in the nearest column.
-  const onPress = (e: PointerEvent) => {
-    const box = plot.canvas.getBoundingClientRect();
-    const g = geometry(box.width, box.height);
-    const k = Math.round((e.clientX - box.left - g.l) / g.col - 0.5);
-    if (k < 0 || k >= RIPPLE_NOTES) return;
+  const pluck = (k: number) => {
     plucked = k;
     player.play(tinkle(runs[field][k], freshSeed()), { boost: true, wet: HOME.ripple.wet });
     update();
   };
-  plot.canvas.addEventListener('pointerdown', onPress);
-  cleanups.push(() => plot.canvas.removeEventListener('pointerdown', onPress));
+  // A click on the ladder plucks the selected field's note in the nearest column. A click, not a press: a swipe
+  // that starts on the ladder is a scroll and must stay silent.
+  const onClick = (e: MouseEvent) => {
+    const box = plot.canvas.getBoundingClientRect();
+    const g = geometry(box.width, box.height);
+    const k = Math.round((e.clientX - box.left - g.l) / g.col - 0.5);
+    if (k >= 0 && k < RIPPLE_NOTES) pluck(k);
+  };
+  plot.canvas.addEventListener('click', onClick);
+  cleanups.push(() => plot.canvas.removeEventListener('click', onClick));
+  // From nothing picked, "next" starts at the first note and "previous" at the last; both wrap round.
+  previous.addEventListener('click', () => pluck(plucked <= 0 ? RIPPLE_NOTES - 1 : plucked - 1));
+  next.addEventListener('click', () => pluck((plucked + 1) % RIPPLE_NOTES));
 
   function update() {
     const run = runs[field];
     const ends = `${noteName(run[0])} (${Math.round(run[0])} Hz) up to ${noteName(run[RIPPLE_NOTES - 1])} (${Math.round(run[RIPPLE_NOTES - 1])} Hz)`;
     readout.textContent = plucked >= 0
       ? `Note ${plucked + 1}: ${noteName(run[plucked])}, ${Math.round(run[plucked])} Hz.`
-      : `${FIELD_LABELS[field]}: ${ends}. Tap a note on the ladder to hear it alone.`;
+      : `${FIELD_LABELS[field]}: ${ends}. Tap a note on the ladder, or step through them, to hear one alone.`;
     plot.canvas.setAttribute('aria-label', `Pitch ladder of the ${RIPPLE_NOTES} ripple notes of each field; ${FIELD_LABELS[field]} runs from ${ends}.`);
     plot.redraw();
   }

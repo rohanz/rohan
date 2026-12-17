@@ -18,9 +18,9 @@ import { HOVER, NAV, PRESS } from '../../data/sound';
 type Player = typeof import('../../lib/sound/player');
 
 const STORE = 'sw-sound';
-// No sound at all on touch devices (Rohan's call): most of it answers a pointer or the wide home page's ball, and
-// a phone has neither. The switch is hidden there by the same query in swiss-sound.css, and the home cue drops its
-// "click for".
+// No sound at all on touch devices (Rohan's call): most of it answers a hovering pointer, which a phone does not
+// have (the home page's ball now runs on phones too, and stays silent there). The switch is hidden there by the same query in swiss-sound.css, and the home cue reads
+// "tap to explore work" instead of "click to explore work".
 const capable = !window.matchMedia('(hover: none), (pointer: coarse)').matches;
 // Storage can be refused (some privacy settings throw): the choice then just lasts for the visit.
 let chose = false; // the switch was pressed this visit (kept here too, in case storage is refused)
@@ -135,7 +135,7 @@ function wireSwitch() {
 }
 document.addEventListener('astro:page-load', wireSwitch);
 
-// An element marked `data-sound-on` (the home page's "click for selected work" cue) switches sound on as it is
+// An element marked `data-sound-on` (the home page's "click to explore work" cue) switches sound on as it is
 // pressed: the press is the one a browser needs before it will play anything. Only for a visitor who has never
 // chosen: one who switched sound off keeps it off.
 document.addEventListener('click', (e) => {
