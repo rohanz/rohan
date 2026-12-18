@@ -28,7 +28,8 @@
     "dompurify": "^3.4.12",
     "github-slugger": "^2.0.0",
     "gsap": "^3.15.0",
-    "rehype-raw": "^7.0.0"
+    "rehype-raw": "^7.0.0",
+    "soundfeel": "0.3.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.9",

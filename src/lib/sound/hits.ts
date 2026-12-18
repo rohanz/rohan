@@ -1,10 +1,11 @@
-// The site's short mechanical sounds. Each recipe describes a small object
+// Four short mechanical sounds. Each recipe describes a small object
 // being struck; render.ts turns a recipe into samples. Frequencies are in Hz
 // and times in ms. Gains inside a recipe only set the mix between its parts:
 // the overall level is balanced from `level` when the sound is first rendered.
 //
-// These four are what Rohan kept after auditioning about fifty. Where each one
-// plays, and how hard, is in src/data/sound.ts.
+// These four are what Rohan kept after auditioning about fifty, and are
+// soundfeel's detent, notch, rocker and tine. A copy for the soundfeel
+// article's demo; see render.ts.
 import type { Recipe } from './render';
 
 export const hits = {

@@ -1,31 +1,35 @@
-// Site-sound article widgets (slug site-sound), shared by every theme. The
-// maths is in site-sound-model.ts (unit-tested); this file draws and plays.
+// soundfeel article widgets (slug soundfeel), shared by every theme. The maths
+// is in soundfeel-model.ts (unit-tested); this file draws and plays.
 //   #snd-strike  the struck-object model: pick a hit, set how hard, how big
 //                and how long it rings, strike it; each ingredient (resonance
 //                or noise puff) drawn alone and switchable, then their sum
 //                with the previous hit ghosted behind
-//   #snd-fold    the page-change fold at each stage of its construction, and
-//                how loud each is in its first 5 ms
-//   #snd-ripple  a home-page field's fourteen ripple notes on a pitch ladder
+//   #snd-fold    the fold swell at each stage of its construction, and how
+//                loud each is in its first 5 ms. 'reversed' is soundfeel's
+//                fold since 0.3.0 and the one this site plays (no pluck; a
+//                tap is struck on the press with it); 'with the pluck' is
+//                soundfeel's fold until 0.3.0
 //
+// These play a copy of soundfeel's model (src/lib/sound), not the library:
+// they take a sound apart, which the library's public API does not offer, and
+// the article says so (sound.test.ts checks the copy against the library).
 // Playback is this file's own and uses only the pure renderers: never the
-// site's player.ts, and never the site's sound switch. A press on a demo is an
-// explicit request to hear it, so it plays whatever the switch says. Every
-// sound plays from a buffer rendered at the model's rate, so the drawing is
-// exactly what is heard.
-import '../../styles/site-sound.css';
-import { FIELD_CHORDS, HOME, NAV } from '../../data/sound';
+// site's sound (scripts/swiss/sound.ts) or its sound switch. A
+// press on a demo is an explicit request to hear it, so it plays whatever the
+// switch says. Every sound plays from a buffer rendered at the model's rate, so
+// the drawing is exactly what is heard.
+import '../../styles/soundfeel.css';
 import { sharedAudioContext } from '../audio/shared-context';
 import { hitNames, hits, type HitName } from '../sound/hits';
 import { ingredients, render, type Feel, type Ingredient } from '../sound/render';
-import { renderFold } from '../sound/tones';
+import { renderFold } from '../sound/fold';
 import type { VisualPalette } from './palette';
 import {
-  CONTACT_LABELS, DEMO_GAIN, FIELD_LABELS, FIRST_MS, FOLD_STAGES, HIT_START, RIPPLE_NOTES, RIPPLE_STEP, SLIDERS, SR,
-  firstShare, noteName, peakOf, reverbRoom, rippleNotes, rippleRun, tinkle, type SliderKey,
-} from './site-sound-model';
+  CONTACT_LABELS, DEMO_GAIN, FIRST_MS, FOLD, FOLD_STAGES, HIT_START, SLIDERS, SR,
+  firstShare, noteName, peakOf, type SliderKey,
+} from './soundfeel-model';
 
-export interface SiteSoundOptions {
+export interface DemoOptions {
   root: ParentNode;
   palette: () => VisualPalette;
   onThemeChange?: (redraw: () => void) => () => void;
@@ -42,14 +46,12 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, t
 };
 const freshSeed = () => Math.floor(Math.random() * 2 ** 31);
 const pct = (share: number) => `${Math.round(share * 100)}%`;
-const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ------------------------------------------------------------ playback
 
-/** The demos' own small player: buffers into the shared context, a reverb made on first use, all stopped on cleanup. */
+/** The demos' own small player: buffers into the shared context, all stopped on cleanup. */
 function createPlayer() {
-  let quiet: GainNode | null = null; // the fold and ripple demos play through this, at DEMO_GAIN
-  let reverb: ConvolverNode | null = null;
+  let quiet: GainNode | null = null; // the fold demo plays through this, at DEMO_GAIN
   const sources = new Set<AudioBufferSourceNode>();
 
   /** Call inside the press: browsers only start audio from a user gesture. */
@@ -59,7 +61,7 @@ function createPlayer() {
     return ctx;
   }
 
-  function play(samples: Float32Array, { boost = false, wet = 0 } = {}) {
+  function play(samples: Float32Array, { boost = false } = {}) {
     const ctx = context();
     if (!ctx) return;
     if (!quiet) {
@@ -72,26 +74,9 @@ function createPlayer() {
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     source.connect(boost ? quiet : ctx.destination);
-    let send: GainNode | undefined;
-    if (wet > 0) {
-      if (!reverb) {
-        // The same room as the site's (player.ts), left to the convolver's default normalising, as there.
-        const [left, right] = reverbRoom();
-        const room = ctx.createBuffer(2, left.length, SR);
-        room.getChannelData(0).set(left);
-        room.getChannelData(1).set(right);
-        reverb = ctx.createConvolver();
-        reverb.buffer = room;
-        reverb.connect(quiet);
-      }
-      send = ctx.createGain();
-      send.gain.value = wet;
-      source.connect(send).connect(reverb);
-    }
     source.onended = () => {
       sources.delete(source);
       source.disconnect();
-      send?.disconnect();
     };
     sources.add(source);
     source.start();
@@ -104,9 +89,7 @@ function createPlayer() {
       s.disconnect();
     });
     sources.clear();
-    reverb?.disconnect(); // and its tail with it
     quiet?.disconnect();
-    reverb = null;
     quiet = null;
   }
 
@@ -117,7 +100,7 @@ type Player = ReturnType<typeof createPlayer>;
 // ------------------------------------------------------------ shared chrome
 
 /** The card, with the palette's colours set on it for the legends and readouts to share with the canvases. */
-function shell(node: HTMLElement, kicker: string, meta: string, options: SiteSoundOptions, cleanups: Cleanups) {
+function shell(node: HTMLElement, kicker: string, meta: string, options: DemoOptions, cleanups: Cleanups) {
   node.replaceChildren();
   const card = el('div', 'qla-visual snd-widget');
   const header = el('div', 'qla-visual-header');
@@ -161,7 +144,7 @@ function switches(labels: readonly string[], label: string, onPick: (i: number) 
 }
 
 /** A canvas filling its wrapper's width, redrawn when that width, the theme or the fonts change. */
-function canvasBox(label: string, height: (w: number) => number, draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void, options: SiteSoundOptions, cleanups: Cleanups) {
+function canvasBox(label: string, height: (w: number) => number, draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void, options: DemoOptions, cleanups: Cleanups) {
   const wrap = el('div', 'snd-plot');
   const canvas = el('canvas', 'snd-canvas');
   canvas.setAttribute('role', 'img');
@@ -229,7 +212,7 @@ function msTicks(ms: number): number[] {
 
 // ------------------------------------------------------------ strike
 
-function mountStrike(node: HTMLElement, options: SiteSoundOptions, player: Player, cleanups: Cleanups) {
+function mountStrike(node: HTMLElement, options: DemoOptions, player: Player, cleanups: Cleanups) {
   const body = shell(node, 'the struck-object model', `${hitNames.length} recipes, one model`, options, cleanups);
   let name: HitName = 'detent';
   let feel: Feel = { ...HIT_START[name] };
@@ -420,12 +403,11 @@ function mountStrike(node: HTMLElement, options: SiteSoundOptions, player: Playe
 
 // ------------------------------------------------------------ fold
 
-function mountFold(node: HTMLElement, options: SiteSoundOptions, player: Player, cleanups: Cleanups) {
-  const notes = NAV.sections['/'];
-  const { seconds, level } = NAV.fold;
-  const body = shell(node, 'the fold, built in three steps', `home chord ${notes.map(noteName).join(' ')} · ${Math.round(seconds * 1000)} ms`, options, cleanups);
+function mountFold(node: HTMLElement, options: DemoOptions, player: Player, cleanups: Cleanups) {
+  const { notes, seconds, level } = FOLD;
+  const body = shell(node, 'the fold, stage by stage', `chord ${notes.map(noteName).join(' ')} · ${Math.round(seconds * 1000)} ms`, options, cleanups);
   const sounds = FOLD_STAGES.map(({ stage }) => renderFold(notes, seconds, level, SR, stage));
-  let current = 2; // what the site plays
+  let current = 1; // 'reversed': soundfeel's fold as it is now
 
   const pick = switches(FOLD_STAGES.map((s) => s.label), 'Choose a stage', (i) => {
     current = i;
@@ -497,149 +479,10 @@ function mountFold(node: HTMLElement, options: SiteSoundOptions, player: Player,
   plot.measure();
 }
 
-// ------------------------------------------------------------ ripple
-
-function mountRipple(node: HTMLElement, options: SiteSoundOptions, player: Player, cleanups: Cleanups) {
-  const body = shell(node, 'the ripple notes, field by field', `${RIPPLE_NOTES} notes, ${Math.round(RIPPLE_STEP * 1000)} ms apart`, options, cleanups);
-  const runs = FIELD_CHORDS.map((_, f) => rippleNotes(f));
-  let field = 0;
-  let lit = 0; // how many of the selected field's notes have sounded
-  let plucked = -1; // a single note picked on the ladder
-  const timers: number[] = [];
-  const clearTimers = () => timers.splice(0).forEach((t) => clearTimeout(t));
-  cleanups.push(clearTimers);
-
-  const pick = switches(FIELD_LABELS, 'Choose a field', (i) => {
-    field = i;
-    pick.select(i);
-    clearTimers();
-    plucked = -1;
-    player.stop(); // a run still sounding (and its reverb) would otherwise play on under the new field's
-    player.play(rippleRun(field, freshSeed()), { boost: true, wet: HOME.ripple.wet });
-    if (reducedMotion()) lit = RIPPLE_NOTES; // the end state at once, no sequence
-    else {
-      lit = 0;
-      for (let k = 0; k < RIPPLE_NOTES; k++) timers.push(window.setTimeout(() => { lit = k + 1; plot.redraw(); }, k * RIPPLE_STEP * 1000));
-    }
-    update();
-  });
-
-  const plot = canvasBox('', (w) => (w < 480 ? 240 : 260), draw, options, cleanups);
-  plot.canvas.classList.add('snd-ladder');
-  const readout = el('p', 'snd-note');
-  readout.setAttribute('aria-live', 'polite');
-  // The single notes again as two buttons: for a keyboard, a screen reader, or a thumb wider than a column.
-  const step = el('div', 'snd-row');
-  const previous = button('previous note');
-  const next = button('next note');
-  step.append(previous, next);
-  body.append(pick.bar, plot.wrap, step, readout);
-
-  // Layout shared by drawing and hit-testing.
-  const LO = 240;
-  const HI = 2600;
-  const geometry = (W: number, H: number) => {
-    const l = 34;
-    const r = 10;
-    const top = 10;
-    const bottom = H - 22;
-    const col = (W - l - r) / RIPPLE_NOTES;
-    return {
-      x: (k: number) => l + col * (k + 0.5),
-      y: (hz: number) => bottom - ((Math.log2(hz) - Math.log2(LO)) / (Math.log2(HI) - Math.log2(LO))) * (bottom - top),
-      l, r, col, bottom,
-    };
-  };
-
-  const pluck = (k: number) => {
-    plucked = k;
-    player.play(tinkle(runs[field][k], freshSeed()), { boost: true, wet: HOME.ripple.wet });
-    update();
-  };
-  // A click on the ladder plucks the selected field's note in the nearest column. A click, not a press: a swipe
-  // that starts on the ladder is a scroll and must stay silent.
-  const onClick = (e: MouseEvent) => {
-    const box = plot.canvas.getBoundingClientRect();
-    const g = geometry(box.width, box.height);
-    const k = Math.round((e.clientX - box.left - g.l) / g.col - 0.5);
-    if (k >= 0 && k < RIPPLE_NOTES) pluck(k);
-  };
-  plot.canvas.addEventListener('click', onClick);
-  cleanups.push(() => plot.canvas.removeEventListener('click', onClick));
-  // From nothing picked, "next" starts at the first note and "previous" at the last; both wrap round.
-  previous.addEventListener('click', () => pluck(plucked <= 0 ? RIPPLE_NOTES - 1 : plucked - 1));
-  next.addEventListener('click', () => pluck((plucked + 1) % RIPPLE_NOTES));
-
-  function update() {
-    const run = runs[field];
-    const ends = `${noteName(run[0])} (${Math.round(run[0])} Hz) up to ${noteName(run[RIPPLE_NOTES - 1])} (${Math.round(run[RIPPLE_NOTES - 1])} Hz)`;
-    readout.textContent = plucked >= 0
-      ? `Note ${plucked + 1}: ${noteName(run[plucked])}, ${Math.round(run[plucked])} Hz.`
-      : `${FIELD_LABELS[field]}: ${ends}. Tap a note on the ladder, or step through them, to hear one alone.`;
-    plot.canvas.setAttribute('aria-label', `Pitch ladder of the ${RIPPLE_NOTES} ripple notes of each field; ${FIELD_LABELS[field]} runs from ${ends}.`);
-    plot.redraw();
-  }
-
-  function draw(ctx: CanvasRenderingContext2D, W: number, H: number) {
-    const p = options.palette();
-    const accent = p.qla.compoundCurve;
-    const g = geometry(W, H);
-    ctx.lineWidth = 1;
-    for (let octave = 4; octave <= 7; octave++) {
-      const yy = Math.round(g.y(261.63 * 2 ** (octave - 4))) + 0.5;
-      ctx.strokeStyle = p.ink(0.14);
-      ctx.beginPath();
-      ctx.moveTo(g.l, yy);
-      ctx.lineTo(W - g.r, yy);
-      ctx.stroke();
-      text(ctx, p, `C${octave}`, g.l - 8, yy + 4, 'right');
-    }
-    text(ctx, p, 'note 1', g.x(0), H - 4, 'center');
-    text(ctx, p, String(RIPPLE_NOTES), g.x(RIPPLE_NOTES - 1), H - 4, 'center');
-    const radius = Math.max(3, Math.min(6, g.col * 0.28));
-    // the other fields first, faint, then the selected one on top
-    const order = runs.map((_, f) => f).filter((f) => f !== field).concat(field);
-    for (const f of order) {
-      const on = f === field;
-      const run = runs[f];
-      ctx.strokeStyle = p.ink(on ? 0.45 : 0.12);
-      ctx.beginPath();
-      run.forEach((hz, k) => (k ? ctx.lineTo(g.x(k), g.y(hz)) : ctx.moveTo(g.x(k), g.y(hz))));
-      ctx.stroke();
-      run.forEach((hz, k) => {
-        ctx.beginPath();
-        ctx.arc(g.x(k), g.y(hz), on ? radius : radius * 0.6, 0, 2 * Math.PI);
-        if (!on) {
-          ctx.fillStyle = p.ink(0.18);
-          ctx.fill();
-          return;
-        }
-        // Clear the run's line inside the mark, so an unlit one reads as hollow.
-        ctx.globalCompositeOperation = 'destination-out';
-        ctx.fill();
-        ctx.globalCompositeOperation = 'source-over';
-        if (k < lit || k === plucked) {
-          ctx.fillStyle = accent;
-          ctx.fill();
-        } else {
-          ctx.lineWidth = 1.5;
-          ctx.strokeStyle = p.ink(0.9);
-          ctx.stroke();
-          ctx.lineWidth = 1;
-        }
-      });
-    }
-  }
-
-  pick.select(field);
-  update();
-  plot.measure();
-}
-
 // ------------------------------------------------------------ entry
 
-export function initSiteSound(options: SiteSoundOptions): () => void {
-  const mounts: Array<[string, typeof mountStrike]> = [['#snd-strike', mountStrike], ['#snd-fold', mountFold], ['#snd-ripple', mountRipple]];
+export function initSoundfeelDemos(options: DemoOptions): () => void {
+  const mounts: Array<[string, typeof mountStrike]> = [['#snd-strike', mountStrike], ['#snd-fold', mountFold]];
   const found = mounts
     .map(([selector, mount]) => [options.root.querySelector<HTMLElement>(selector), mount] as const)
     .filter(([node]) => node);

@@ -1,5 +1,9 @@
-// Pure sample rendering for the site's short mechanical sounds (hits.ts). No
-// browser APIs here, so every sound can be rendered and measured in a unit test.
+// Pure sample rendering for the struck sounds in hits.ts. This and hits.ts are a
+// copy of soundfeel's model, kept only for the soundfeel article's demo
+// (src/lib/visuals/soundfeel.ts): the demo plays each ingredient of a hit on its
+// own, which soundfeel's public API does not offer. The site's own sounds are
+// played by soundfeel. sound.test.ts checks that the copy renders exactly what
+// the library does.
 //
 // The model is a strike on a small object. A sound is one or more "parts"; each
 // part is a contact (a short smooth push, like a pawl or a fingertip touching
@@ -242,19 +246,4 @@ export function ingredients(recipe: Recipe, feel: Feel, seed: number): Ingredien
     ...p.modes.map((m) => ({ part, at: p.at, kind: 'mode' as const, f: m.f, ms: m.ms })),
     ...(p.noise ? [{ part, at: p.at, kind: 'noise' as const, f: p.noise.f, ms: p.noise.ms }] : []),
   ]);
-}
-
-/** Hits closer together than this are dropped: the ear hears a buzz, not clicks. */
-export const MIN_GAP_MS = 14;
-
-/**
- * Level for a hit that follows the previous one by `gapMs`, for sounds fired
- * by scrolling. Below 90 ms apart each hit is turned down by the square root
- * of the gap, which keeps the total loudness steady however fast you turn:
- * twice as many clicks, each with half the energy. The floor keeps single
- * clicks audible at full speed.
- */
-export function rapidGain(gapMs: number): number {
-  if (gapMs < MIN_GAP_MS) return 0;
-  return clamp(Math.sqrt(gapMs / 90), 0.4, 1);
 }

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { devices, expect, test, type Page } from '@playwright/test';
 
 // Pages' 404 fallback is needed for unlisted article cold loads.
 const staticBase = process.env.PW_STATIC_BASE_URL;
@@ -113,4 +113,23 @@ test('desktop override bypasses the phone gate through listed and unlisted redir
     expect(new URL(page.url()).searchParams.has('desktop')).toBe(true);
   }
   await context.close();
+});
+
+test('the article first published as site-sound redirects to soundfeel', async ({ page }) => {
+  await page.goto('/blueprint/projects/site-sound?desktop');
+  await ready(page);
+  await expect(page).toHaveURL(/\/blueprint\/projects\/soundfeel/);
+  await expect(page.locator('.article-overlay')).toBeVisible();
+  await expect(page.locator('.article-title-block h1')).toContainText('interface sounds, computed in the browser');
+});
+
+test('on a phone, ?desktop survives the site-sound redirect and the phone gate honours it', async ({ browser }) => {
+  const phone = await browser.newContext({ ...devices['iPhone 13'], baseURL: staticBase });
+  const page = await phone.newPage();
+  await page.goto('/blueprint/projects/site-sound?desktop#materials');
+  await ready(page);
+  // 404.astro rewrites the query through URLSearchParams, so the flag arrives as `desktop=`.
+  await expect(page).toHaveURL(/\/blueprint\/projects\/soundfeel\?desktop=?#materials$/);
+  await expect(page.locator('.article-overlay')).toBeVisible();
+  await phone.close();
 });

@@ -333,17 +333,16 @@ for (const width of [1280, 390]) {
   });
 }
 
-// The site-sound article's widgets put pixels on every canvas on load, without a press. Audio output cannot be
+// The soundfeel article's widgets put pixels on every canvas on load, without a press. Audio output cannot be
 // asserted; what is checked is the drawing and the readouts: a strike redraws (no two hits are alike), switching an
-// ingredient off redraws the sum, the fold's three stages read in the order the article says, and the ripple's
-// stepping buttons pick single notes.
-test('site-sound widgets: canvases painted, a strike and a layer switch redraw, fold stages read in order, notes step', async ({ page }) => {
+// ingredient off redraws the sum, and the fold's three stages read in the order the article says.
+test('soundfeel widgets: canvases painted, a strike and a layer switch redraw, fold stages read in order', async ({ page }) => {
   const errors: string[] = [];
   page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
   page.on('pageerror', (error) => errors.push(String(error)));
-  await page.goto('/projects/site-sound');
+  await page.goto('/projects/soundfeel');
   const sum = page.locator('#snd-strike .snd-plot canvas');
-  const canvases = page.locator('#snd-strike canvas, #snd-fold canvas, #snd-ripple canvas');
+  const canvases = page.locator('#snd-strike canvas, #snd-fold canvas');
   // The detent: one row per ingredient (six), then the sum.
   await expect(page.locator('#snd-strike .snd-layer canvas')).toHaveCount(6);
   // Something is drawn on every canvas: some pixel is not fully transparent.
@@ -384,12 +383,6 @@ test('site-sound widgets: canvases painted, a strike and a layer switch redraw, 
   expect(reversed).toBeLessThan(10);
   expect(plucked).toBeGreaterThan(reversed + 10);
   expect(struck).toBeGreaterThan(plucked);
-
-  const ripple = page.locator('#snd-ripple');
-  await ripple.getByRole('button', { name: 'next note' }).click();
-  await expect(ripple.locator('.snd-note')).toContainText('Note 1:');
-  await ripple.getByRole('button', { name: 'previous note' }).click();
-  await expect(ripple.locator('.snd-note')).toContainText('Note 14:');
 
   expect(errors).toEqual([]);
 });

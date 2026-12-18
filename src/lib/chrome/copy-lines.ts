@@ -16,6 +16,8 @@ export function installCopyLines(): void {
     if (!button || !code) return;
     try {
       await navigator.clipboard.writeText(code.textContent ?? '');
+      // For the classic theme's sound (scripts/swiss/sound.ts); nothing listens elsewhere.
+      document.dispatchEvent(new CustomEvent('sw-copied', { detail: { ok: true } }));
       button.classList.add('is-copied');
       button.setAttribute('aria-label', 'Copied');
       window.setTimeout(() => {
@@ -23,6 +25,7 @@ export function installCopyLines(): void {
         button.setAttribute('aria-label', 'Copy command');
       }, RESET_MS);
     } catch {
+      document.dispatchEvent(new CustomEvent('sw-copied', { detail: { ok: false } }));
       getSelection()?.selectAllChildren(code);
     }
   });

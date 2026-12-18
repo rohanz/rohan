@@ -73,6 +73,11 @@ Classic/transit share cards are generated from the wordmark, title and drawing
 (see Share images below); `image` remains legacy content metadata. `unlisted: true` articles are excluded from grids/workshop
 wall/prev-next everywhere but stay reachable by URL and cross-links.
 
+Renaming a project's slug: keep the old URL working in every theme with a page that carries the
+query (`?desktop`) and hash, `src/components/RenameRedirect.astro` (one tiny page per old URL in
+classic and transit; see `src/pages/projects/site-sound.astro`) plus `RENAMED` in
+`tools/build-blueprint.mjs` for blueprint. Not `redirects` in `astro.config.mjs`: those drop both.
+
 Adding a project: add the md file + assets under `public/assets/...`, set
 `order`, update sitemap per existing convention. Blueprint's article imports
 are generated from the same collection (`npm run blueprint:content`, run by
@@ -289,7 +294,8 @@ init on `astro:page-load` and clean up on `astro:before-swap` (the one exception
 is `sound.ts`, which lives for the whole visit so a sound can play through a
 page change).
 
-**Sound.** Off until the visitor turns on the "sound" switch (a chip at the end
+**Sound.** Made by **soundfeel** (npm, pinned exact in `package.json`; Rohan's own library, extracted from
+this site's first engine). Off until the visitor turns on the "sound" switch (a chip at the end
 of the nav bar, or fixed top right on the home page, which has no nav; markup in
 SwissLayout, styles in `swiss-sound.css`; remembered in localStorage
 `sw-sound`). An element marked `data-sound-on` (the home page's "click to
@@ -299,23 +305,69 @@ how most visitors get sound. Touch devices (a primary pointer that is coarse or 
 touchscreen laptop used with a mouse counts as desktop) get no sound at all: no switch,
 and the cue reads "tap to explore work" (both wordings are in the markup;
 `swiss-sound.css` shows one, on the same touch query as `sound.ts`). Every sound is made
-live from code, no audio files, and the engine (`src/lib/sound/`: `render.ts`
-and `hits.ts` for the clicks, `tones.ts` for the ripple note and reverb,
-`player.ts` for Web Audio) is only downloaded once sound is on.
-`src/data/sound.ts` is the record of what plays where and at what settings,
-all chosen by Rohan by ear, plus the list of things tried and dropped: read it
-before adding or changing a sound, and do not add more unasked.
-`scripts/swiss/sound.ts` (loaded by SwissLayout) owns the switch and the hover
-detent: an element clicks on hover only if its markup carries `data-detent`
-(`"small"` for the higher one), so mark new links and buttons there.
-A press sounds only where the markup carries `data-press` (`"notch"` on an
-article's contents links, `"rocker"` on the project filters; `PRESS` in the
-data file).
+live from code, no audio files, and soundfeel (core plus its `more/system` family, for the
+résumé download) is only downloaded when it may be needed: sound left on from an earlier visit,
+or the pointer, focus or a touch reaching the switch (or, for a visitor who has never chosen, the
+`data-sound-on` cue). `sound.ts` imports it dynamically and nothing else may import it statically
+(type imports are fine; the soundfeel article's demos use a copy of its model, see Widgets).
+Why the early fetch: soundfeel creates its audio only while the browser still counts the press
+that switched sound on (`navigator.userActivation`, about 5 s in Chromium), and the site does not
+make an AudioContext of its own. If soundfeel arrives later than that (a very slow connection),
+sound is on but silent until the visitor's next press anywhere, which starts it. A press on a card
+or section link made while soundfeel is still arriving keeps its sounds (`playPress`: the tap,
+then the tonal sound) and plays them when it arrives, if within `PRESS_LATE_MS` (250 ms, about
+the fold's length; later they would sound stray). One press at most: a newer press, switching off
+or the cutoff drops it, and a dropped tap is forgotten (`struckLink`), so a press still held
+gets tap and tonal sound together on release. Hover and the home page's scroll sounds are simply
+dropped while it loads. The e2e tests in `swiss-home.spec.ts` cover each case with the chunk
+delayed or held back.
+`src/data/soundfeel.ts` is the record of what plays where (`ROLES`: each moment, soundfeel's
+sound for it and any dial off its default), the section chords (`SECTIONS`) and the home
+page's fields, all chosen by Rohan by ear, plus the list of things tried and dropped: read it
+before adding or changing a sound, and do not add more unasked. `data/soundfeel.test.ts`
+pins every note to the pitches Rohan chose.
+`scripts/swiss/sound.ts` (loaded by SwissLayout) plays the sounds every page shares, and lives
+for the whole visit. soundfeel runs with `auto: false`: the site's markup says what sounds and
+the script plays it with `playRole()`. soundfeel owns the on/off state: once it is loaded it
+runs the switch itself (`data-sound-toggle` on both switches; a press starts sound that is on
+but not yet started, otherwise flips it) and sets `aria-pressed`; `sound.ts` keeps no copy, it
+watches `aria-pressed` and mirrors `isEnabled()` into the label and `sw-sound` (soundfeel runs
+with `remember: false`). Before soundfeel is loaded a press on the switch can only mean "on".
+Do not reintroduce a site-side "started" or "on" flag: two sources of truth is how the switch
+once needed two presses to mute. Its rules:
+- hover: an element clicks on hover only if its markup carries `data-detent`
+  (`"small"` for the higher one), so mark new links and buttons there. Not while the page
+  scrolls (300 ms), not over a playing song, and not for a page drawn under a still pointer:
+  a hover needs the mouse to have moved since an element was last added to the page
+  (`movedAt > changedAt`), so after a page change the new page's link under the pointer stays
+  silent until the pointer leaves and comes back (Rohan heard the menu link he had just
+  clicked sound again). Covered by the strike test in `e2e/swiss-home.spec.ts`.
+- press: only where the markup carries `data-press` (`"notch"` on an article's contents
+  links, `"rocker"` on the project filters); also the narrow-window menu and contents
+  disclosure, a copied command (`sw-copied` from `lib/chrome/copy-lines.ts`), the résumé download.
+- page change: the fold on the section's chord, the bloom opening an article,
+  lift/settle on links marked `data-sound` (next/previous).
+- the strike (Rohan's choice by ear, Dec 2026): soundfeel 0.3.0's fold starts quiet, so a
+  press on a section link or project card also plays `tap`, at `pointerdown`, and the
+  fold/bloom follows at `astro:before-preparation` (the click, on release). Only a primary
+  mouse press with no modifier, on a same-origin link the router will follow to another
+  page (no `target`, `download`, `data-astro-reload`, `data-sound`; not the current page).
+  Touch, pen and Enter strike together with the tonal sound in `astro:before-preparation`
+  (a pen's or finger's pointerdown comes before the browser counts the press, so a first
+  press of the visit could not sound there); a press
+  dragged off the link is a tap alone; never two taps per press (`struckLink`). A key press clears
+that record (so an abandoned mouse press cannot silence a later Enter), except while the primary
+button is still held (`held`): a Shift tapped mid-press must not make the release tap again.
 `scripts/swiss/home-sound.ts` adds the home page's sounds from the events
 `home.ts` sends (`sw-home-field`, `sw-home-hit`, `sw-home-tick`); it reads
-no drawn state off the page. Tests:
-`src/lib/sound/sound.test.ts`. Page changes play the fold, bloom, lift or
-settle (`NAV` in the data file; next/previous links carry `data-sound`).
+no drawn state off the page. Its pads are soundfeel's `pad()`, started once soundfeel arrives
+(`onLoaded`). Debugging: `localStorage.setItem('soundfeel-debug', '1')` and reload makes
+soundfeel log every sound played or skipped (the e2e strike test reads that log).
+Testing first presses: Playwright's locator, expect and evaluate calls, and `page.reload()` in
+Chromium, grant user activation for about 5 s, which lets soundfeel start audio with no press;
+the sound tests read boxes first, wait `ACTIVATION_MS`, and press with raw `page.mouse`.
+Playwright's locator helpers grant the page about 5 s of user activation, which counts as
+a first press: to check "silent before a press", wait that out and use raw `page.mouse`.
 On the home page each project card has a node on the line: when the ball
 reaches it the card is `.is-lit`, its drawing plays, and its outline is traced
 by the ball's travel (`--from`, `--surge`, `--surge-back`); see the header of
@@ -470,8 +522,10 @@ switches stay paper with an accent border when selected; one rule in
 `swiss-widgets.css`. Sliders are Swiss-styled (hairline track, accent fill,
 square thumb, 44px hit area). Newer widgets live as shared modules used by
 every theme (`src/lib/visuals/qla2-widgets.ts`, `qls-widgets.ts`,
-`mle-replay.ts`, `room-run.ts`, `site-sound.ts` (plays the sound engine's pure renderers through its
-own small player, never `player.ts` or the sound switch), each with its own stylesheet); older ones
+`mle-replay.ts`, `room-run.ts`, `soundfeel.ts` (the soundfeel article's demos: they take a sound apart,
+which soundfeel's public API does not offer, so they play a copy of its model in `src/lib/sound/` through
+their own small player, never the site's sound or its switch; `src/lib/sound/sound.test.ts` fails if the
+copy stops rendering what the pinned soundfeel renders, so re-check it when upgrading soundfeel), each with its own stylesheet); older ones
 (bqst, chord, analyst, research) are still duplicated between
 `src/scripts/article-widgets.ts` (classic + transit) and
 `themes/blueprint/src/article-widgets.ts`, so fixes there land twice until

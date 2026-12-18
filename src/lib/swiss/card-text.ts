@@ -17,7 +17,7 @@ export const CARD_TEXT: Record<string, string> = {
   'this-website': 'this website',
   room: 'room',
   'mle-agent': 'ml research agent',
-  'site-sound': 'site sound',
+  soundfeel: 'soundfeel',
 };
 
 export function cardTextFor(slug: string): string | null {

@@ -332,6 +332,21 @@ async function loadPageMeta() {
   return import(`data:text/javascript,${encodeURIComponent(code)}`);
 }
 
+// Renamed articles: blueprint's old deep link for each (`from`) gets a page that sends it on to the new one, keeping
+// the query (`?desktop`, the phone gate's override) and the hash; the same page as src/components/RenameRedirect.astro
+// writes for classic and transit. Without it the old URL would reach the app through 404.astro and name an article
+// it no longer has.
+const RENAMED = { 'site-sound': 'soundfeel' };
+
+async function writeRenameRedirects() {
+  for (const [from, to] of Object.entries(RENAMED)) {
+    const target = `/blueprint/projects/${to}`;
+    const dir = path.join(siteBlueprintDir, 'projects', from);
+    await mkdir(dir, { recursive: true });
+    await writeFile(path.join(dir, 'index.html'), `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Redirecting to: ${target}</title><meta name="robots" content="noindex"><script>location.replace(${JSON.stringify(target)} + location.search + location.hash);</script><noscript><meta http-equiv="refresh" content="0;url=${target}"></noscript></head><body><a href="${target}">Redirecting to <code>${target}</code></a></body></html>\n`);
+  }
+}
+
 async function writeShareStubs(projects) {
   const meta = await loadPageMeta();
   const stubs = [
@@ -436,6 +451,7 @@ async function main() {
   await mkdir(siteBlueprintDir, { recursive: true });
   await cp(blueprintDistDir, siteBlueprintDir, { recursive: true });
   await writeShareStubs(projects);
+  await writeRenameRedirects();
 }
 
 // Guarded so a test can `import` this module for extractHeadingSlugs/

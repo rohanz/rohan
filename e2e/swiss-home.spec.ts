@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { devices, expect, test, type Page } from '@playwright/test';
 import { HOME_SECTIONS } from '../src/data/home';
 import { HOME_DESCRIPTION } from '../src/data/page-meta';
 
@@ -377,23 +377,6 @@ test('sound is off until the switch is pressed, and the choice is remembered', a
   await page.reload();
   await expect(page.locator('.sw-sound')).toHaveText('sound on');
   await expect(page.locator('.sw-sound')).toHaveAttribute('aria-pressed', 'true');
-  // Sound left on cannot start until a first press. If that press is on the switch it starts the sound and leaves
-  // it on (it used to switch it off, so it took two presses to hear anything); the next press switches it off.
-  await page.locator('.sw-sound').click();
-  await expect(page.locator('.sw-sound')).toHaveText('sound on');
-  await page.waitForTimeout(1100);
-  await page.locator('.sw-sound').click();
-  await expect(page.locator('.sw-sound')).toHaveText('sound off');
-  // Switched off, arriving on a card is silent.
-  await page.mouse.move(700, 2);
-  await page.waitForTimeout(350);
-  await page.mouse.move(cardBox.x + 30, cardBox.y + 30);
-  await page.waitForTimeout(200);
-  expect(await started()).toBe(0); // the reload reset the count
-  // A quick second press is a real one: on, then straight off again.
-  await page.locator('.sw-sound').click();
-  await page.locator('.sw-sound').click();
-  await expect(page.locator('.sw-sound')).toHaveText('sound off');
   expect(errors).toEqual([]);
 });
 
@@ -481,4 +464,478 @@ test('sound left on: a press elsewhere starts it, and the next press on the swit
   await page.mouse.click(700, 300); // empty paper: the press that starts the sound
   await page.locator('.sw-sound').click(); // straight after, a separate press
   await expect(page.locator('.sw-sound')).toHaveText('sound off');
+});
+
+// The strike and the hover rule (AGENTS.md, Sound). soundfeel's debug log names each sound played, in order.
+test('a section link strikes as it is pressed, the chord follows on release, and the new page under the still pointer does not hover', async ({ page }) => {
+  const errors = collectErrors(page);
+  const played: string[] = [];
+  page.on('console', (m) => { const t = m.text(); if (t.startsWith('[soundfeel] played')) played.push(t.split(' ')[2].replace(',', '')); });
+  await page.addInitScript(() => localStorage.setItem('soundfeel-debug', '1'));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/projects');
+  await page.locator('.sw-sound').click();
+  await expect(page.locator('.sw-sound')).toHaveText('sound on');
+  const box = (await page.locator('.sw-nav-links a[href="/music"]').boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.waitForTimeout(300);
+  played.length = 0;
+  await page.mouse.down();
+  await page.waitForTimeout(300);
+  expect(played).toEqual(['tap']); // held: the strike only
+  await page.mouse.up();
+  await expect(page).toHaveURL(/\/music$/);
+  await page.waitForTimeout(1000); // the pointer stays where it was, now over the new page's "music"
+  expect(played).toEqual(['tap', 'fold']);
+  const about = (await page.locator('.sw-nav-links a[href="/about"]').boundingBox())!;
+  await page.mouse.move(about.x + about.width / 2, about.y + about.height / 2, { steps: 4 });
+  await page.waitForTimeout(300);
+  expect(played).toEqual(['tap', 'fold', 'detent']); // a real move onto another link hovers as before
+  expect(errors).toEqual([]);
+});
+
+// ---- soundfeel's loading, and presses that must not sound (AGENTS.md, Sound). ----
+// soundfeel is identified by its own code ("[soundfeel]" appears only in it), not by a chunk name.
+// Playwright's locator helpers (boundingBox, click, hover) give the page about 5 s of user activation, which
+// soundfeel would take as the press it needs; these tests read every box first, wait that out, then use raw
+// page.mouse so the only activation is the press under test.
+const ACTIVATION_MS = 5500;
+type Probe = { played: string[]; skipped: string[]; soundfeelFetched: () => boolean };
+async function probe(page: Page, delayMs = 0): Promise<Probe> {
+  const out = { played: [] as string[], skipped: [] as string[], fetched: false };
+  page.on('console', (m) => {
+    const t = m.text();
+    if (t.startsWith('[soundfeel] played')) out.played.push(t.split(' ')[2].replace(',', ''));
+    if (t.startsWith('[soundfeel] skipped')) out.skipped.push(t);
+  });
+  await page.addInitScript(() => localStorage.setItem('soundfeel-debug', '1'));
+  await page.route(/\/_astro\/[^/]+\.js$/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.text();
+    if (body.includes('[soundfeel]')) {
+      out.fetched = true;
+      if (delayMs) await new Promise((r) => setTimeout(r, delayMs));
+    }
+    await route.fulfill({ response, body });
+  });
+  return { played: out.played, skipped: out.skipped, soundfeelFetched: () => out.fetched };
+}
+const middle = async (page: Page, selector: string) => {
+  const b = (await page.locator(selector).first().boundingBox())!;
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+};
+
+test('nothing of soundfeel is fetched before the visitor shows intent; reaching the switch fetches it', async ({ page }) => {
+  const sf = await probe(page);
+  await page.goto('/projects');
+  const card = await middle(page, 'a.swiss-card');
+  const link = await middle(page, '.sw-nav-links a[href="/music"]');
+  const toggle = await middle(page, '.sw-sound');
+  await page.mouse.move(card.x, card.y, { steps: 4 });
+  await page.mouse.move(link.x, link.y, { steps: 4 });
+  await page.mouse.wheel(0, 400);
+  await page.waitForTimeout(800);
+  expect(sf.soundfeelFetched()).toBe(false);
+  await page.mouse.move(toggle.x, toggle.y, { steps: 3 }); // intent: the import starts before the press
+  await expect.poll(sf.soundfeelFetched).toBe(true);
+  await expect(page.locator('.sw-sound')).toHaveText('sound off'); // fetched, not switched on
+  expect(sf.played).toEqual([]);
+});
+
+// A slow import: soundfeel can only start audio while the browser still counts the press that switched sound on.
+for (const { delay, hoverFirst, hears } of [
+  { delay: 2000, hoverFirst: false, hears: true }, // inside the window even with no warning
+  { delay: 7000, hoverFirst: true, hears: true }, // the pointer rested on the switch for 3 s first: warmed in time
+  { delay: 9000, hoverFirst: false, hears: false }, // too slow: silent until the next press
+]) {
+  test(`soundfeel arriving ${delay} ms after it is asked for${hoverFirst ? ', warmed by the pointer' : ''}: ${hears ? 'sound at once' : 'sound from the next press'}`, async ({ page }) => {
+    test.setTimeout(60_000);
+    const sf = await probe(page, delay);
+    await page.goto('/projects');
+    const toggle = await middle(page, '.sw-sound');
+    const card = await middle(page, 'a.swiss-card');
+    const heading = await middle(page, 'h1.sw-display-page'); // plain text: a press there is only a press
+    const empty = { x: 700, y: 2 };
+    await page.waitForTimeout(ACTIVATION_MS);
+    if (hoverFirst) {
+      await page.mouse.move(toggle.x, toggle.y, { steps: 3 });
+      await page.waitForTimeout(3000);
+    } else {
+      // Arrive with the press, as a keyboard-fast visitor would: no time to warm.
+      await page.mouse.move(toggle.x, toggle.y);
+    }
+    await page.mouse.down();
+    await page.mouse.up();
+    await expect(page.locator('.sw-sound')).toHaveText('sound on');
+    await page.waitForTimeout(delay + 500);
+    // Jumps, not glides, so the pointer arrives on nothing but the card.
+    await page.mouse.move(empty.x, empty.y);
+    await page.waitForTimeout(400);
+    await page.mouse.move(card.x, card.y);
+    await page.waitForTimeout(400);
+    if (hears) {
+      expect(sf.played).toEqual(['detent']);
+    } else {
+      expect(sf.played).toEqual([]);
+      expect(sf.skipped.join()).toContain('audio has not started');
+      // The next press anywhere starts it (the page heading here); the hover after it sounds.
+      await page.mouse.move(heading.x, heading.y);
+      await page.mouse.down();
+      await page.mouse.up();
+      await page.mouse.move(empty.x, empty.y);
+      await page.waitForTimeout(400);
+      await page.mouse.move(card.x, card.y);
+      await page.waitForTimeout(400);
+      expect(sf.played).toEqual(['detent']);
+    }
+  });
+}
+
+test('a card pressed while soundfeel is still arriving gets its tap with the bloom', async ({ page }) => {
+  const sf = await probe(page, 1500);
+  await page.goto('/projects');
+  const toggle = await middle(page, '.sw-sound');
+  const card = await middle(page, 'a.swiss-card');
+  await page.mouse.move(toggle.x, toggle.y);
+  await page.mouse.down();
+  await page.mouse.up();
+  await page.mouse.move(card.x, card.y, { steps: 3 });
+  await page.mouse.down(); // soundfeel not here yet: no tap can play now
+  await page.waitForTimeout(2500); // it arrives while the button is held
+  await page.mouse.up();
+  await expect(page).toHaveURL(/\/projects\/.+/);
+  await page.waitForTimeout(800);
+  expect(sf.played).toEqual(['tap', 'bloom']);
+});
+
+test('right click, a modified click and a link to the page already shown make no sound', async ({ page, context }) => {
+  const errors = collectErrors(page);
+  const sf = await probe(page);
+  await page.goto('/projects');
+  await page.locator('.sw-sound').click();
+  await expect(page.locator('.sw-sound')).toHaveText('sound on');
+  const music = await middle(page, '.sw-nav-links a[href="/music"]');
+  const here = await middle(page, '.sw-nav-links a[href="/projects"]');
+  await page.mouse.move(music.x, music.y, { steps: 3 });
+  await page.waitForTimeout(400);
+  sf.played.length = 0;
+  await page.mouse.down({ button: 'right' });
+  await page.mouse.up({ button: 'right' });
+  await page.keyboard.press('Escape'); // the context menu, if any
+  const modifier = process.platform === 'darwin' ? 'Meta' : 'Control';
+  const opened = context.waitForEvent('page');
+  await page.keyboard.down(modifier);
+  await page.mouse.down();
+  await page.mouse.up();
+  await page.keyboard.up(modifier);
+  await (await opened).close(); // a new tab, not a page change here
+  await page.mouse.move(here.x, here.y, { steps: 3 });
+  await page.waitForTimeout(400);
+  sf.played.length = 0; // the hover onto "projects" is a detent; only the press matters below
+  await page.mouse.down();
+  await page.mouse.up();
+  await page.waitForTimeout(800);
+  await expect(page).toHaveURL(/\/projects$/);
+  expect(sf.played).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('after five page changes one press still gives exactly one tap and one fold', async ({ page }) => {
+  const sf = await probe(page);
+  await page.goto('/projects');
+  await page.locator('.sw-sound').click();
+  await expect(page.locator('.sw-sound')).toHaveText('sound on');
+  for (const to of ['/music', '/about', '/projects', '/music', '/about']) {
+    await page.locator(`.sw-nav-links a[href="${to}"]`).click();
+    await expect(page).toHaveURL(new RegExp(`${to}$`));
+  }
+  const music = await middle(page, '.sw-nav-links a[href="/music"]');
+  await page.mouse.move(music.x, music.y, { steps: 3 });
+  await page.waitForTimeout(400);
+  sf.played.length = 0;
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(page).toHaveURL(/\/music$/);
+  await page.waitForTimeout(800);
+  expect(sf.played).toEqual(['tap', 'fold']);
+});
+
+test('the article first published as site-sound redirects in classic and transit, keeping the query and hash', async ({ page, browser }) => {
+  for (const theme of ['', '/transit']) {
+    await page.goto(`${theme}/projects/site-sound?from=old#materials`);
+    await expect(page).toHaveURL(new RegExp(`${theme}/projects/soundfeel/?\\?from=old#materials$`));
+    await expect(page.locator('h1').first()).toContainText('soundfeel');
+  }
+  // On a phone, ?desktop is what keeps transit from sending the visitor to classic: it must survive the redirect.
+  const phone = await browser.newContext({ ...devices['iPhone 13'] });
+  const p = await phone.newPage();
+  await p.goto('/transit/projects/site-sound?desktop');
+  await expect(p).toHaveURL(/\/transit\/projects\/soundfeel\/?\?desktop$/);
+  await p.waitForTimeout(1000); // the phone gate runs on load; still here after it
+  await expect(p).toHaveURL(/\/transit\/projects\/soundfeel/);
+  await phone.close();
+});
+
+// A press made while soundfeel is still arriving: its sounds wait for it, if it comes within 250 ms of the press
+// (PRESS_LATE_MS in sound.ts). Sound was left on, so soundfeel is fetched as the page loads; the test holds it back
+// and lets it go when it chooses.
+async function heldBack(page: Page) {
+  let release!: () => void;
+  const arrived = new Promise<void>((r) => { release = r; });
+  const played: string[] = [];
+  page.on('console', (m) => { const t = m.text(); if (t.startsWith('[soundfeel] played')) played.push(t.split(' ')[2].replace(',', '')); });
+  await page.addInitScript(() => { localStorage.setItem('soundfeel-debug', '1'); localStorage.setItem('sw-sound', 'on'); });
+  await page.route(/\/_astro\/[^/]+\.js$/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.text();
+    if (body.includes('[soundfeel]')) await arrived;
+    await route.fulfill({ response, body });
+  });
+  return { played, release };
+}
+const clickAt = async (page: Page, selector: string) => {
+  const b = (await page.locator(selector).first().boundingBox())!;
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down();
+  await page.mouse.up();
+};
+
+test('a click made just before soundfeel arrives plays its tap and bloom when it does, once each, in order', async ({ page }) => {
+  const sf = await heldBack(page);
+  await page.goto('/projects');
+  await clickAt(page, 'a.swiss-card');
+  await expect(page).toHaveURL(/\/projects\/.+/);
+  sf.release(); // soon enough
+  await page.waitForTimeout(1000);
+  expect(sf.played).toEqual(['tap', 'bloom']);
+});
+
+test('a click left waiting past the cutoff stays silent, and the next press sounds as usual', async ({ page }) => {
+  const sf = await heldBack(page);
+  await page.goto('/projects');
+  await clickAt(page, '.sw-nav-links a[href="/music"]');
+  await expect(page).toHaveURL(/\/music$/);
+  await page.waitForTimeout(600);
+  sf.release(); // too late to read as the answer to that click
+  await page.waitForTimeout(800);
+  expect(sf.played).toEqual([]);
+  const about = (await page.locator('.sw-nav-links a[href="/about"]').boundingBox())!;
+  await page.mouse.move(about.x + about.width / 2, about.y + about.height / 2, { steps: 3 });
+  await page.waitForTimeout(400);
+  sf.played.length = 0; // arriving on the link is a detent; the press is what is checked
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(page).toHaveURL(/\/about$/);
+  await page.waitForTimeout(800);
+  expect(sf.played).toEqual(['tap', 'fold']);
+});
+
+// Until soundfeel is there, a press on the switch can only mean "on" (the site keeps no state of its own to switch
+// off). Once it arrives it owns the switch, and one press mutes.
+test('the switch pressed while soundfeel arrives stays on; once it is there one press mutes', async ({ page }) => {
+  const sf = await heldBack(page);
+  await page.goto('/projects');
+  await page.waitForTimeout(500);
+  await clickAt(page, '.sw-sound');
+  await clickAt(page, '.sw-sound');
+  await expect(page.locator('.sw-sound')).toHaveText('sound on');
+  sf.release();
+  await page.waitForTimeout(800);
+  expect(sf.played).toEqual([]);
+  await clickAt(page, '.sw-sound');
+  await expect(page.locator('.sw-sound')).toHaveText('sound off');
+  expect(await page.evaluate(() => localStorage.getItem('sw-sound'))).toBe('off');
+});
+
+test('two quick clicks while soundfeel is arriving: only the later one sounds', async ({ page }) => {
+  const sf = await heldBack(page);
+  await page.goto('/projects');
+  await clickAt(page, '.sw-nav-links a[href="/music"]');
+  await expect(page).toHaveURL(/\/music$/);
+  await page.waitForTimeout(500); // the new page settled; the first click still waits (soundfeel is held back)
+  await clickAt(page, '.sw-nav-links a[href="/about"]');
+  await expect(page).toHaveURL(/\/about$/);
+  sf.release(); // the later click is recent; the earlier one was dropped by it, whatever the time
+  await page.waitForTimeout(800);
+  expect(sf.played).toEqual(['tap', 'fold']);
+});
+
+// A key press clears what an abandoned pointer press left, but never a press still held.
+test('a key tapped while a section link is held does not make its release tap again', async ({ page }) => {
+  const sf = await probe(page);
+  await page.goto('/projects');
+  await page.locator('.sw-sound').click();
+  await expect(page.locator('.sw-sound')).toHaveText('sound on');
+  const music = await middle(page, '.sw-nav-links a[href="/music"]');
+  await page.mouse.move(music.x, music.y, { steps: 3 });
+  await page.waitForTimeout(400);
+  sf.played.length = 0;
+  await page.mouse.down();
+  await page.waitForTimeout(300); // held (and apart: soundfeel drops a repeat of the same sound within 14 ms)
+  await page.keyboard.press('Shift');
+  await page.waitForTimeout(300);
+  await page.mouse.up();
+  await expect(page).toHaveURL(/\/music$/);
+  await page.waitForTimeout(800);
+  expect(sf.played).toEqual(['tap', 'fold']);
+});
+
+test('a press dragged off a link, then Enter on it: the drag is a tap alone, Enter gives tap and fold once', async ({ page }) => {
+  const sf = await probe(page);
+  await page.goto('/projects');
+  await page.locator('.sw-sound').click();
+  await expect(page.locator('.sw-sound')).toHaveText('sound on');
+  const link = page.locator('.sw-nav-links a[href="/music"]');
+  const music = await middle(page, '.sw-nav-links a[href="/music"]');
+  await page.mouse.move(music.x, music.y, { steps: 3 });
+  await page.waitForTimeout(400);
+  sf.played.length = 0;
+  const heading = await middle(page, 'h1.sw-display-page'); // plain text, nothing that sounds on hover
+  await page.mouse.down();
+  await page.waitForTimeout(200);
+  await page.mouse.move(heading.x, heading.y); // dragged off, released elsewhere: no page change
+  await page.mouse.up();
+  await page.waitForTimeout(400);
+  expect(sf.played).toEqual(['tap']);
+  await expect(page).toHaveURL(/\/projects$/);
+  await link.focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/music$/);
+  await page.waitForTimeout(800);
+  expect(sf.played).toEqual(['tap', 'tap', 'fold']);
+});
+
+// ---- The switch once soundfeel owns it, and first presses of a visit with sound left on. ----
+const stored = (page: Page) => page.evaluate(() => localStorage.getItem('sw-sound'));
+
+test('a returning visitor clicks a section while soundfeel arrives, hears it, and one press on the switch mutes', async ({ page }) => {
+  const sf = await heldBack(page);
+  await page.goto('/projects');
+  await clickAt(page, '.sw-nav-links a[href="/music"]');
+  await expect(page).toHaveURL(/\/music$/);
+  sf.release();
+  await expect.poll(() => sf.played.join()).toBe('tap,fold');
+  await page.waitForTimeout(300);
+  await clickAt(page, '.sw-sound');
+  await expect(page.locator('.sw-sound')).toHaveText('sound off');
+  await expect(page.locator('.sw-sound')).toHaveAttribute('aria-pressed', 'false');
+  expect(await stored(page)).toBe('off');
+});
+
+test('the switch on, off and on again holds across page changes and reloads', async ({ page }) => {
+  await page.goto('/projects');
+  const toggle = page.locator('.sw-sound');
+  const state = async (label: string) => {
+    await expect(toggle).toHaveText(label);
+    await expect(toggle).toHaveAttribute('aria-pressed', String(label === 'sound on'));
+    expect(await stored(page)).toBe(label === 'sound on' ? 'on' : 'off');
+  };
+  await toggle.click();
+  await state('sound on');
+  await page.locator('.sw-nav-links a[href="/music"]').click();
+  await expect(page).toHaveURL(/\/music$/);
+  await state('sound on');
+  await toggle.click();
+  await state('sound off');
+  await page.locator('.sw-nav-links a[href="/about"]').click();
+  await expect(page).toHaveURL(/\/about$/);
+  await state('sound off');
+  await page.reload();
+  await state('sound off');
+  await toggle.click();
+  await state('sound on');
+  await page.reload();
+  await expect(toggle).toHaveText('sound on');
+  await page.locator('.sw-nav-links a[href="/projects"]').click(); // the first press of this visit starts the sound
+  await expect(page).toHaveURL(/\/projects$/);
+  await toggle.click(); // so this one mutes
+  await state('sound off');
+});
+
+// The first press of a visit with sound left on: a mouse's pointerdown is itself the press browsers wait for, so
+// soundfeel starts its audio for it and the tap sounds at once. No locator helper touches the page within 5 s of the
+// press (they would count as an earlier press).
+test('the first mouse press of a visit with sound left on taps at once, then folds', async ({ page }) => {
+  // soundfeel is held back past the activation the box reads below grant: arriving inside it, it would start
+  // the sound with no press.
+  const sf = await probe(page, ACTIVATION_MS);
+  await page.addInitScript(() => localStorage.setItem('sw-sound', 'on'));
+  await page.goto('/projects');
+  const music = await middle(page, '.sw-nav-links a[href="/music"]');
+  await expect.poll(sf.soundfeelFetched).toBe(true);
+  await page.waitForTimeout(ACTIVATION_MS + 1000);
+  await page.mouse.move(music.x, music.y);
+  await page.waitForTimeout(300);
+  sf.played.length = 0; // the hover detent, skipped anyway before audio starts
+  await page.mouse.down();
+  await page.waitForTimeout(300);
+  expect(sf.played).toEqual(['tap']);
+  await page.mouse.up();
+  await expect(page).toHaveURL(/\/music$/);
+  await page.waitForTimeout(800);
+  expect(sf.played).toEqual(['tap', 'fold']);
+});
+
+// Sound left on cannot start until a first press. If that press is on the switch it starts the sound and leaves it
+// on (it used to switch it off, so it took two presses to hear anything); the next press switches it off. A fresh
+// page, and no Playwright call within 5 s of the press: Playwright's calls, and page.reload() in Chromium, grant
+// activation that would let the sound start before any press, and then the first press rightly mutes it.
+test('the first press of a visit on the switch, with sound left on, starts it; the next switches it off', async ({ page }) => {
+  // soundfeel is held back past the activation the box reads below grant: arriving inside it, it would start
+  // the sound with no press.
+  const sf = await probe(page, ACTIVATION_MS);
+  await page.addInitScript(() => localStorage.setItem('sw-sound', 'on'));
+  await page.goto('/projects');
+  const toggle = await middle(page, '.sw-sound');
+  const card = await middle(page, 'a.swiss-card');
+  await expect.poll(sf.soundfeelFetched).toBe(true);
+  await page.waitForTimeout(ACTIVATION_MS + 1000);
+  await page.mouse.move(toggle.x, toggle.y);
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(page.locator('.sw-sound')).toHaveText('sound on');
+  await page.waitForTimeout(1100);
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(page.locator('.sw-sound')).toHaveText('sound off');
+  expect(await stored(page)).toBe('off');
+  // Switched off, arriving on a card is silent.
+  sf.played.length = 0;
+  await page.mouse.move(700, 2);
+  await page.waitForTimeout(350);
+  await page.mouse.move(card.x, card.y);
+  await page.waitForTimeout(200);
+  expect(sf.played).toEqual([]);
+  // A quick second press is a real one: on, then straight off again.
+  await page.locator('.sw-sound').click();
+  await page.locator('.sw-sound').click();
+  await expect(page.locator('.sw-sound')).toHaveText('sound off');
+});
+
+// A pen's pointerdown comes before the browser counts the press (that is its pointerup), so it is not struck at
+// pointerdown: tap and fold play together at the click. Dispatched through CDP, which gives a real pointerType "pen".
+test('a pen press on a section link plays tap and fold together at release', async ({ page }) => {
+  const sf = await probe(page);
+  await page.addInitScript(() => localStorage.setItem('sw-sound', 'on'));
+  await page.goto('/projects');
+  const music = await middle(page, '.sw-nav-links a[href="/music"]');
+  await expect.poll(sf.soundfeelFetched).toBe(true);
+  const types: string[] = [];
+  await page.exposeFunction('reportPointer', (t: string) => types.push(t));
+  await page.evaluate(() => document.addEventListener('pointerdown', (e) => (window as unknown as { reportPointer: (t: string) => void }).reportPointer(e.pointerType), true));
+  await page.waitForTimeout(ACTIVATION_MS);
+  const cdp = await page.context().newCDPSession(page);
+  const pen = (type: 'mousePressed' | 'mouseReleased' | 'mouseMoved') =>
+    cdp.send('Input.dispatchMouseEvent', { type, x: music.x, y: music.y, button: type === 'mouseMoved' ? 'none' : 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount: 1, pointerType: 'pen' });
+  await pen('mouseMoved');
+  await page.waitForTimeout(300);
+  sf.played.length = 0;
+  await pen('mousePressed');
+  await page.waitForTimeout(300);
+  expect(types).toEqual(['pen']);
+  expect(sf.played).toEqual([]);
+  await pen('mouseReleased');
+  await expect(page).toHaveURL(/\/music$/);
+  await page.waitForTimeout(800);
+  expect(sf.played).toEqual(['tap', 'fold']);
 });

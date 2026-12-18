@@ -1,6 +1,5 @@
-// The home page's own sounds, on top of the hover detent every page has
-// (sound.ts, which also owns the switch). What plays, and how, is recorded in
-// src/data/sound.ts; this script only says when.
+// The home page's own sounds, on top of the hover detent every page has (sound.ts, which also owns the switch).
+// What plays, and how, is recorded in src/data/soundfeel.ts; this script only says when.
 //
 // Plain scrolling is silent. Sound belongs to things that happen:
 // - each field of colour has a chord. As its disc opens, a quiet pad of that
@@ -13,15 +12,18 @@
 //   goes back above it.
 // - the music box on the chord monitor's keys, as its drawing presses them.
 //
+// The pads are soundfeel's `pad()`, which keeps itself silent while sound is off or the visitor is away. soundfeel
+// turns down any sound repeated within 90 ms of itself, so in a very fast scroll the ripple notes come out softer.
+//
 // home.ts tells this script what happens, by events on the page: 'sw-home-field'
 // (how far a field is open and its ripple drawn), 'sw-home-hit' (a field starts
 // to open) and 'sw-home-tick' (a card is lit or unlit) and 'sw-home-play' (a card's drawing starts); this script asks for the
 // fields' current state once, with 'sw-home-ask'. No drawn state is read off the
 // page, and neither script depends on which of them starts first.
-import { FIELD_CHORDS, HOME, MONITOR_CHORD, rippleNote } from '../../data/sound';
-import type { PlayingPad } from '../../lib/sound/player';
+import type { PadHandle } from 'soundfeel';
+import { FIELDS, MONITOR_DEGREES, PAD_THRESHOLD, rippleDegree } from '../../data/soundfeel';
 import type { HomeField, HomeHit, HomePlay, HomeTick } from './home';
-import { onSoundChange, sound } from './sound';
+import { onLoaded, playRole, soundfeel } from './sound';
 
 const RINGS = 14; // ripple rings per field, and their spacing in the drawing's units (RIPPLES in index.astro)
 const RING_SPACING = 47;
@@ -32,28 +34,31 @@ function init(): () => void {
   // Each field as home.ts last reported it. `rings` is null until its first report, which only sets the baseline.
   const fields = Array.from(document.querySelectorAll<HTMLElement>('[data-home-wipe]'), (el, i) => ({
     el,
-    chord: FIELD_CHORDS[Math.min(i, FIELD_CHORDS.length - 1)],
+    field: FIELDS[Math.min(i, FIELDS.length - 1)],
     open: 0,
     rings: null as number | null,
-    pad: null as PlayingPad | null,
+    pad: null as PadHandle | null,
   }));
 
   // The pads. A field's pad is as loud as its disc is open, and gives way as the next field's disc opens over it,
   // so the chords crossfade with the scroll. The last field's chord stays: it is the resolution.
+  // soundfeel keeps a pad silent while sound is off or the visitor is away, and brings it back by itself. Before
+  // soundfeel has arrived (sound never switched on) there are no pads; `onLoaded` runs this again when it does.
   const pads = () => {
-    const player = sound(); // null when sound is off or the visitor has left the tab or window: every pad stops
+    const sf = soundfeel();
+    if (!sf) return;
     fields.forEach((f, i) => {
-      const want = player ? f.open * (1 - (fields[i + 1]?.open ?? 0)) : 0;
-      if (want > 0.005 && player) {
-        if (f.pad) f.pad.setLevel(HOME.padLevel * want);
-        else f.pad = player.startPad(f.chord.notes, HOME.padLevel * want);
+      const want = f.open * (1 - (fields[i + 1]?.open ?? 0));
+      if (want > PAD_THRESHOLD) {
+        if (f.pad) f.pad.setLevel(want);
+        else f.pad = sf.pad({ chord: f.field.pad, level: want });
       } else if (f.pad) {
         f.pad.stop();
         f.pad = null;
       }
     });
   };
-  onSoundChange.add(pads); // switched on or off, or the visitor left or came back
+  onLoaded.add(pads);
 
   document.addEventListener('sw-home-field', (e) => {
     const f = fields.find((field) => field.el === e.target);
@@ -66,7 +71,7 @@ function init(): () => void {
     // Not for a quiet report (home.ts answering 'sw-home-ask', or shutting down): that only moves the baseline.
     if (!quiet && f.rings !== null && rings !== f.rings) {
       const k = Math.max(rings, f.rings) - 1; // the ring that changed
-      sound()?.playTinkle(rippleNote(f.chord, k), HOME.ripple.intensity, HOME.ripple.tone, HOME.ripple.wet);
+      playRole('ripple', { note: rippleDegree(f.field, k) });
     }
     f.rings = rings;
     pads();
@@ -79,14 +84,14 @@ function init(): () => void {
   // The ball meets a checkpoint. Not the first field: that is the hero disc, at the first pixel of scroll.
   document.addEventListener('sw-home-hit', (e) => {
     if ((e as CustomEvent<HomeHit>).detail.quiet || (e.target as Element).classList.contains('sw-home-first')) return;
-    sound()?.play('notch', HOME.checkpoint);
+    playRole('checkpoint');
   }, on);
 
   // The ball lights a project card, or goes back above it. Not when home.ts unlights cards for its own reasons
   // (shutting down, the window resized): those are quiet.
   document.addEventListener('sw-home-tick', (e) => {
     const { on: lit, quiet } = (e as CustomEvent<HomeTick>).detail;
-    if (!quiet) sound()?.play('rocker', lit ? HOME.cardOn : HOME.cardOff);
+    if (!quiet) playRole('card', { off: !lit });
   }, on);
 
   // Chord monitor: each key plucks its note as it starts to press. Listening for the key's own transition keeps
@@ -106,13 +111,12 @@ function init(): () => void {
     const art = key.closest('.is-hover');
     if (i < 0 || !art || silent.has(art) || e.timeStamp - (plucked.get(key) ?? -1e9) < 500) return;
     plucked.set(key, e.timeStamp);
-    // The tine is a high C; an octave down puts the chord mid-keyboard.
-    sound()?.play('tine', { ...HOME.keys, size: 2 ** (MONITOR_CHORD[i % MONITOR_CHORD.length] / 12 - 1) });
+    playRole('musicBox', { note: MONITOR_DEGREES[i % MONITOR_DEGREES.length] });
   }, on);
 
   return () => {
     off.abort();
-    onSoundChange.delete(pads);
+    onLoaded.delete(pads);
     fields.forEach((f) => f.pad?.stop());
   };
 }

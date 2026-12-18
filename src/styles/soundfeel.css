@@ -1,4 +1,4 @@
-/* Site-sound widgets (src/lib/visuals/site-sound.ts). Layout only: buttons are
+/* soundfeel article widgets (src/lib/visuals/soundfeel.ts). Layout only: buttons are
    the shared .qla-btn family (view switches .qla2-mode-btn, actions
    .qla-btn-accent), sliders the shared .bqst-tone-slider, and every colour
    comes from the theme palette, set on the card by the module. */
@@ -7,14 +7,12 @@
    canvas px plus text in rem, measured in classic at 1440 and 2200 wide and on
    an iPhone 13 (where the buttons wrap); the strike as it first loads, the
    detent with six layer rows. Re-measure if a widget's layout changes. */
-.article :is(#snd-strike, #snd-fold, #snd-ripple):empty { display: block; margin: 1.4rem 0 2rem; }
+.article :is(#snd-strike, #snd-fold):empty { display: block; margin: 1.4rem 0 2rem; }
 .article #snd-strike:empty { min-height: calc(420px + 35.5rem); }
 .article #snd-fold:empty { min-height: calc(180px + 12.4rem); }
-.article #snd-ripple:empty { min-height: calc(260px + 16.6rem); }
 @media (max-width: 480px) {
   .article #snd-strike:empty { min-height: 1126px; }
   .article #snd-fold:empty { min-height: 515px; }
-  .article #snd-ripple:empty { min-height: 617px; }
 }
 
 .snd-widget .snd-row { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1rem; }
@@ -31,7 +29,6 @@
 
 .snd-widget .snd-plot { width: 100%; min-width: 0; }
 .snd-widget .snd-canvas { display: block; }
-.snd-widget .snd-ladder { cursor: pointer; touch-action: manipulation; }
 
 /* strike layers: [on/off, the ingredient alone] per row, grouped by contact, then [label, the sum].
    All canvases sit in the second column, so they share one width and time axis. */

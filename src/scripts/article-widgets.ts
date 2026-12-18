@@ -37,7 +37,7 @@ const cleanups: Array<() => void> = [];
 
 import { createFontRedraw } from '../lib/visuals/font-redraw';
 import { initClickstreamEngine } from '../lib/visuals/clickstream-engine';
-import { initSiteSound } from '../lib/visuals/site-sound';
+import { initSoundfeelDemos } from '../lib/visuals/soundfeel';
 
 // Swiss exposes the chart roles as CSS custom properties for its widget CSS.
 function publishSwissTokens() {
@@ -64,7 +64,7 @@ export function initWidgets() {
   const onThemeChange = fonts.onThemeChange;
   cleanups.push(fonts.cleanup);
   cleanups.push(initClickstreamEngine({ root, palette, onThemeChange }));
-  cleanups.push(initSiteSound({ root, palette, onThemeChange, sizeCanvas }));
+  cleanups.push(initSoundfeelDemos({ root, palette, onThemeChange, sizeCanvas }));
   cleanups.push(
     initBqstDspLab({ root, palette, sizeCanvas, onThemeChange }),
     initBqstAudioDemo({ root, palette, dpr: deviceDpr, playhead: true }),

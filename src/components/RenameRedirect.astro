@@ -1,0 +1,20 @@
+---
+// A page left at a renamed article's old URL, sending the visitor on to the new one. Unlike astro.config.mjs
+// redirects (a bare meta refresh), it carries the query and the hash: `?desktop` is how a phone opts into transit and
+// blueprint, and the hash is a heading. The meta refresh is the no-script fallback. tools/build-blueprint.mjs writes
+// the same page for blueprint's old URLs (RENAMED), since it replaces dist/blueprint after the Astro build.
+interface Props { to: string }
+const { to } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Redirecting to: {to}</title>
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href={new URL(to, Astro.site).href} />
+    <script is:inline define:vars={{ to }}>location.replace(to + location.search + location.hash);</script>
+    <noscript><meta http-equiv="refresh" content={`0;url=${to}`} /></noscript>
+  </head>
+  <body><a href={to}>Redirecting to <code>{to}</code></a></body>
+</html>
