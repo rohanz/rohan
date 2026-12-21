@@ -5,7 +5,7 @@ const baseURL = (process.argv[2] || process.env.PW_BASE_URL || 'http://localhost
 const outputDir = '/tmp/ride-frames';
 await mkdir(outputDir, { recursive: true });
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ['--mute-audio'] }) // muted: see AGENTS.md, Sound;
 try {
   const playing = await browser.newPage({ viewport: { width: 2560, height: 1200 }, deviceScaleFactor: 1 });
   await playing.goto(`${baseURL}/music`, { waitUntil: 'networkidle' });

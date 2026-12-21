@@ -12,7 +12,7 @@
 // checkpoint, a sound per finished section drawing, a hover click on the home page's project cards, a tone on pressing
 // every link, a tone when a field closes, and a sound on the sound switch itself. Rohan's summary of the fuller
 // versions: "way too much".
-import type { PlayOptions } from 'soundfeel';
+import type { PlayOptions } from 'soundfeel/core';
 
 /** The site's key: the chords below are written in it, and soundfeel's `note` degrees count from its tonic. */
 export const KEY = 'C major';

@@ -24,7 +24,9 @@ export default defineConfig({
     viewport: { width: 1280, height: 820 },
     trace: 'retain-on-failure',
   },
-  projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
+  // Muted: the sound tests play real audio, and must not come out of the owner's speakers while they run
+  // (AGENTS.md, Sound). --mute-audio silences output only; pages, AudioContexts and their state are unchanged.
+  projects: [{ name: 'chromium', use: { browserName: 'chromium', launchOptions: { args: ['--mute-audio'] } } }],
   webServer: externalBaseURL
     ? undefined
     : {

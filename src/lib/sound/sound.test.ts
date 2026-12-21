@@ -1,7 +1,7 @@
 // The copy of soundfeel's model kept for the soundfeel article's demo (see render.ts and fold.ts): it must behave as
 // the demo needs, and render what the library renders, since the article says the demo runs the same arithmetic.
 import { createHash } from 'node:crypto';
-import { renderSound } from 'soundfeel';
+import { renderSound } from 'soundfeel/core';
 import { describe, expect, it } from 'vitest';
 import { FOLD, HIT_START } from '../visuals/soundfeel-model';
 import { renderFold } from './fold';
@@ -32,7 +32,7 @@ function pitch(s: Float32Array): number {
   return (cycles * SR) / (last - first);
 }
 
-describe('the copy renders what soundfeel 0.3.0 renders', () => {
+describe('the copy renders what the installed soundfeel renders', () => {
   const options = (seed: number) => ({ seed, sampleRate: SR, key: 'C major' as const, material: 'plastic' as const });
 
   it('the detent, notch and rocker, sample for sample, at soundfeel’s defaults', () => {

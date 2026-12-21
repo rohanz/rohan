@@ -305,8 +305,8 @@ how most visitors get sound. Touch devices (a primary pointer that is coarse or 
 touchscreen laptop used with a mouse counts as desktop) get no sound at all: no switch,
 and the cue reads "tap to explore work" (both wordings are in the markup;
 `swiss-sound.css` shows one, on the same touch query as `sound.ts`). Every sound is made
-live from code, no audio files, and soundfeel (core plus its `more/system` family, for the
-résumé download) is only downloaded when it may be needed: sound left on from an earlier visit,
+live from code, no audio files, and soundfeel (`soundfeel/core` plus the catalogue's
+`soundfeel/more/system` family, for the résumé download: about 16 KB gzipped) is only downloaded when it may be needed: sound left on from an earlier visit,
 or the pointer, focus or a touch reaching the switch (or, for a visitor who has never chosen, the
 `data-sound-on` cue). `sound.ts` imports it dynamically and nothing else may import it statically
 (type imports are fine; the soundfeel article's demos use a copy of its model, see Widgets).
@@ -327,8 +327,9 @@ page's fields, all chosen by Rohan by ear, plus the list of things tried and dro
 before adding or changing a sound, and do not add more unasked. `data/soundfeel.test.ts`
 pins every note to the pitches Rohan chose.
 `scripts/swiss/sound.ts` (loaded by SwissLayout) plays the sounds every page shares, and lives
-for the whole visit. soundfeel runs with `auto: false`: the site's markup says what sounds and
-the script plays it with `playRole()`. soundfeel owns the on/off state: once it is loaded it
+for the whole visit. There is no automatic mode: since soundfeel 0.4.0 it is a separate import
+(`soundfeel/auto`) that the site does not load, so nothing sounds unless the site's markup says
+so and the script plays it with `playRole()`. soundfeel owns the on/off state: once it is loaded it
 runs the switch itself (`data-sound-toggle` on both switches; a press starts sound that is on
 but not yet started, otherwise flips it) and sets `aria-pressed`; `sound.ts` keeps no copy, it
 watches `aria-pressed` and mirrors `isEnabled()` into the label and `sw-sound` (soundfeel runs
@@ -366,8 +367,18 @@ soundfeel log every sound played or skipped (the e2e strike test reads that log)
 Testing first presses: Playwright's locator, expect and evaluate calls, and `page.reload()` in
 Chromium, grant user activation for about 5 s, which lets soundfeel start audio with no press;
 the sound tests read boxes first, wait `ACTIVATION_MS`, and press with raw `page.mouse`.
-Playwright's locator helpers grant the page about 5 s of user activation, which counts as
-a first press: to check "silent before a press", wait that out and use raw `page.mouse`.
+Browser runs are muted (Rohan hears them through his speakers otherwise): `--mute-audio` in
+`playwright.config.ts` and in every `chromium.launch` under `tools/`; any script that opens a
+page in WebKit, which has no mute flag, routes every connection to the speakers through a zero
+gain in an init script (as soundfeel's own `e2e/test.ts` does). Muting changes only the output,
+not the page's AudioContexts or what soundfeel logs, so the sound tests are unaffected.
+Upgrading soundfeel: read the package's `CHANGELOG.md` (its upgrade table, and any list of
+behaviour differences for a site without automatic mode), pin the new version exactly, keep the
+import on `soundfeel/core` plus the families `ROLES` needs (`data/soundfeel.test.ts` fails if a
+role names a sound outside them), and run `npm test`: `src/lib/sound/sound.test.ts` compares
+the article demos' copy of the model with the installed library. 0.4.0 (Dec 2026) made the default
+import the whole catalogue (41 KB), added `soundfeel/core`, and moved automatic mode out to
+`soundfeel/auto`; the site dropped `auto: false` and moved to `soundfeel/core`, with no audible change.
 On the home page each project card has a node on the line: when the ball
 reaches it the card is `.is-lit`, its drawing plays, and its outline is traced
 by the ball's travel (`--from`, `--surge`, `--surge-back`); see the header of

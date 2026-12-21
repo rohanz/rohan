@@ -73,7 +73,7 @@ async function main() {
   try { manifest = JSON.parse(await readFile(manifestPath, 'utf8')); }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
   if (!only) manifest = {};
-  browser = await chromium.launch();
+  browser = await chromium.launch({ args: ['--mute-audio'] }) // muted: see AGENTS.md, Sound;
   const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1, reducedMotion: 'no-preference', colorScheme: 'light' });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));

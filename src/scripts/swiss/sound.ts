@@ -3,7 +3,8 @@
 // live from code by soundfeel (npm), and soundfeel is only downloaded when sound is on or the visitor reaches for
 // the switch, so it costs nobody else anything. What plays, and how, is in data/soundfeel.ts; this script says when.
 //
-// soundfeel's automatic mode is off (`auto: false`): what sounds is marked in the site's markup, and this script
+// The site loads `soundfeel/core` (plus the one catalogue family it uses) and not `soundfeel/auto`, so there is no
+// automatic mode and none of its code is downloaded: what sounds is marked in the site's markup, and this script
 // keeps the site's own restraint (no hover while scrolling or over a playing song, none for a page drawn under a
 // still pointer, nothing on touch devices). soundfeel owns the rest, and the state that goes with it: whether sound
 // is on and started (it runs the switch once it is here), waiting for the first press, going quiet while the
@@ -19,10 +20,10 @@
 //
 // Unlike the page scripts, this one lives for the whole visit: the router keeps the window across pages, and a
 // sound must be able to play through a page change. So its listeners are added once and never removed.
-import type { PlayOptions } from 'soundfeel'; // types only: soundfeel itself is imported below, once sound is on
+import type { PlayOptions } from 'soundfeel/core'; // types only: soundfeel itself is imported below, once sound is on
 import { KEY, MATERIAL, ROLES, SECTIONS, SMALL_PITCH, type RoleName } from '../../data/soundfeel';
 
-type Soundfeel = typeof import('soundfeel');
+type Soundfeel = typeof import('soundfeel/core');
 
 const STORE = 'sw-sound';
 // No sound at all on touch devices (Rohan's call): most of it answers a hovering pointer, which a phone does not
@@ -48,8 +49,8 @@ let loading: Promise<Soundfeel | null> | undefined;
 export const soundfeel = (): Soundfeel | null => lib;
 /** Called once soundfeel arrives, so a page can start what it holds (the home page's pads). */
 export const onLoaded = new Set<() => void>();
-const load = () => loading ??= Promise.all([import('soundfeel'), import('soundfeel/more/system')]).then(([m]) => {
-  m.init({ enabled: wanted, remember: false, key: KEY, material: MATERIAL, auto: false, allow: () => capable, debug });
+const load = () => loading ??= Promise.all([import('soundfeel/core'), import('soundfeel/more/system')]).then(([m]) => {
+  m.init({ enabled: wanted, remember: false, key: KEY, material: MATERIAL, allow: () => capable, debug });
   lib = m;
   // Started from a press (the switch, the cue), the import arrives while the browser still counts that press, so
   // switching on here starts the audio at once; otherwise soundfeel starts it at the visitor's next press.
@@ -171,8 +172,8 @@ window.addEventListener('scroll', (e) => { scrolled = e.timeStamp; }, { passive:
 // new page's link drawn under a pointer that has not moved is silent (Rohan: the menu link he had just clicked
 // sounded again once the page arrived). Moving is the mouse's coordinates changing; the browser reports the
 // pointer over new content with the old ones. A change is any element added to the page (the router's swap,
-// anything else drawn in). soundfeel's automatic mode has the same rule but sounds such an element on the first
-// movement; the site counts it as already under the pointer, so it sounds only once the pointer leaves and comes
+// anything else drawn in). soundfeel's automatic mode (not loaded here) has the same rule but sounds such an element
+// on the first movement; the site counts it as already under the pointer, so it sounds only once the pointer leaves and comes
 // back (or moves onto another link).
 let movedAt = -1e9; // when the mouse last moved
 let changedAt = -1e9; // when an element was last added to the page

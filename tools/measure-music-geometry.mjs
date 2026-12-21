@@ -39,7 +39,7 @@ async function measure(page, theme) {
   }, { navSelector: cfg.nav, parts: cfg.parts });
 }
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ['--mute-audio'] }) // muted: see AGENTS.md, Sound;
 const rows = [];
 let failed = false;
 try {

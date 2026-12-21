@@ -1,8 +1,8 @@
 // The site's sound in soundfeel's terms must keep Rohan's tuning: every note and chord in data/soundfeel.ts is the
 // pitch the site's own engine played before the move to soundfeel (its Hz are written out below), and every role
-// names a sound soundfeel has.
-import { keyNote, noteHz, renderSound, sounds } from 'soundfeel';
-import { allSounds } from 'soundfeel/more';
+// names a sound in what the site loads (soundfeel/core and the system family, see sound.ts).
+import { keyNote, noteHz, renderSound, sounds } from 'soundfeel/core';
+import { system } from 'soundfeel/more/system';
 import { describe, expect, it } from 'vitest';
 import { FIELDS, KEY, MONITOR_DEGREES, ROLES, SECTIONS, rippleDegree } from './soundfeel';
 
@@ -54,9 +54,9 @@ describe('the site’s sound keeps the pitches Rohan chose', () => {
     });
   });
 
-  it('every role names a built-in sound; only the download uses the catalogue', () => {
+  it('every role names a sound the site loads; only the download uses the catalogue (its system family)', () => {
     for (const [name, role] of Object.entries(ROLES)) {
-      expect(allSounds[role.sound], name).toBeDefined();
+      expect(role.sound in sounds || role.sound in system, name).toBe(true);
       expect(role.sound in sounds, name).toBe(name !== 'download');
     }
   });

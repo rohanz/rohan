@@ -1,4 +1,4 @@
-import { noteHz, recipeOf } from 'soundfeel';
+import { noteHz, recipeOf } from 'soundfeel/core';
 import { describe, expect, it } from 'vitest';
 import { SECTIONS } from '../../data/soundfeel';
 import { renderFold } from '../sound/fold';

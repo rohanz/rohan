@@ -3,7 +3,7 @@
 // not from the library: the demos take a sound apart (each ingredient of a hit
 // alone, the fold at each stage of its construction), which the library's
 // public API does not offer. The article says so. src/lib/sound/sound.test.ts
-// checks the copy renders what soundfeel 0.3.0 renders at these settings. The
+// checks the copy renders what the installed soundfeel renders at these settings. The
 // fold's 'reversed' stage is soundfeel's fold since 0.3.0, the one the site
 // plays; 'full', with the pluck, is the fold before 0.3.0.
 // Unit-tested in soundfeel-model.test.ts.

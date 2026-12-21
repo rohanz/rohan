@@ -20,7 +20,7 @@
 // to open) and 'sw-home-tick' (a card is lit or unlit) and 'sw-home-play' (a card's drawing starts); this script asks for the
 // fields' current state once, with 'sw-home-ask'. No drawn state is read off the
 // page, and neither script depends on which of them starts first.
-import type { PadHandle } from 'soundfeel';
+import type { PadHandle } from 'soundfeel/core';
 import { FIELDS, MONITOR_DEGREES, PAD_THRESHOLD, rippleDegree } from '../../data/soundfeel';
 import type { HomeField, HomeHit, HomePlay, HomeTick } from './home';
 import { onLoaded, playRole, soundfeel } from './sound';
