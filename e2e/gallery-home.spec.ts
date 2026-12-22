@@ -10,6 +10,9 @@ const HOME = '/gallery/';
 const LAPTOP = VIEWPORTS.laptop;
 const DESKTOP = VIEWPORTS.desktop;
 const STOPS = 10;
+/** Tab as a keyboard user presses it. Safari leaves links out of Tab by default (Option-Tab reaches them), and so
+ *  does Playwright's WebKit, so a WebKit run of these specs presses Alt+Tab; Chromium presses Tab. */
+const tab = (browserName: string) => (browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
 
 /** The stop the stage shows, and where the page is scrolled to, in stops. */
 const at = (page: Page) => page.evaluate(() => ({
@@ -168,7 +171,7 @@ test.describe('desktop', () => {
     expect((await at(page)).shown).toBe(5);
   });
 
-  test('focus on something that leaves with its stop goes to the stage, and Tab goes on into the stop shown', async ({ page }) => {
+  test('focus on something that leaves with its stop goes to the stage, and Tab goes on into the stop shown', async ({ page, browserName }) => {
     await open(page);
     await page.keyboard.press('PageDown');
     await page.waitForTimeout(1200);
@@ -176,7 +179,7 @@ test.describe('desktop', () => {
     await page.keyboard.press('PageDown');
     await page.waitForTimeout(1200);
     expect(await page.evaluate(() => document.activeElement!.classList.contains('stage'))).toBe(true);
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(tab(browserName));
     expect(await page.evaluate(() => !!document.activeElement!.closest('.stage') && !document.activeElement!.closest('[inert]'))).toBe(true);
   });
 
@@ -195,9 +198,9 @@ test.describe('desktop', () => {
     }
   });
 
-  test('the skip link is the first Tab stop, seen, and takes the keyboard past the bars into the page', async ({ page }) => {
+  test('the skip link is the first Tab stop, seen, and takes the keyboard past the bars into the page', async ({ page, browserName }) => {
     await open(page);
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(tab(browserName));
     const skip = await page.evaluate(() => ({ cls: document.activeElement!.className, top: document.activeElement!.getBoundingClientRect().top }));
     expect(skip.cls).toBe('gl-skip');
     expect(skip.top).toBeGreaterThanOrEqual(0);
@@ -205,7 +208,7 @@ test.describe('desktop', () => {
     await page.keyboard.press('Enter');
     await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe('gl-main');
     expect(page.url(), 'the address keeps its own hash').toBe(before);
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(tab(browserName));
     expect(await page.evaluate(() => !!document.activeElement!.closest('main') && !document.activeElement!.closest('[inert]'))).toBe(true);
   });
 
