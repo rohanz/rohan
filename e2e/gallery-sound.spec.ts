@@ -453,11 +453,16 @@ test('a write-up: a copied command, and the BQST player failing to load', async 
   await page.goto('/gallery/projects/bqst');
   await wake(page);
   const play = page.locator('#bqst-audio-demo .bqst-audio-play');
-  await play.scrollIntoViewIfNeeded();
-  await step(page, 'the player cannot load: the error (the press itself is silent)', async () => {
+  const box = page.locator('#bqst-audio-demo .bqst-audio-demo');
+  // the player fetches its takes by itself as it nears the screen: that failure is shown, not heard
+  await step(page, 'the player fails to load unasked: silent', async () => {
+    await play.scrollIntoViewIfNeeded();
+    await expect(box).toHaveClass(/is-error/, { timeout: 8000 });
+  }, [], { presses: true, wait: 1000 });
+  // a press retries, and that failure is heard exactly once (initGalleryWidgets sends gl:error; nothing echoes it)
+  await step(page, 'the player cannot load after a press: the error, once (the press itself is silent)', async () => {
     await play.click();
-    await expect(page.locator('#bqst-audio-demo .bqst-audio-demo')).toHaveClass(/is-error/, { timeout: 8000 });
-  }, ['error error {}'], { presses: true });
+  }, ['error error {}'], { presses: true, wait: 1500 });
 });
 
 // ---------------------------------------------------------------- music
@@ -536,6 +541,15 @@ test('home: each stop change is a tick at once and the stop\'s strike 160ms late
   expect(lines.length).toBe(2 * begun.length);
   lines.forEach((l, i) => expect(l.text).toContain(i % 2 ? ' stop notch ' : DEPART));
   begun.forEach((t, i) => { if (i) expect(t - begun[i - 1]).toBeGreaterThanOrEqual(250); });
+  // Back to home from another page: the scroll is put back at once (shell.ts), so no stop is passed on the way
+  // and nothing sounds (it used to glide from the top, a pair at every stop)
+  await page.locator('.bar nav a[href="/gallery/about"]').click();
+  await page.waitForURL(/\/gallery\/about/);
+  await page.waitForTimeout(600);
+  await step(page, 'Back to home, a few stops down: silent', async () => {
+    await page.goBack();
+    await page.waitForURL((u) => /\/gallery\/?$/.test(u.pathname));
+  }, [], { wait: 1500, presses: true });
 });
 
 test('reduced motion: the same pair, the same press; a stored choice stands and none is made', async ({ browser }) => {

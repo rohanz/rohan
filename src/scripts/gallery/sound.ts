@@ -16,8 +16,7 @@
 // the document, so nothing is cut off by the page going.
 //
 // Unlike the page scripts this one lives for the whole visit (a sound plays through a page change): its listeners
-// are added once. Only what belongs to a page (watching its BQST player) is attached on astro:page-load and taken
-// off on astro:before-swap.
+// are added once, on document and window, and nothing is attached per page.
 //
 // Debugging: localStorage `soundfeel-debug` = 1 and reload. This script then logs what it asked for
 // (`[gallery-sound] filter click {"off":true}`) and soundfeel logs every sound it played or skipped, and why
@@ -286,6 +285,8 @@ document.addEventListener('gl:stop', (e) => {
 
 // ---- results ----
 document.addEventListener('sw-copied', (e) => play('copied', TABLE.copied((e as CustomEvent<{ ok: boolean }>).detail.ok)));
+// gl:error comes from the page: the write-up's widgets send it when the BQST player's takes fail to load
+// (scripts/article-widgets.ts, initGalleryWidgets), once per failure.
 document.addEventListener('gl:error', () => play('error', TABLE.error()));
 // A widget's slider: one tick in 90 ms at most, however fast it is dragged.
 let slid = -1e9;
@@ -313,22 +314,5 @@ for (const type of ['click', 'keydown']) {
   }, true);
 }
 
-// ---- per page: the BQST player's audio failing to load ----
-// The shared widget (lib/visuals/bqst-widgets.ts) marks its box `is-error` and sends no event, so it is read here
-// and heard as `gl:error` would be. If the widget comes to send `gl:error` itself, delete this.
-let watching: MutationObserver | null = null;
-document.addEventListener('astro:page-load', () => {
-  ended = left() < 2;
-  const boxes = document.querySelectorAll('.bqst-audio-demo');
-  if (!boxes.length) return;
-  watching = new MutationObserver((records) => {
-    if (records.some((r) => (r.target as Element).classList.contains('is-error') && !r.oldValue?.split(' ').includes('is-error'))) {
-      document.dispatchEvent(new CustomEvent('gl:error', { detail: { source: 'bqst' } }));
-    }
-  });
-  for (const box of boxes) watching.observe(box, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });
-});
-document.addEventListener('astro:before-swap', () => {
-  watching?.disconnect();
-  watching = null;
-});
+// ---- per page: a fresh page has not reached its end yet (or already has, if it is short) ----
+document.addEventListener('astro:page-load', () => { ended = left() < 2; });
