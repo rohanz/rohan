@@ -108,14 +108,23 @@ async function glossaryOutside(page: Page, open: (i: number) => Promise<void>) {
     // (and after its scroll event: a scroll puts the note away). The pointer is parked first, so the scroll does
     // not bring the term under it, which would show the note before the scroll put it away.
     if (!(await page.evaluate(() => matchMedia('(pointer: coarse)').matches))) await page.mouse.move(1, 1);
-    // WebKit sends that scroll event some frames late, so wait for the event itself when there is a scroll.
-    await terms.nth(i).evaluate((el) => new Promise((done) => {
-      const before = scrollY;
+    // WebKit sends that scroll event some frames late (and a late one put the note away again, a flake at 2560),
+    // so go on only once four frames in a row have passed with no scroll event.
+    await terms.nth(i).evaluate((el) => new Promise<void>((done) => {
+      let quiet = 0;
+      const heard = () => { quiet = 0; };
+      addEventListener('scroll', heard, { passive: true });
       el.scrollIntoView({ block: 'center', behavior: 'instant' });
-      if (scrollY === before) requestAnimationFrame(() => requestAnimationFrame(done));
-      else addEventListener('scroll', () => requestAnimationFrame(() => requestAnimationFrame(done)), { once: true });
+      const frame = () => {
+        if (++quiet < 4) return requestAnimationFrame(frame);
+        removeEventListener('scroll', heard);
+        done();
+      };
+      requestAnimationFrame(frame);
     }));
     await open(i);
+    // a note that does not show is reported below; this only waits for one that is on its way
+    await page.waitForFunction(() => document.getElementById('gloss-tooltip')?.classList.contains('is-visible'), null, { timeout: 2000 }).catch(() => {});
     const r = await terms.nth(i).evaluate((term) => {
       const tip = document.getElementById('gloss-tooltip')!;
       let block = term as HTMLElement;

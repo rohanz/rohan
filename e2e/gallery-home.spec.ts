@@ -13,6 +13,10 @@ const STOPS = 10;
 /** Tab as a keyboard user presses it. Safari leaves links out of Tab by default (Option-Tab reaches them), and so
  *  does Playwright's WebKit, so a WebKit run of these specs presses Alt+Tab; Chromium presses Tab. */
 const tab = (browserName: string) => (browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+/** Known engine difference, not a page bug (AGENTS.md, gallery "WebKit"): there a single wheel event snaps on to
+ *  the next stop instead of being pulled back, and End moves one stop under `scroll-snap-stop: always`. Only
+ *  WebKit runs expect these tests to fail; Chromium's expectations are unchanged. */
+const WEBKIT_SNAP = 'WebKit snaps a single wheel event and End differently (scroll-snap-stop: always)';
 
 /** The stop the stage shows, and where the page is scrolled to, in stops. */
 const at = (page: Page) => page.evaluate(() => ({
@@ -245,7 +249,8 @@ test.describe('desktop', () => {
     }
   });
 
-  test('rail: it follows the stop shown, not the scroll', async ({ page }) => {
+  test('rail: it follows the stop shown, not the scroll', async ({ page, browserName }) => {
+    test.fail(browserName === 'webkit', WEBKIT_SNAP);
     await open(page);
     await page.mouse.move(700, 450);
     const record = (ms: number) => page.evaluate(([ms, f]) => new Promise<number[][]>((done) => {
@@ -508,7 +513,8 @@ test.describe("first screen's bottom bar and chip", () => {
     expect(near).toEqual([]);
   });
 
-  test('"see work" goes one stop; then "next" shows once the visitor is still, and walks a stop a press', async ({ page }) => {
+  test('"see work" goes one stop; then "next" shows once the visitor is still, and walks a stop a press', async ({ page, browserName }) => {
+    test.fail(browserName === 'webkit', WEBKIT_SNAP);
     await page.setViewportSize(DESKTOP);
     await open(page);
     await page.click('.stage .chip:not(.hint)');

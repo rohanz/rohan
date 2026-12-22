@@ -129,7 +129,9 @@ test.describe('gallery music, side by side', () => {
     expect(await page.evaluate(() => (window as any).__draws), 'no frame loop left behind').toBe(n);
   });
 
-  test('a stop per song: one gesture one song, the ends, titles glide, what plays waits for rest', async ({ page }) => {
+  test('a stop per song: one gesture one song, the ends, titles glide, what plays waits for rest', async ({ page, browserName }) => {
+    // Known engine difference (AGENTS.md, gallery "WebKit"): a single wheel event and End snap differently there.
+    test.fail(browserName === 'webkit', 'WebKit snaps a single wheel event and End differently (scroll-snap-stop: always)');
     await page.addInitScript(() => {
       (window as any).__started = [];
       document.addEventListener('play', (e) => (window as any).__started.push((e.target as HTMLElement).dataset.i), true);
