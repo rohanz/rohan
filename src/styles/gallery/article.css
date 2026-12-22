@@ -1,0 +1,256 @@
+/* gallery: the write-up page (src/pages/gallery/projects/[slug].astro; behaviour: scripts/gallery/article.ts).
+   Reads from shell.css: --bar-h, --page-*; from shared.css: .pg, .pn, .pg-trio, --h, --side, --gap, the type sizes
+   (--note, --small, --read), --c (the category colour, from [data-cat]).
+
+   The reading sheet's tokens (.pp-sheet), for anything drawn on it, the article's widgets included:
+     --sheet       the sheet's ground          --sheet-ink  its text
+     --soft        quiet text (4.5:1 at least) --soft-tint  quiet text on a --tint ground
+     --rule        hairlines                   --tint       a faint ground (code, copy lines)
+     --c           the category colour, for areas; text on it is --cat-ink
+     --w-line      the category colour strong enough for a thin line or small text
+     --code-k, --code-s   code keywords, strings and numbers
+     --fs          the body size               --measure    the column's widest
+   A widget names no colour of its own: it reads these. */
+html.theme-gallery {
+  /* ================= the trio ================= */
+  /* cover (drawing, name, title) | painting | details. The details are centre-aligned, as the home page's right
+     panel is, in three parts: the placing at the top, the description in the middle of the panel's height (the
+     rows either side of it are equal), the buttons and what it was built with at the foot. */
+  .pp-words { display: grid; grid-template-rows: 1fr auto 1fr; justify-items: center; gap: 28px; text-align: center; }
+  .pp-head, .pp-foot { display: grid; justify-items: center; align-content: start; gap: 18px; }
+  .pp-foot { align-content: end; }
+  /* the slip (the home page's placing, keep the two alike), and under it the event in full */
+  .pp-award { display: grid; justify-items: center; gap: 9px; font-size: var(--small); line-height: 1.3; text-wrap: balance; }
+  .pp-summary { font: 300 var(--read)/1.4 var(--grot); letter-spacing: -.012em; max-width: 46ch; text-wrap: pretty; }
+  .pp-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  /* three or more links: one column, all as wide as the widest, which reads as a set */
+  .pp-btns.is-stack { display: grid; justify-content: center; justify-items: stretch; }
+  .pp-btns.is-stack .pg-btn { justify-content: center; }
+  .pp-tech { font: 300 var(--small)/1.4 var(--grot); letter-spacing: -.01em; text-transform: lowercase; text-wrap: balance; }
+
+  /* ================= the sheet ================= */
+  /* A calm reading sheet, off-white (a dark surface in dusk), not the painting's paper. A band of the project's
+     colour along its top edge ties it to the panels above. */
+  .pp-sheet {
+    --sheet: #faf8f4; --sheet-ink: #1a1a1a;
+    --soft: color-mix(in srgb, var(--sheet-ink) 61%, var(--sheet)); /* the least that is 4.5:1 on the dawn sheet; 5.8:1 in dusk */
+    --rule: color-mix(in srgb, var(--sheet-ink) 15%, transparent);
+    --tint: color-mix(in srgb, var(--sheet-ink) 5%, var(--sheet));
+    --soft-tint: color-mix(in srgb, var(--sheet-ink) 66%, var(--sheet)); /* --soft is 4.2:1 on --tint; this is 4.5 */
+    /* two category colours taken towards the ink until they are text: 5.0 and 5.3:1 on --tint */
+    --code-k: color-mix(in srgb, var(--cat-blue) 42%, var(--sheet-ink)); --code-s: color-mix(in srgb, var(--cat-red) 45%, var(--sheet-ink));
+    --w-line: color-mix(in srgb, var(--c, var(--cat-red)) 55%, var(--sheet-ink));
+    --fs: 17.5px; --measure: 43rem; --inset: clamp(20px, 5vw, 26px);
+    position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; padding: clamp(34px, 7vw, 72px) var(--inset) clamp(40px, 8vw, 96px);
+    background: var(--sheet); color: var(--sheet-ink); border-top: 10px solid var(--c);
+  }
+  /* on the dark sheet the pastels are text as they are (8.6 and 7.0:1) */
+  &[data-palette="dusk"] .pp-sheet { --sheet: var(--alt); --sheet-ink: var(--ink); --code-k: var(--cat-blue); --code-s: var(--cat-red); }
+
+  /* The side column: the contents, then the ways on. Stacked (here) the contents are a wrapping row of the main
+     sections; beside the text (the media block at the end) a list with the sub-sections. */
+  .pp-side { display: grid; gap: 20px; font: 400 var(--toc, 17px)/1.3 var(--grot); letter-spacing: -.012em; }
+  .pp-toc { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+  /* sub-sections and the three ways on are one style: a step smaller, the same weight and grey */
+  .pp-toc a, .pp-step a { color: var(--soft); text-decoration: none; transition: color .2s linear, background-size .25s var(--out); }
+  .pp-toc a.sub, .pp-step { font-size: .9em; }
+  .pp-toc a.sub, .pp-toc-band { display: none; }
+  .pp-toc a:is(.is-on, .is-parent) { color: var(--sheet-ink); }
+  .pp-toc a.is-on { font-weight: 500; }
+  @media (hover: hover) { & :is(.pp-toc, .pp-step) a:hover { color: var(--sheet-ink); } }
+  .pp-step { display: flex; flex-wrap: wrap; gap: 6px 18px; padding-top: 18px; border-top: 1px solid var(--rule); }
+  /* a small text link: its arrow beside it, an underline that grows on hover and focus */
+  .pp-step a { display: inline-flex; align-items: center; gap: 7px; padding-bottom: 2px; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; }
+  .pp-step a:focus-visible { background-size: 100% 1px; }
+  @media (hover: hover) { .pp-step a:hover { background-size: 100% 1px; } }
+
+  /* ================= the article ================= */
+  /* Every size in the write-up is in em of --fs, the body size, which grows with the window on desktop. One
+     measure for everything: 37 times the body size, about 84 characters a line. Pictures, tables, code, figures
+     and the widgets keep to it too, so all share both edges. */
+  .pp-prose { min-width: 0; font-size: var(--fs); line-height: 1.62; }
+  .pp-prose > *:not(.pp-zoom) { max-width: min(var(--measure), var(--fs) * 37); } /* a picture: .pp-zoom, below */
+  .pp-prose > * + * { margin-top: 1.15em; }
+  .pp-prose a { text-decoration: underline 1px; text-underline-offset: .2em; }
+  .pp-prose strong { font-weight: 500; }
+  /* headings: more room above than below, so each belongs to what follows it */
+  .pp-prose h2 { font: 300 clamp(30px, 3vw, 42px)/1.04 var(--grot); letter-spacing: -.03em; margin-top: 2.1em; text-wrap: balance; scroll-margin-top: calc(var(--bar-h) + 24px); }
+  .pp-prose h2:first-child { margin-top: 0; }
+  .pp-prose h3 { font: 300 1.486em/1.12 var(--grot); letter-spacing: -.03em; margin-top: 1.9em; text-wrap: balance; scroll-margin-top: calc(var(--bar-h) + 24px); }
+  .pp-prose :is(h2, h3) + * { margin-top: .9rem; }
+  /* lists: the bullet, or the number in the mono face, on the text's left edge */
+  .pp-prose :is(ul, ol) { display: grid; gap: .45em; }
+  .pp-prose li { position: relative; padding-left: 1.25em; }
+  .pp-prose ul > li::before { content: ""; position: absolute; left: 1px; top: .72em; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+  .pp-prose ol { counter-reset: n; }
+  .pp-prose ol > li { counter-increment: n; padding-left: 1.9em; }
+  .pp-prose ol > li::before { content: counter(n); position: absolute; left: 0; top: .22em; font: 400 .8em/1.62 var(--mono); color: var(--soft); }
+
+  /* Pictures: the measure wide, or their own width where that is less and then centred (article.ts sets --own: a
+     small screenshot is not blown up, a tall phone screenshot is kept to 360px), a hairline frame. Each is a
+     button that opens it large, with a small chip at its foot that says so. */
+  .pp-prose :is(figure, p:has(.pp-zoom)) { margin-block: 2.2rem; }
+  .pp-prose img { width: 100%; height: auto; outline: 1px solid var(--rule); outline-offset: -1px; }
+  .pp-prose figcaption { margin-top: 12px; font-size: .83em; line-height: 1.45; color: var(--soft); }
+  .pp-zoom { position: relative; display: block; width: 100%; max-width: min(var(--own, 100%), var(--measure), var(--fs) * 37); cursor: zoom-in; }
+  /* a picture narrower than the measure sits in the middle of the measure (not of the wider column) */
+  .pp-prose > .pp-zoom { margin-left: max(0px, (min(var(--measure), var(--fs) * 37) - var(--own, 100%)) / 2); }
+  .pp-prose > p > .pp-zoom:only-child { margin-inline: auto; } /* one inside a paragraph: the paragraph is the measure wide */
+  .pp-zoom[data-hint]::after { content: attr(data-hint); position: absolute; right: 10px; bottom: 10px; padding: 5px 9px 6px; background: #fff; color: #1a1a1a; font: 400 13px/1 var(--grot); letter-spacing: -.005em; }
+  .pp-zoom:focus-visible { outline: 2px solid var(--sheet-ink); outline-offset: 3px; }
+
+  /* Code: a faint tint of the ink, a hairline box round a block. Lines in the articles are broken to 68
+     characters at most so that a box never scrolls sideways from 1280 x 640 up; on a phone it does. */
+  .pp-prose code { font: 400 .84em var(--mono); background: color-mix(in srgb, var(--sheet-ink) 7%, transparent); padding: .12em .38em; border-radius: 4px; }
+  /* !important: Shiki writes its own theme's ground and colours inline on the block and on every token */
+  .pp-prose pre { margin-block: 1.8rem; padding: 18px 22px; overflow-x: auto; background: var(--tint) !important; color: var(--sheet-ink) !important; border: 1px solid var(--rule); border-radius: 6px; font: 400 .78em/1.55 var(--mono); tab-size: 2; }
+  .pp-prose pre code { background: none; padding: 0; border-radius: 0; font: inherit; }
+  /* Code colours, kept few: three kinds of token, and the rest is the block's ink. Shiki's github-dark colours
+     are mapped by the inline colour it writes: comments to the dimmed ink, keywords to --code-k, strings and
+     numbers to --code-s (#79B8FF is its numbers and constants together, so a constant's name takes it too).
+     Function names, tags, attributes and plain text stay ink. A colour not listed here shows as Shiki's own,
+     which e2e/gallery-article.spec.ts ("code colours") fails on: add it to one of these lists. */
+  .pp-prose pre.astro-code span[style] { color: var(--sheet-ink) !important; }
+  .pp-prose pre.astro-code span:is([style*="color:#6A737D" i]) { color: var(--soft-tint) !important; }
+  .pp-prose pre.astro-code span:is([style*="color:#F97583" i]) { color: var(--code-k) !important; }
+  .pp-prose pre.astro-code span:is([style*="color:#9ECBFF" i], [style*="color:#79B8FF" i]) { color: var(--code-s) !important; }
+  .pp-prose pre.astro-code span:is([style*="color:#E1E4E8" i], [style*="color:#B392F0" i], [style*="color:#85E89D" i]) { color: var(--sheet-ink) !important; }
+
+  /* tables: at the measure; the first column as wide as its words and a little heavier, hairlines between rows,
+     the header in the small light lower case. .pp-table (article.ts) scrolls sideways where a table cannot fit. */
+  .pp-table { margin-block: 1.8rem; overflow-x: auto; }
+  /* never squeezed under 30rem: on a phone a table of three or four columns scrolls inside .pp-table instead */
+  .pp-prose table { width: 100%; min-width: min(30rem, 160%); border-collapse: collapse; font-size: .89em; line-height: 1.4; }
+  .pp-prose th { font: 300 .93em/1.3 var(--grot); letter-spacing: -.01em; text-transform: lowercase; text-align: left; color: var(--soft); }
+  .pp-prose :is(th, td) { padding: 11px 20px 11px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  .pp-prose :is(th, td):last-child { padding-right: 0; }
+  .pp-prose td:first-child { font-weight: 500; white-space: nowrap; }
+  .pp-prose thead th { border-bottom-color: color-mix(in srgb, var(--sheet-ink) 45%, transparent); }
+
+  /* A glossary term: a block of the project's colour behind the whole word (no help cursor); open (the tooltip
+     sets aria-describedby on it), hovered or focused it takes the ink block, as the pills do. */
+  .pp-prose .gloss-term { padding: 0 .12em; margin: 0 -.12em; cursor: pointer; background: var(--c, var(--cat-red)); -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background-color .15s linear, color .15s linear; }
+  .pp-prose .gloss-term:is(:hover, :focus-visible, [aria-describedby]) { background: var(--sheet-ink); color: var(--sheet); }
+  .pp-prose .gloss-term:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
+  /* dusk: the page's light text cannot be read on the pastel block, so the term takes the dark ink */
+  &[data-palette="dusk"] .pp-prose .gloss-term:not(:hover, :focus-visible, [aria-describedby]) { color: var(--cat-ink); }
+  /* The note (src/lib/chrome/glossary.ts places it, fixed, inside the term's column). Never wider than that
+     column: article.ts keeps --col at a paragraph's width. The sheet's colours, inverted. */
+  .gloss-tooltip {
+    position: fixed; z-index: 50; width: max-content; max-width: min(21rem, var(--col, 21rem)); padding: 12px 15px 13px;
+    background: #1a1a1a; color: #faf8f4; font: 400 14px/1.45 var(--grot); letter-spacing: -.005em; text-wrap: pretty;
+    pointer-events: none; overflow: hidden; opacity: 0; visibility: hidden; transition: opacity .12s linear, visibility .12s;
+  }
+  &[data-palette="dusk"] .gloss-tooltip { background: var(--ink); color: var(--alt); }
+  .gloss-tooltip.is-visible { opacity: 1; visibility: visible; }
+
+  /* A picture opened large (src/lib/chrome/lightbox.ts): over the whole window on a dim ground; a click or any
+     key closes it, which the white pill at the top right says. */
+  .gl-lightbox { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: clamp(16px, 3vw, 40px); background: rgba(20, 20, 20, .94); cursor: zoom-out; opacity: 0; visibility: hidden; transition: opacity .25s linear, visibility .25s; }
+  .gl-lightbox.is-visible { opacity: 1; visibility: visible; }
+  .gl-lightbox:focus { outline: none; }
+  .gl-lightbox-img { max-width: min(96vw, 1600px); max-height: 88vh; object-fit: contain; }
+  .gl-lightbox-hint { position: fixed; top: 16px; right: 16px; padding: 9px 14px; border-radius: 99px; background: #fff; color: #1a1a1a; font: 500 14px/1 var(--grot); letter-spacing: -.01em; }
+  & body.image-lightbox-open { overflow: hidden; }
+
+  /* The article's own buttons (a download, the source): the trio's pills in the sheet's ink, the first filled. */
+  .pp-prose :is(.download-actions, .bqst-download-actions) { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 1.8rem; }
+  .pp-prose :is(.try-it-btn, .support-btn) { padding: 11px 16px 12px; border: 1px solid var(--sheet-ink); border-radius: 99px; font: 500 var(--t-pill)/1.15 var(--grot); letter-spacing: -.01em; text-transform: lowercase; text-decoration: none; transition: background-color .15s linear, color .15s linear; }
+  .pp-prose .try-it-btn { background: var(--sheet-ink); color: var(--sheet); }
+  .pp-prose .support-btn:focus-visible { background: var(--sheet-ink); color: var(--sheet); }
+  @media (hover: hover) {
+    .pp-prose .support-btn:hover { background: var(--sheet-ink); color: var(--sheet); }
+    .pp-prose .try-it-btn:hover { background: color-mix(in srgb, var(--sheet-ink) 80%, var(--sheet)); }
+  }
+
+  /* Commands to copy: each in a code box with a square copy button at its end (src/lib/chrome/copy-lines.ts), a
+     small label over each. The icons are masks, so they take the ink. */
+  .copy-lines { display: grid; gap: 8px; margin-block: 1.8rem; }
+  .pp-prose .copy-lines-label { margin: 8px 0 0; font-size: .83em; color: var(--soft); text-transform: lowercase; }
+  .pp-prose .copy-lines-label:first-child { margin-top: 0; }
+  .copy-line { display: flex; align-items: center; gap: 10px; min-width: 0; padding-right: 10px; background: var(--tint); border: 1px solid var(--rule); }
+  /* A command stays on one line (it is copied as it is shown), so instead of breaking it the type is set at 85% of
+     the code size (.78em): the longest one (76 characters) then fits beside its button at every desktop width,
+     with about 3% to spare at 1101 to 1280 wide, where the room is tightest. A longer command scrolls sideways
+     (phones always do); e2e/gallery-article.spec.ts ("copy lines") holds both the fit and the 85% floor. */
+  .pp-prose .copy-line pre { flex: 1; min-width: 0; margin: 0; border: 0; border-radius: 0; background: none !important; scrollbar-width: none; font-size: calc(.78em * .85); }
+  .copy-line-btn { position: relative; flex: none; width: 34px; height: 34px; border: 1px solid currentColor; transition: background-color .15s linear, color .15s linear; }
+  .copy-line-btn::before { content: ""; position: absolute; inset: 0; margin: auto; width: 16px; height: 16px; background: currentColor;
+    --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.2'%3E%3Crect x='5.5' y='5.5' width='8' height='8'/%3E%3Cpath d='M10.5 5.5v-3h-8v8h3'/%3E%3C/svg%3E");
+    -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
+  .copy-line-btn.is-copied::before { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='square'%3E%3Cpath d='m3 8.5 3 3 7-7'/%3E%3C/svg%3E"); }
+  .copy-line-btn:focus-visible { background: var(--sheet-ink); color: var(--sheet); outline: 2px solid var(--sheet-ink); outline-offset: 2px; }
+  @media (hover: hover) { .copy-line-btn:hover { background: var(--sheet-ink); color: var(--sheet); } }
+
+  /* Three pictures in a row (three small parts with a line under each; three screenshots): no chip, it would
+     cover most of a small picture. Stacked on a phone where they are screenshots. */
+  .bqst-asset-strip, .article-triptych { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-block: 2.2rem; }
+  & :is(.bqst-asset-strip, .article-triptych) .pp-zoom::after { display: none; }
+  .pp-prose .article-triptych > p { margin: 0; }
+  .bqst-asset-card { display: grid; justify-items: center; align-content: start; gap: 12px; padding: 20px 12px 16px; border: 1px solid var(--rule); }
+  .bqst-asset-card .pp-zoom { width: min(72%, 150px); }
+  .pp-prose .bqst-asset-card img { aspect-ratio: 1; object-fit: contain; outline: 0; }
+  .bqst-asset-card span { font-size: .83em; line-height: 1.3; color: var(--soft); text-align: center; }
+  /* a fourth picture: two by two (:has() counts them); phones keep one column (next rule) */
+  @media (min-width: 701px) { .article-triptych:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 700px) { .article-triptych { grid-template-columns: minmax(0, 1fr); } }
+  /* the article's row of figures, plainly: large light numbers between two rules */
+  .article-stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 22px 32px; margin-block: 2.4rem; padding-block: 26px; border-block: 1px solid var(--rule); }
+  .article-stat-card { display: grid; align-content: start; gap: 8px; }
+  .article-stat-value { font: 300 clamp(40px, 5vw, 60px)/.9 var(--grot); letter-spacing: -.035em; }
+  .article-stat-label { font-size: .83em; line-height: 1.35; color: var(--soft); max-width: 22ch; }
+
+  /* ================= the ways on ================= */
+  /* The project before and the one after, each a block in its own colour, and between them the way back to the
+     list, outlined in the page's ink. The first and last listed projects have an empty cell (.pp-end-none). */
+  .pp-ends { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); color: var(--ink); }
+  .pp-end, .pp-all { display: grid; align-content: space-between; gap: 28px; min-height: 150px; }
+  .pp-end:last-child { text-align: right; }
+  .pp-all { container-type: inline-size; grid-column: 1 / -1; grid-row: 2; padding: 24px; border: 1px solid currentColor; text-align: center; min-height: 0; }
+  .pp-ends > a > span:first-child { font: 300 var(--small)/1.25 var(--grot); letter-spacing: -.01em; }
+  .pp-ends .pg-name { font-size: clamp(26px, 11cqw, 56px); }
+  .pp-ends a:focus-visible { outline-offset: -6px; }
+  /* hover as on home's three blocks: the block darkens a shade, no underline */
+  .pp-end, .pp-all { transition: background-color .2s linear; }
+  @media (hover: hover) {
+    .pp-end:hover { background: color-mix(in srgb, var(--c, var(--cat-red)) 91%, #000); }
+    .pp-all:hover { background: color-mix(in srgb, currentColor 7%, transparent); }
+  }
+
+  @media (min-width: 1101px) and (min-height: 600px) {
+    /* the cover's drawing: in the middle of the room over the name (article.ts centres its ink in its box), about
+       three quarters of the panel wide */
+    .pp .pg-cover .motif { flex: 1 1 0; min-height: 0; width: 78%; margin: 18px auto; }
+    /* the details' sizes follow the panels' height */
+    .pp-words { gap: clamp(16px, var(--h) * .03, 28px); }
+    .pp-head, .pp-foot { gap: clamp(14px, var(--h) * .026, 24px); }
+    .pp-words .pl { font-size: max(17px, var(--small) * 1.13); padding: 7px 14px 8px; }
+    /* The pills are a step smaller than the home page's so that two share a row in a side panel 308px wide;
+       three or more stack. They grow with the panel past about 850px. */
+    .pp-btns .pg-btn { gap: 6px; padding: clamp(8px, var(--h) * .0125, 12px) clamp(11px, var(--h) * .0165, 16px); font-size: clamp(var(--t-pill-s), var(--h) * .018, 16px); }
+    /* The sheet hangs from the trio above: the contents are the left panel's column, the article runs from the
+       painting's left edge. The body size (--fs) grows with the window (about 17px at 1280, 19px at 1440, 22px
+       from 1700); past that the column stops at 46em rather than run longer. */
+    .pp-sheet { --inset: var(--pn-pad); --fs: clamp(17px, 2.5px + 1.15vw, 22px); --measure: calc(var(--fs) * 46); --toc: clamp(16px, var(--fs) * .86, 18px);
+      grid-template-columns: calc(var(--side) - var(--inset)) minmax(0, var(--measure)); column-gap: var(--gap); align-items: start; }
+    .pp-prose h2 { font-size: 2.1em; }
+    .article-stat-value { font-size: 3em; }
+    /* The side column's box is the left panel's (from the sheet's left edge); its words are on that panel's text
+       edge, so the band bleeds to the sheet's edge on purpose. It stays in view under the menu bar. */
+    .pp-side { position: sticky; top: calc(var(--bar-h) + 20px); margin-left: calc(var(--inset) * -1); max-height: calc(100svh - var(--bar-h) - 40px); overflow-y: auto; scrollbar-width: none; }
+    /* The list: sub-sections set in. The section being read is medium, on an ink band the width of the left
+       panel (the music page's device for the current song); its main section is in full ink too. The band is
+       one element that slides from row to row (article.ts sets --y and --b); at once under reduced motion. */
+    .pp-toc { position: relative; display: block; }
+    .pp-toc a, .pp-toc a.sub { position: relative; display: block; padding: .42em 12px .42em var(--inset); }
+    .pp-toc a.sub { padding-left: calc(var(--inset) + 16px); }
+    .pp-toc-band { display: block; position: absolute; left: 0; right: 0; top: 0; height: var(--b, 0); translate: 0 var(--y, 0); background: var(--sheet-ink); transition: translate .35s var(--out), height .35s var(--out); }
+    .pp-toc a.is-on { color: var(--sheet); transition: color .2s linear .1s; }
+    @media (prefers-reduced-motion: reduce) { .pp-toc-band, .pp-toc a.is-on { transition: none; } }
+    .pp-step { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 10px; margin-left: var(--inset); }
+    /* very wide windows: nothing grows further; the list and the column sit in the middle as a pair */
+    @media (min-width: 2000px) { .pp-sheet { grid-template-columns: 22rem minmax(0, var(--measure)); justify-content: center; } }
+    .pp-ends { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .pp-all { grid-column: auto; grid-row: auto; padding: 26px; min-height: 150px; }
+  }
+}

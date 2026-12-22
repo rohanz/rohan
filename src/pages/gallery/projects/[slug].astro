@@ -1,9 +1,18 @@
 ---
-// gallery write-up: a stub from the scaffold (G0). The article slice replaces the body.
+// gallery write-up (/gallery/projects/<slug>): the home page's project stop, expanded. Top, the trio: a cover in
+// the category's colour (its line drawing, the name large, the title) | the painting | the details (placing,
+// description, links, what it was built with). Then the article on a reading sheet with its contents beside it,
+// then the ways on. Styles: styles/gallery/article.css. Behaviour: scripts/gallery/article.ts.
 import GalleryLayout from '../../../layouts/GalleryLayout.astro';
-import { getCollection, render } from 'astro:content';
+import GalleryPicture from '../../../components/gallery/GalleryPicture.astro';
+import { getCollection, getEntry, render } from 'astro:content';
 import { getProjectNav, type NavItem } from '../../../lib/projectNav';
 import { projectOgImage } from '../../../lib/project-og';
+import { linkAttrs, projectLinks } from '../../../lib/project-links';
+import Motif from '../../../components/gallery/Motif.astro';
+import { categoryOf, paintingOf } from '../../../data/gallery';
+import { paperOf } from '../../../lib/gallery/art';
+import '../../../styles/gallery/article.css';
 
 // Copied exactly from classic's projects/[slug].astro: every entry gets a page (unlisted ones stay reachable by
 // URL), and `ordered`, which drives previous/next, holds listed entries only, so no listed page links an
@@ -17,14 +26,120 @@ export async function getStaticPaths() {
 }
 
 const { project, ordered } = Astro.props;
-const { headings } = await render(project);
+const { Content, headings } = await render(project);
 const { prev, next } = getProjectNav(ordered, project.id);
+const data = project.data;
+
+/** The short name a project goes by (the menu bar's), as the home page and the cards use it. */
+const nameOf = async (slug: string) => {
+  const entry = await getEntry('projects', slug);
+  return entry ? entry.data.barTitle ?? entry.data.title : slug;
+};
+const name = data.barTitle ?? data.title;
+const ends = await Promise.all([prev, next].map(async (q) => (q ? { slug: q.slug, name: await nameOf(q.slug), cat: categoryOf(q.slug) } : null)));
+
+const cat = categoryOf(project.id);
+const painting = paintingOf(project.id);
+const paper = await paperOf(painting);
+const links = projectLinks(data.links);
+// A description must not repeat a placing the chip beside it already shows. The articles keep their summaries
+// whole (classic and transit show them without a chip next to them, and the meta description stays whole here
+// too); this table names, per slug, the exact sentence the gallery leaves out, leading space included. It
+// fails the build when the sentence is no longer the summary's end, or the project no longer has a placing,
+// so a changed article is looked at again rather than shown with its placing twice or a sentence cut short.
+const PLACING_SENTENCES: Record<string, string> = {
+  careersphere: ' Won 1st at the OpenAI x AI Singapore x PyCon Singapore 2026 hackathon.',
+  room: ' Placed third at the OpenAI x OpenRouter x ClickHouse x AI Tinkerers hackathon.',
+  'clickstream-engine': ' It placed third.',
+};
+const placing = PLACING_SENTENCES[project.id];
+if (placing && (!data.award || !data.summary.endsWith(placing) || data.summary.split(placing).length !== 2)) {
+  throw new Error(`gallery: the placing sentence for "${project.id}" is stale (no placing, or the summary changed): "${placing.trim()}"`);
+}
+const summary = placing ? data.summary.slice(0, -placing.length) : data.summary;
+
+// The contents: every h2 and h3 (classic's list starts at the first h2; every article opens with an h2, so the
+// two lists are the same).
+const sections = headings.filter((h) => h.depth === 2 || h.depth === 3);
+
+// --n: the name's longest word, which sets how large it can be in the cover (shared.css, .pg-big)
+const longest = Math.max(...name.split(' ').map((w) => w.length));
+// The drawn arrows (no arrow glyphs): out of the site, left, right.
+const OUT = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 8.5 8.5 1.5M3 1.5h5.5V7"/></svg>';
+const LEFT = '<svg class="pg-arrow" viewBox="0 0 10 10" aria-hidden="true"><path d="M9.4 5H1M4.9 1.5 1.4 5l3.5 3.5"/></svg>';
+const RIGHT = '<svg class="pg-arrow" viewBox="0 0 10 10" aria-hidden="true"><path d="M.6 5h8.4M5.1 1.5 8.6 5 5.1 8.5"/></svg>';
 ---
-<GalleryLayout title={`${project.data.barTitle ? `${project.data.barTitle} · ` : ''}${project.data.title} - rohan.jk`} description={project.data.summary} page="article" ogImage={projectOgImage(project.id)}>
-  <h1>{project.data.title}</h1>
-  <p>{headings.filter((h) => h.depth === 2).length} sections</p>
-  <nav aria-label="More projects">
-    {prev && <a href={`/gallery/projects/${prev.slug}`}>{prev.title}</a>}
-    {next && <a href={`/gallery/projects/${next.slug}`}>{next.title}</a>}
-  </nav>
+<GalleryLayout title={`${data.barTitle ? `${data.barTitle} · ` : ''}${data.title} - rohan.jk`} description={data.summary} page="article" ogImage={projectOgImage(project.id)}>
+  <div class="pg pp" data-cat={cat}>
+    <div class="pg-trio">
+      <div class="pn pg-cover">
+        {/* the category's line drawing, drawn stroke after stroke; article.ts centres its viewBox on the ink */}
+        <Motif id={cat} />
+        <div class="pg-cover-text">
+          <h1 class="pg-big" style={`--n:${longest}`}>{name}</h1>
+          <p class="pg-title">{data.title}</p>
+        </div>
+      </div>
+      <div class="pg-pic">
+        <span class="painting pg-art" style={`--paper:${paper}`}>
+          <GalleryPicture name={painting} alt="" sizes="(min-width: 1101px) 40vw, (min-width: 700px) 56vw, 100vw" loading="eager" fetchpriority="high" plate />
+        </span>
+      </div>
+      <div class="pn pp-words">
+        <div class="pp-head">
+          {data.award && (
+            <div class="pp-award">
+              <span class="pl">{data.award.replace(' · ', ', ')}</span>
+              {data.awardEvent && <span>{data.awardEvent}</span>}
+            </div>
+          )}
+        </div>
+        <p class="pp-summary">{summary}</p>
+        <div class="pp-foot">
+          {links.length > 0 && (
+            <p class:list={['pp-btns', { 'is-stack': links.length > 2 }]}>
+              {links.map((link, i) => {
+                // the pill's own classes, not the article buttons' (linkAttrs gives try-it-btn / support-btn)
+                const { class: _, ...attrs } = linkAttrs(link);
+                return <a {...attrs} class:list={['pg-btn', { 'is-fill': i === 0 }]}>
+                  <span class="pill-t">{link.label.toLowerCase()}</span><Fragment set:html={OUT} />
+                </a>;
+              })}
+            </p>
+          )}
+          <p class="pp-tech"><span class="pg-dots">{data.technologies.map((t, i) => <><span>{t}{i < data.technologies.length - 1 ? ' ·' : ''}</span>{' '}</>)}</span></p>
+        </div>
+      </div>
+    </div>
+
+    <section class="pp-sheet" aria-label="Write-up">
+      <div class="pp-side">
+        {sections.length > 0 && (
+          <nav class="pp-toc" id="toc" aria-label="Sections of this write-up">
+            <i class="pp-toc-band" aria-hidden="true"></i>
+            {sections.map((h) => <a href={`#${h.slug}`} class={h.depth === 3 ? 'sub' : undefined}>{h.text}</a>)}
+          </nav>
+        )}
+        <nav class="pp-step" aria-label="Previous and next project">
+          {ends[0] && <a href={`/gallery/projects/${ends[0].slug}`}><Fragment set:html={LEFT} />{ends[0].name}</a>}
+          {ends[1] && <a href={`/gallery/projects/${ends[1].slug}`}>{ends[1].name}<Fragment set:html={RIGHT} /></a>}
+          <a href="/gallery/projects/">all projects</a>
+        </nav>
+      </div>
+      <article class="pp-prose" data-prose>
+        <Content />
+      </article>
+    </section>
+
+    {/* The blocks at the very end: after a long article they are a clear end. The first and last listed project
+        have one neighbour; the empty cell keeps "all projects" in the middle. */}
+    <nav class="pp-ends" aria-label="Other projects">
+      {ends[0] ? <a class="pn pp-end" data-cat={ends[0].cat} href={`/gallery/projects/${ends[0].slug}`}><span>previous</span><span class="pg-name">{ends[0].name}</span></a> : <span class="pp-end-none"></span>}
+      <a class="pp-all" href="/gallery/projects/"><span>back to</span><span class="pg-name">all projects</span></a>
+      {ends[1] ? <a class="pn pp-end" data-cat={ends[1].cat} href={`/gallery/projects/${ends[1].slug}`}><span>next</span><span class="pg-name">{ends[1].name}</span></a> : <span class="pp-end-none"></span>}
+    </nav>
+  </div>
+  <script>
+    import '../../../scripts/gallery/article.ts';
+  </script>
 </GalleryLayout>

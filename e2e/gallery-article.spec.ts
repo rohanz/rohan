@@ -1,0 +1,312 @@
+// The gallery's write-up page (/gallery/projects/<slug>): contents and scrollspy, glossary notes, code boxes and
+// their colours, previous/next, both palettes, widgets. AGENTS.md, "Gallery theme".
+import { readFileSync } from 'node:fs';
+import { parseFrontmatter } from '@astrojs/markdown-remark';
+import { expect, test, type Page } from '@playwright/test';
+import { PALETTES, PHONE, VIEWPORTS, projectSlugs, usePalette } from './gallery-helpers';
+
+const url = (slug: string) => `/gallery/projects/${slug}/`;
+const source = (slug: string) => readFileSync(`src/content/projects/${slug}.md`, 'utf8');
+/** Articles with a fenced code block (Shiki colours those). */
+const withCode = () => projectSlugs().all.filter((slug) => /^```/m.test(source(slug)));
+
+/** Waits until the window has not scrolled for ~400ms (a smooth glide is over). */
+async function settle(page: Page) {
+  await page.evaluate(() => new Promise<void>((done) => {
+    let last = -1;
+    let still = 0;
+    const t = setInterval(() => {
+      if (scrollY === last) { if (++still > 8) { clearInterval(t); done(); } } else { still = 0; last = scrollY; }
+    }, 50);
+  }));
+}
+
+test('an article with widgets renders them @smoke', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.setViewportSize(VIEWPORTS.desktop);
+  await page.goto(url('room'));
+  await expect(page.locator('html')).toHaveAttribute('data-page', 'article');
+  await expect(page.locator('.pg-trio h1')).toHaveText('room');
+  await expect(page.locator('[data-prose] h2').first()).toBeVisible();
+  for (const id of ['room-arch', 'room-contract', 'room-lifecycle']) {
+    const mount = page.locator(`[data-prose] #${id}`);
+    await mount.scrollIntoViewIfNeeded();
+    await expect.poll(() => mount.evaluate((el) => el.childElementCount), id).toBeGreaterThan(0);
+    expect((await mount.boundingBox())!.height, id).toBeGreaterThan(40);
+  }
+  expect(errors).toEqual([]);
+});
+
+test.describe('contents', () => {
+  test.use({ viewport: VIEWPORTS.desktop });
+
+  test('lists every h2 and h3, and a click glides to its heading and holds the mark there', async ({ page }) => {
+    test.setTimeout(240_000); // every row's glide, waited out (about 1.5s each)
+    await page.goto(url('room'));
+    const rows = page.locator('#toc a');
+    const heads = page.locator('[data-prose] :is(h2, h3)');
+    expect(await rows.allTextContents()).toEqual(await heads.allTextContents());
+    const n = await rows.count();
+    // far jumps first (last row, first row), then every row in order
+    for (const i of [n - 1, 0, ...Array(n).keys()]) {
+      const res = await rows.nth(i).evaluate(async (row) => {
+        const head = document.getElementById(decodeURIComponent((row as HTMLAnchorElement).hash.slice(1)))!;
+        let strayed = false;
+        const watch = setInterval(() => { if (!row.classList.contains('is-on')) strayed = true; }, 30);
+        (row as HTMLElement).click();
+        await new Promise<void>((done) => {
+          let last = -1;
+          let still = 0;
+          const t = setInterval(() => { if (scrollY === last) { if (++still > 8) { clearInterval(t); done(); } } else { still = 0; last = scrollY; } }, 50);
+        });
+        clearInterval(watch);
+        const want = parseFloat(getComputedStyle(head).scrollMarginTop);
+        return {
+          off: Math.round(head.getBoundingClientRect().top - want),
+          atEnd: scrollY + innerHeight >= document.documentElement.scrollHeight - 2,
+          strayed,
+          current: document.querySelectorAll('#toc [aria-current="location"]').length === 1 && row.getAttribute('aria-current') === 'location',
+        };
+      });
+      const name = await rows.nth(i).textContent();
+      if (!res.atEnd) expect(Math.abs(res.off), `${name}: heading under the menu bar`).toBeLessThanOrEqual(3);
+      expect(res.strayed, `${name}: the mark stayed on the row during the glide`).toBe(false);
+      expect(res.current, `${name}: the only current row`).toBe(true);
+    }
+  });
+
+  test('scrolling by hand moves the band to the section being read', async ({ page }) => {
+    await page.goto(url('room'));
+    const band = page.locator('.pp-toc-band');
+    for (const i of [3, 7, 1]) {
+      const head = page.locator('[data-prose] h2').nth(i);
+      const id = await head.getAttribute('id');
+      // put the heading a little above the top third of the window
+      await head.evaluate((h) => scrollTo({ top: h.getBoundingClientRect().top + scrollY - innerHeight / 4, behavior: 'instant' }));
+      await page.mouse.wheel(0, 1); // a hand scroll lets go of any held mark
+      await settle(page);
+      const row = page.locator(`#toc a[href="#${id}"]`);
+      await expect(row).toHaveAttribute('aria-current', 'location');
+      // the band sits on the row (it slides there: wait for its transition)
+      await expect.poll(async () => {
+        const [b, r] = await Promise.all([band.boundingBox(), row.boundingBox()]);
+        return Math.abs(b!.y - r!.y) + Math.abs(b!.height - r!.height);
+      }).toBeLessThan(2);
+    }
+  });
+});
+
+/** Opens each glossary note of the page in turn and returns any that leave the term's own column. */
+async function glossaryOutside(page: Page, open: (i: number) => Promise<void>) {
+  const terms = page.locator('[data-prose] .gloss-term[data-gloss]');
+  const n = await terms.count();
+  expect(n).toBeGreaterThan(0);
+  const bad: string[] = [];
+  for (let i = 0; i < n; i++) {
+    // in the middle of the window: at its top edge the fixed menu bar lies over the term
+    // (and after its scroll event: a scroll puts the note away). The pointer is parked first, so the scroll does
+    // not bring the term under it, which would show the note before the scroll put it away.
+    if (!(await page.evaluate(() => matchMedia('(pointer: coarse)').matches))) await page.mouse.move(1, 1);
+    await terms.nth(i).evaluate((el) => new Promise((done) => {
+      el.scrollIntoView({ block: 'center', behavior: 'instant' });
+      requestAnimationFrame(() => requestAnimationFrame(done));
+    }));
+    await open(i);
+    const r = await terms.nth(i).evaluate((term) => {
+      const tip = document.getElementById('gloss-tooltip')!;
+      let block = term as HTMLElement;
+      while (block.parentElement && !block.parentElement.matches('[data-prose]')) block = block.parentElement;
+      const col = block.getBoundingClientRect();
+      const box = tip.getBoundingClientRect();
+      return { shown: tip.classList.contains('is-visible'), text: term.textContent, left: box.left - col.left, right: col.right - box.right };
+    });
+    if (!r.shown || r.left < -1 || r.right < -1) bad.push(`${r.text}: shown ${r.shown}, ${Math.round(r.left)}px / ${Math.round(r.right)}px inside`);
+  }
+  return bad;
+}
+
+for (const [name, viewport] of [['1280', VIEWPORTS.laptop], ['2560', VIEWPORTS.wide]] as const) {
+  test(`glossary notes stay inside the term's column at ${name}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    for (const slug of ['bqst', 'quantlab-research']) {
+      await page.goto(url(slug));
+      const terms = page.locator('[data-prose] .gloss-term[data-gloss]');
+      const bad = await glossaryOutside(page, async (i) => {
+        // on the term's first line: a term that wraps has no ink in the middle of its box
+        const first = await terms.nth(i).evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          const line = el.getClientRects()[0];
+          return { x: line.left - box.left + line.width / 2, y: line.top - box.top + line.height / 2 };
+        });
+        await terms.nth(i).hover({ position: first });
+      });
+      expect(bad, slug).toEqual([]);
+      await page.mouse.move(0, 0);
+    }
+  });
+}
+
+test('glossary notes stay inside the column on a phone, opened by a tap', async ({ browser }) => {
+  const context = await browser.newContext({ ...PHONE });
+  const page = await context.newPage();
+  await page.goto(url('quantlab-research'));
+  const terms = page.locator('[data-prose] .gloss-term[data-gloss]');
+  const bad = await glossaryOutside(page, async (i) => {
+    await terms.nth(i).tap();
+  });
+  expect(bad).toEqual([]);
+  await context.close();
+});
+
+test('no code box scrolls sideways at 1280 x 640 or wider, in any built article', async ({ page }) => {
+  for (const viewport of [VIEWPORTS.laptop, VIEWPORTS.wide]) {
+    await page.setViewportSize(viewport);
+    for (const slug of projectSlugs().all) {
+      await page.goto(url(slug), { waitUntil: 'domcontentloaded' });
+      await page.evaluate(() => document.fonts.ready);
+      const wide = await page.locator('[data-prose] pre').evaluateAll((pres) => pres
+        .filter((pre) => pre.scrollWidth > pre.clientWidth)
+        .map((pre) => `${pre.scrollWidth - pre.clientWidth}px: ${pre.textContent!.split('\n').reduce((a, b) => (b.length > a.length ? b : a))}`));
+      expect(wide, `${slug} at ${viewport.width}`).toEqual([]);
+    }
+  }
+});
+
+test('copy lines: each command is one line, set no smaller than 80% of the code size, and does not scroll', async ({ page }) => {
+  for (const viewport of [VIEWPORTS.laptop, VIEWPORTS.wide]) {
+    await page.setViewportSize(viewport);
+    await page.goto(url('room'), { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => document.fonts.ready);
+    const lines = await page.locator('[data-prose] .copy-line pre').evaluateAll((pres) => {
+      const code = parseFloat(getComputedStyle(document.querySelector('[data-prose] pre.astro-code')!).fontSize);
+      return pres.map((pre) => ({
+        text: pre.textContent!,
+        size: parseFloat(getComputedStyle(pre).fontSize),
+        ratio: parseFloat(getComputedStyle(pre).fontSize) / code,
+        over: pre.scrollWidth - pre.clientWidth,
+      }));
+    });
+    expect(lines.length).toBe(2);
+    for (const line of lines) {
+      const at = `${line.text.slice(0, 20)}… at ${viewport.width}`;
+      expect(line.text, at).not.toContain('\n');
+      expect(line.ratio, `${at}: ${line.size}px`).toBeGreaterThanOrEqual(0.8);
+      expect(line.over, at).toBeLessThanOrEqual(0);
+    }
+  }
+});
+
+for (const palette of PALETTES) {
+  test(`every colour Shiki writes is one of the theme's code colours (${palette})`, async ({ page }) => {
+    await usePalette(page, palette);
+    await page.setViewportSize(VIEWPORTS.desktop);
+    const slugs = withCode();
+    expect(slugs.length).toBeGreaterThan(0);
+    for (const slug of slugs) {
+      await page.goto(url(slug), { waitUntil: 'domcontentloaded' });
+      const res = await page.evaluate(() => {
+        const sheet = document.querySelector('.pp-sheet')!;
+        const probe = document.createElement('i');
+        probe.style.transition = 'none';
+        sheet.append(probe);
+        const read = (name: string) => { probe.style.color = `var(${name})`; return getComputedStyle(probe).color; };
+        const kinds = { ink: read('--sheet-ink'), comment: read('--soft-tint'), keyword: read('--code-k'), string: read('--code-s') };
+        probe.remove();
+        const spans = [...document.querySelectorAll<HTMLElement>('[data-prose] pre.astro-code span[style]')];
+        const stray = spans
+          .filter((s) => !Object.values(kinds).includes(getComputedStyle(s).color))
+          .map((s) => `${s.getAttribute('style')} on "${s.textContent}"`);
+        const used = new Set(spans.map((s) => getComputedStyle(s).color));
+        const pre = document.querySelector<HTMLElement>('[data-prose] pre.astro-code');
+        return { kinds, stray: [...new Set(stray)], used: [...used], ground: pre && getComputedStyle(pre).backgroundColor, tint: (() => { const p = document.createElement('i'); p.style.color = 'var(--tint)'; sheet.append(p); const c = getComputedStyle(p).color; p.remove(); return c; })() };
+      });
+      expect(res.stray, `${slug}: colours not mapped in article.css`).toEqual([]);
+      expect(new Set(Object.values(res.kinds)).size, 'four distinct kinds').toBe(4);
+      expect(res.ground, `${slug}: the block's ground is the sheet's tint, not Shiki's`).toBe(res.tint);
+    }
+  });
+}
+
+test('previous and next lead only to listed write-ups, in the listed order', async ({ page }) => {
+  const { all, listed } = projectSlugs();
+  const order = (slug: string) => Number(parseFrontmatter(source(slug)).frontmatter.order);
+  const ordered = [...listed].sort((a, b) => order(a) - order(b));
+  await page.setViewportSize(VIEWPORTS.desktop);
+  for (const slug of all) {
+    await page.goto(url(slug), { waitUntil: 'domcontentloaded' });
+    const i = ordered.indexOf(slug);
+    const want = i < 0 ? [] : [ordered[i - 1], ordered[i + 1]].filter(Boolean).map((s) => `/gallery/projects/${s}`);
+    for (const nav of ['.pp-step', '.pp-ends']) {
+      const hrefs = await page.locator(`${nav} a[href^="/gallery/projects/"]`).evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+      expect(hrefs.filter((h) => h !== '/gallery/projects/').map((h) => h!.replace(/\/$/, '')), `${slug} ${nav}`).toEqual(want);
+    }
+  }
+});
+
+test('a description does not repeat the placing its chip shows', async ({ page }) => {
+  for (const slug of ['careersphere', 'room', 'clickstream-engine']) {
+    await page.goto(url(slug), { waitUntil: 'domcontentloaded' });
+    const { summary, award } = parseFrontmatter(source(slug)).frontmatter as { summary: string; award: string };
+    await expect(page.locator('.pp-award .pl')).toHaveText(award.replace(' · ', ', '));
+    const shown = (await page.locator('.pp-summary').textContent())!;
+    expect(summary.startsWith(shown), slug).toBe(true);
+    expect(shown.length, slug).toBeLessThan(summary.length);
+    expect(shown, slug).not.toMatch(/placed|won 1st/i);
+    // the meta description keeps the whole summary
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', summary);
+  }
+});
+
+for (const palette of PALETTES) {
+  test(`the reading sheet in ${palette}`, async ({ page }) => {
+    await usePalette(page, palette);
+    await page.setViewportSize(VIEWPORTS.laptop);
+    await page.goto(url('room'));
+    const look = await page.evaluate(() => {
+      const css = (el: Element, p: string) => getComputedStyle(el).getPropertyValue(p);
+      const sheet = document.querySelector('.pp-sheet')!;
+      const prose = document.querySelector('[data-prose] p')!;
+      const term = document.querySelector('[data-prose] .gloss-term')!;
+      return { ground: css(sheet, 'background-color'), text: css(prose, 'color'), term: css(term, 'color'), page: css(document.body, 'background-color') };
+    });
+    if (palette === 'dawn') {
+      expect(look.ground).toBe('rgb(250, 248, 244)');
+      expect(look.text).toBe('rgb(26, 26, 26)');
+    } else {
+      expect(look.ground).toBe('rgb(35, 35, 41)'); // --alt
+      expect(look.text).toBe('rgb(236, 235, 231)'); // --ink
+    }
+    // a glossary term's text is the dark ink on its pastel block in both palettes
+    expect(look.term).toBe('rgb(26, 26, 26)');
+    expect(look.ground).not.toBe(look.page);
+  });
+}
+
+test('a picture opens large and closes on a key, giving the focus back', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS.desktop);
+  await page.goto(url('careersphere'));
+  const zoom = page.locator('[data-prose] button.pp-zoom').first();
+  await zoom.scrollIntoViewIfNeeded();
+  await zoom.click();
+  const box = page.locator('.gl-lightbox');
+  await expect(box).toHaveClass(/is-visible/);
+  await page.keyboard.press('Escape');
+  await expect(box).not.toHaveClass(/is-visible/);
+  await expect(zoom).toBeFocused();
+});
+
+test('leaving a write-up by the router takes its note and picture box with it', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS.desktop);
+  await page.goto(url('careersphere'));
+  await expect(page.locator('#gloss-tooltip')).toHaveCount(1);
+  await expect(page.locator('.gl-lightbox')).toHaveCount(1);
+  await page.evaluate(() => { (window as unknown as { kept: boolean }).kept = true; });
+  const next = page.locator('.pp-step a').last();
+  await next.focus();
+  await page.keyboard.press('Enter');
+  await page.waitForURL(/\/gallery\/projects\/?$/);
+  expect(await page.evaluate(() => (window as unknown as { kept?: boolean }).kept), 'same document').toBe(true);
+  await expect(page.locator('#gloss-tooltip')).toHaveCount(0);
+  await expect(page.locator('.gl-lightbox')).toHaveCount(0);
+});
