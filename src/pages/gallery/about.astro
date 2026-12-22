@@ -1,0 +1,10 @@
+---
+// gallery about: a stub from the scaffold (G0). The about slice replaces the body.
+import GalleryLayout from '../../layouts/GalleryLayout.astro';
+import { ABOUT_DESCRIPTION } from '../../data/page-meta';
+import { TESTIMONIALS } from '../../data/testimonials';
+---
+<GalleryLayout ogImage="/assets/images/og/section-about.png" title="about - rohan.jk" description={ABOUT_DESCRIPTION} page="about">
+  <h1>about</h1>
+  <p>{TESTIMONIALS.length} testimonials</p>
+</GalleryLayout>

@@ -1,0 +1,27 @@
+/* gallery: what every gallery page shares (base, bar, bottom bar, arrival). Loaded only by GalleryLayout and
+   scoped under html.theme-gallery. The prototype's site.css shared sections and the shared part of its
+   pages.css are ported here; a page's own rules go in that page's sheet (home.css, projects.css,
+   article.css, about.css, music.css), never here. */
+html.theme-gallery {
+  -webkit-text-size-adjust: 100%;
+  /* With classic (always shown) scrollbars a scrolling page is narrower than a one-screen page, which moved
+     the bar sideways between pages; the space is reserved on every page. */
+  scrollbar-gutter: stable;
+
+  & *, & *::before, & *::after { box-sizing: border-box; }
+  & body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font: 400 16px/1.5 var(--grot);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+  /* the skip link (GalleryLayout): off screen until focused */
+  & .gl-skip { position: absolute; left: -9999px; top: 12px; z-index: 100; padding: 8px 12px; background: var(--ink); color: var(--ground); }
+  & .gl-skip:focus { left: var(--pad); }
+}
+
+/* Only the ClientRouter's same-document transitions run (AGENTS.md: native cross-document transitions stalled
+   Chromium 149). Declared here as the other themes' sheets do. */
+@view-transition { navigation: none; }

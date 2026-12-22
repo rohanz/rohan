@@ -1,0 +1,12 @@
+---
+// gallery home: a stub from the scaffold (G0). The home slice replaces the body.
+import GalleryLayout from '../../layouts/GalleryLayout.astro';
+import { getCollection } from 'astro:content';
+import { HOME_SECTIONS } from '../../data/home';
+import { HOME_DESCRIPTION } from '../../data/page-meta';
+const listed = (await getCollection('projects')).filter((p) => !p.data.unlisted);
+---
+<GalleryLayout title="rohan.jk" description={HOME_DESCRIPTION} page="home">
+  <h1>rohan.jk</h1>
+  <p>{HOME_SECTIONS.length} categories, {listed.length} projects</p>
+</GalleryLayout>

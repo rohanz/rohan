@@ -1,0 +1,10 @@
+---
+// gallery music: a stub from the scaffold (G0). The music slice replaces the body.
+import GalleryLayout from '../../layouts/GalleryLayout.astro';
+import { SONGS } from '../../data/music';
+import { MUSIC_DESCRIPTION } from '../../data/page-meta';
+---
+<GalleryLayout ogImage="/assets/images/og/section-music.png" title="music - rohan.jk" description={MUSIC_DESCRIPTION} page="music">
+  <h1>music</h1>
+  <p>{SONGS.length} songs</p>
+</GalleryLayout>

@@ -1,0 +1,85 @@
+---
+// The gallery theme's layout (/gallery/*). See AGENTS.md, "Gallery theme".
+// It imports no other theme's stylesheet: only src/styles/gallery/*, so nothing here reaches classic, transit or
+// blueprint, and nothing of theirs reaches gallery.
+import Analytics from '../components/Analytics.astro';
+import { ClientRouter } from 'astro:transitions';
+import '../styles/gallery/tokens.css';
+import '../styles/gallery/shared.css';
+
+export type GalleryPage = 'home' | 'projects' | 'article' | 'music' | 'about';
+
+interface Props {
+  title: string;
+  description: string;
+  /** Server-rendered on <html> as data-page. <html> survives a ClientRouter swap with the new page's
+   *  attributes, so per-page root state (the scroll snap on home and music) keys on this, never on a
+   *  class a script sets. */
+  page: GalleryPage;
+  ogImage?: string;
+}
+const { title, description, page, ogImage } = Astro.props;
+// Canonical is the classic URL of the same page, as transit's is: gallery is another look at the same pages.
+const canonicalPath = Astro.url.pathname.replace(/^\/gallery(?=\/|$)/, '') || '/';
+const canonical = new URL(canonicalPath, Astro.site).href;
+const ogAbs = new URL(ogImage ?? '/assets/images/og.png', Astro.site).href;
+---
+<html lang="en" class="theme-gallery" data-page={page}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {/* Hidden until it is linked from the other themes (stage 2 of its release removes this). */}
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="author" content="rohan.jk" />
+    <link rel="canonical" href={canonical} />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:site_name" content="rohan.jk" />
+    <meta property="og:image" content={ogAbs} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogAbs} />
+
+    {/* Regular and Medium paint the first screen; without the preload the first paint was in the fallback and
+        swapped 0.2 to 0.8s later (measured on the prototype). Light and Bold load when used. */}
+    <link rel="preload" as="font" type="font/otf" href="/fonts/gallery/NeueMontreal-Regular.otf" crossorigin />
+    <link rel="preload" as="font" type="font/otf" href="/fonts/gallery/NeueMontreal-Medium.otf" crossorigin />
+    <meta name="theme-color" content="#f4f3f1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="any" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    {/* The palette, before the first paint: dawn (default) or dusk, the visitor's choice from the switch in the
+        bottom bar (localStorage site:galleryPalette). Chosen again after each ClientRouter swap (the swap gives
+        <html> the new page's attributes, which carry none) and on a page restored from the back/forward
+        cache (it may have been changed on another page since). */}
+    <script is:inline>
+      (function () {
+        var root = document.documentElement;
+        function choose() {
+          var stored = null;
+          try { stored = localStorage.getItem('site:galleryPalette'); } catch (e) { /* private mode */ }
+          root.dataset.palette = stored === 'dusk' ? 'dusk' : 'dawn';
+        }
+        choose();
+        document.addEventListener('astro:after-swap', choose);
+        addEventListener('pageshow', function (e) { if (e.persisted) choose(); });
+      })();
+    </script>
+    <ClientRouter />
+    <Analytics />
+  </head>
+  <body>
+    <a class="gl-skip" href="#gl-main">Skip to content</a>
+    <main id="gl-main"><slot /></main>
+  </body>
+</html>

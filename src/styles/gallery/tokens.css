@@ -1,0 +1,49 @@
+/* gallery: fonts and tokens. Loaded only by GalleryLayout, so nothing here reaches the other themes; every
+   rule is still scoped under html.theme-gallery (the @font-face rules cannot be, and are harmless elsewhere:
+   a face is fetched only when an element on the page uses it).
+
+   Ported from the prototype's site.css (redesign-lab/19-panels-steps), "fonts" and "tokens":
+   - Neue Montreal for every visitor, served as the .otf files it came as (the owner's call, Dec 2026). The
+     design's weights map by range onto the four files: 100 Light; 300 and 400 Regular; 500 Medium; 700
+     Bold. The design was drawn in Helvetica Neue Light (300); this family's Light is thinner, and the owner
+     chose its Regular for those places, so 300 resolves to Regular and no weight in the sheets changes.
+     Regular and Medium are preloaded by GalleryLayout; Light and Bold load when used.
+   - Fallbacks as the prototype lists them. Geist Mono is the label and code face. */
+@font-face { font-family: "Neue Montreal"; src: url(/fonts/gallery/NeueMontreal-Light.otf) format("opentype"); font-weight: 100 299; font-display: swap; }
+@font-face { font-family: "Neue Montreal"; src: url(/fonts/gallery/NeueMontreal-Regular.otf) format("opentype"); font-weight: 300 499; font-display: swap; }
+@font-face { font-family: "Neue Montreal"; src: url(/fonts/gallery/NeueMontreal-Medium.otf) format("opentype"); font-weight: 500 649; font-display: swap; }
+@font-face { font-family: "Neue Montreal"; src: url(/fonts/gallery/NeueMontreal-Bold.otf) format("opentype"); font-weight: 650 900; font-display: swap; }
+@font-face { font-family: "Inter Tight"; src: url(/fonts/gallery/inter-tight.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Geist Mono"; src: url(/fonts/gallery/geist-mono.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+
+html.theme-gallery {
+  --grot: "Neue Montreal", "Helvetica Neue", "Inter Tight", Helvetica, Arial, sans-serif;
+  --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --pad: clamp(18px, 3.4vw, 48px);
+  --out: cubic-bezier(.2, .7, .2, 1);
+  --drop: cubic-bezier(.7, 0, .2, 1); /* every change on home's stage and on the music page (their --ease) */
+  /* The panel pages' shared scale. --dim is .7 because it is used on text: ink at .7 is 4.6:1 on the red
+     category panel, the least of the four, over WCAG AA's 4.5. Do not lower it without measuring. */
+  --t-note: 13.5px; --t-small: 15px; --t-read: 17px; --t-pill: 14px; --t-pill-s: 13px;
+  --pn-pad: 26px; --dim: .7; --hair: color-mix(in srgb, currentColor 24%, transparent);
+}
+
+/* Palettes: dawn (the default; the prototype's "pastel") and dusk. Chosen by data-palette on <html>, set
+   before the first paint by GalleryLayout's inline script (storage key site:galleryPalette). A control may
+   also carry data-palette to paint itself in that palette (the switch's cells), hence the descendant form.
+   Not palette colours, and the same in both: a painting's paper and its ink (--card*). */
+html.theme-gallery, html.theme-gallery [data-palette] {
+  --card: #fbdbae; /* a painting's paper where its own is not known */
+  --card-ink: #17130f;
+  --card-soft: rgba(23, 19, 15, .62); /* 4.8:1 on the first screen's card */
+  /* the home page's colour panels: the panel, the line drawings and small text on it, the large words on it */
+  --leaf: var(--a1); --leaf-ink: var(--ink); --leaf-word: var(--ground);
+}
+/* dawn: grey, white and black. Also the palette with no attribute (no script). */
+html.theme-gallery, html.theme-gallery[data-palette="dawn"], html.theme-gallery [data-palette="dawn"] {
+  --ground: #f4f3f1; --alt: #e3e2df; --ink: #1a1a1a; --muted: #6b6a66; --a1: #bccde6; --leaf-word: var(--ink);
+}
+/* dusk: dark */
+html.theme-gallery[data-palette="dusk"], html.theme-gallery [data-palette="dusk"] {
+  --ground: #17171a; --alt: #232329; --ink: #ecebe7; --muted: #a3a2a8; --a1: #e3a59c; --leaf-ink: var(--ground); --leaf-word: var(--ground);
+}

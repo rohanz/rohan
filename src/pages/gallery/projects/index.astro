@@ -1,0 +1,12 @@
+---
+// gallery projects: a stub from the scaffold (G0). The projects slice replaces the body.
+// Listed projects only, as in classic's production build (unlisted ones stay reachable by URL).
+import GalleryLayout from '../../../layouts/GalleryLayout.astro';
+import { getCollection } from 'astro:content';
+import { PROJECTS_DESCRIPTION } from '../../../data/page-meta';
+const listed = (await getCollection('projects')).filter((p) => !p.data.unlisted);
+---
+<GalleryLayout ogImage="/assets/images/og/section-projects.png" title="projects - rohan.jk" description={PROJECTS_DESCRIPTION} page="projects">
+  <h1>projects</h1>
+  <p>{listed.length} projects</p>
+</GalleryLayout>
