@@ -785,3 +785,36 @@ for (const kind of ['opened', 'reloaded'] as const) {
     expect(playedIn(lines).filter((n) => n !== 'detent-plastic')).toEqual(['click', 'notch-go', 'fold']);
   });
 }
+
+// Sound switched on while soundfeel's code is still on its way, and arriving after the browser stopped counting
+// that press: soundfeel could not start its audio then, so the next press on the switch must start it (and keep
+// sound on), not be taken as "off".
+test('on before soundfeel arrives, arriving too late to start: the next press on the switch starts it', async ({ page }) => {
+  test.setTimeout(60_000);
+  await setUp(page);
+  // soundfeel's chunk (the only code with "[soundfeel]" in it) held back past the press's activation
+  await page.route('**/_astro/*.js', async (route) => {
+    const response = await route.fetch();
+    const body = await response.text();
+    if (body.includes('[soundfeel]')) await new Promise((r) => setTimeout(r, ACTIVATION_MS + 1500));
+    await route.fulfill({ response, body });
+  });
+  await page.goto('/gallery/projects');
+  const toggle = await middle(page, '.bar-sound');
+  await page.waitForTimeout(ACTIVATION_MS);
+  await page.mouse.move(toggle.x, toggle.y, { steps: 3 });
+  await page.mouse.down();
+  await page.mouse.up();
+  // soundfeel arrives, too late for that press: on, but nothing could play
+  await page.waitForTimeout(ACTIVATION_MS + 3000);
+  await expect(page.locator('.bar-sound')).toHaveAttribute('aria-pressed', 'true');
+  const from = (await page.evaluate(() => (window as unknown as { __heard: unknown[] }).__heard.length));
+  await page.waitForTimeout(ACTIVATION_MS); // and no Playwright call counts as a press
+  await page.mouse.down();
+  await page.mouse.up();
+  await page.waitForTimeout(500);
+  await expect(page.locator('.bar-sound')).toHaveAttribute('aria-pressed', 'true');
+  const lines = await heard(page);
+  expect(askedIn(lines, from, { hovers: false })).toEqual(['soundOn bloom {"note":1,"level":0.8}']);
+  expect(playedIn(lines, from)).toContain('bloom');
+});

@@ -68,8 +68,13 @@ const load = () => (loading ??= import('soundfeel/core').then((m) => {
   if (wanted) m.setEnabled(true);
   if (greet) {
     greet = false;
-    started = true;
-    play('soundOn', TABLE.soundOn());
+    // Only while the browser still counts the press that switched sound on can audio start (a slow fetch can
+    // outlast it). If it could not, the next press on the switch starts it (soundfeel takes a press on a switch
+    // that is on but not started as "start"), and that press greets instead.
+    if (navigator.userActivation?.isActive ?? true) {
+      started = true;
+      play('soundOn', TABLE.soundOn());
+    }
   }
   return m;
 }, () => {
@@ -127,8 +132,10 @@ listen(window, 'click', (e) => {
   }
   const was = lib.isEnabled();
   if (was && started) play('soundOff', TABLE.soundOff());
+  // After soundfeel's own handler: sound now on means this press switched it on, or started audio that was on
+  // but could not start before (was && !started); either way it is greeted.
   setTimeout(() => {
-    if (was || !lib?.isEnabled()) return;
+    if (!lib?.isEnabled() || (was && started)) return;
     started = true;
     play('soundOn', TABLE.soundOn());
   });
