@@ -70,3 +70,42 @@ export function projectSlugs(): { all: string[]; listed: string[] } {
   const slug = (file: string) => file.slice(0, -3);
   return { all: files.map(slug), listed: listed.map(slug) };
 }
+
+/** For page.evaluate (runs IN THE PAGE, so it must stay self-contained): every piece of visible text under `within` (default the body) that falls short of WCAG AA
+ *  (4.5:1, or 3:1 from 24px / 18.66px bold) against what is painted behind it. Counted: the text's colour, every
+ *  ancestor's background colour and opacity and scale. Skipped (not measurable this way): text over a picture
+ *  (.plate) or any background image, and text inside anything inert, hidden or disabled. */
+export function contrastAudit({ within }: { within?: string } = {}) {
+  const probe = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })!;
+  const rgba = (css: string) => { probe.clearRect(0, 0, 1, 1); probe.fillStyle = '#000'; probe.fillStyle = css; probe.fillRect(0, 0, 1, 1); const [r, g, b, a] = probe.getImageData(0, 0, 1, 1).data; return [r, g, b, a / 255]; };
+  const over = (top: number[], under: number[]) => top.slice(0, 3).map((v, k) => v * top[3] + under[k] * (1 - top[3])).concat(1);
+  const lin = (c: number) => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  const lum = (c: number[]) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+  const out: { text: string; ratio: number; need: number; size: number }[] = [];
+  const walk = document.createTreeWalker(within ? document.querySelector(within)! : document.body, NodeFilter.SHOW_TEXT);
+  for (let n: Node | null; (n = walk.nextNode());) {
+    const el = n.parentElement!;
+    if (!(n as Text).data.trim() || el.closest('[inert], :disabled, script, style, .plate') || !el.checkVisibility({ visibilityProperty: true })) continue;
+    const box = el.getBoundingClientRect();
+    if (!box.width || !box.height) continue;
+    const chain: Element[] = [];
+    for (let e: Element | null = el; e; e = e.parentElement) chain.unshift(e);
+    const styles = chain.map((e) => getComputedStyle(e)), grounds = [[255, 255, 255, 1]];
+    if (styles.some((cs) => cs.backgroundImage !== 'none')) continue;
+    for (const cs of styles) grounds.push(over(rgba(cs.backgroundColor), grounds.at(-1)!));
+    const own = styles.at(-1)!;
+    let ink = over(rgba(own.color), grounds.at(-1)!), ground = grounds.at(-1)!, scale = 1, alpha = 1;
+    for (let i = chain.length - 1; i >= 0; i--) {
+      const o = +styles[i].opacity;
+      alpha *= o;
+      ink = over([...ink.slice(0, 3), o], grounds[i]);
+      ground = over([...ground.slice(0, 3), o], grounds[i]);
+      if (styles[i].scale !== 'none') scale *= parseFloat(styles[i].scale);
+    }
+    if (alpha < 0.05) continue; // faded out: a closed row's text
+    const [hi, lo] = [lum(ink), lum(ground)].sort((x, y) => y - x), ratio = (hi + 0.05) / (lo + 0.05);
+    const size = parseFloat(own.fontSize) * scale, need = size >= 24 || (size >= 18.66 && +own.fontWeight >= 700) ? 3 : 4.5;
+    if (ratio < need) out.push({ text: (n as Text).data.trim().slice(0, 30), ratio: +ratio.toFixed(2), need, size: +size.toFixed(1) });
+  }
+  return out;
+}

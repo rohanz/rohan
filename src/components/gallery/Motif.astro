@@ -1,0 +1,47 @@
+---
+// A category's line drawing (shared.css ".motif"; home, the projects cover and cards, a write-up's cover), from the
+// classic home's construction (lib/swiss/home-lines.ts), imported, not copied. `all` is the closing screen's
+// figure: the four drawings two by two, each at 44% and centred in its quarter.
+//
+// Every stroke has pathLength 1 and is one dash; home.css draws it by moving the dash, stroke k of n
+// (--k, --n) one after another. In `all` each stroke keeps its place in its own drawing, so the four draw
+// side by side exactly as the first screen's four separate drawings, not one after another as one long
+// drawing. The shapes are scaled here rather than by a transform: the strokes are non-scaling, and the dash
+// (--dash, home.ts and motif.ts) is measured for the drawing's size on screen, which a scaled group would not be.
+import { HOME_LINES, type Shape } from '../../lib/swiss/home-lines';
+import type { HomeSectionId } from '../../data/home';
+
+interface Props {
+  id: HomeSectionId | 'all';
+}
+const { id } = Astro.props;
+
+type Stroke = Shape & { k: number; n: number };
+const own = (s: HomeSectionId): Stroke[] => HOME_LINES[s].shapes.map((shape, k, all) => ({ ...shape, k, n: all.length }));
+
+/** A shape moved by (dx, dy) and scaled by f: a circle's centre and radius, or every number of a path made of
+ *  one move (M x y) and relative arcs (a rx ry rot large sweep dx dy; the three flags are left alone). */
+function placed(shape: Stroke, dx: number, dy: number, f: number): Stroke {
+  if (shape.c) {
+    const [cx, cy, r] = shape.c;
+    return { ...shape, c: [dx + cx * f, dy + cy * f, r * f] };
+  }
+  const d = shape.d!
+    .replace(/M([\d.]+) ([\d.]+)/, (_, x, y) => `M${+(dx + x * f).toFixed(2)} ${+(dy + y * f).toFixed(2)}`)
+    .replace(/a([\d.]+) ([\d.]+) (\d) (\d) (\d) ([\d.-]+) ([\d.-]+)/g, (_, rx, ry, rot, large, sweep, x, y) =>
+      `a${+(rx * f).toFixed(2)} ${+(ry * f).toFixed(2)} ${rot} ${large} ${sweep} ${+(x * f).toFixed(2)} ${+(y * f).toFixed(2)}`);
+  return { ...shape, d };
+}
+
+const QUARTERS: [HomeSectionId, number, number][] = [['agents', 0, 0], ['products', 1, 0], ['systems', 0, 1], ['audio', 1, 1]];
+const strokes: Stroke[] = id === 'all'
+  ? QUARTERS.flatMap(([q, col, row]) => own(q).map((s) => placed(s, 12 + col * 200, 12 + row * 200, 0.44)))
+  : own(id);
+const n = (v: number) => +v.toFixed(1);
+const style = (s: Stroke) => `--k:${s.k};--n:${s.n};${s.o ? `opacity:${s.o}` : ''}`;
+---
+<svg class="motif" viewBox="0 0 400 400" aria-hidden="true">
+  {strokes.map((s) => s.c
+    ? <circle cx={n(s.c[0])} cy={n(s.c[1])} r={n(s.c[2])} class={s.w} pathLength="1" style={style(s)} />
+    : <path d={s.d} class={s.w} pathLength="1" style={style(s)} />)}
+</svg>

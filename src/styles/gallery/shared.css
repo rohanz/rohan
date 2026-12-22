@@ -38,8 +38,8 @@ html.theme-gallery {
   & .mono { font: 400 11px/1.45 var(--mono); letter-spacing: .06em; text-transform: uppercase; }
   & .muted { color: var(--mut); }
 
-  /* the skip link (GalleryLayout): off screen until focused */
-  & .gl-skip { position: absolute; left: -9999px; top: 12px; z-index: 100; padding: 8px 12px; background: var(--ink); color: var(--ground); }
+  /* the skip link (GalleryLayout): off screen until focused; fixed, so it shows wherever the page is scrolled */
+  & .gl-skip { position: fixed; left: -9999px; top: 12px; z-index: 100; padding: 8px 12px; background: var(--ink); color: var(--ground); }
   & .gl-skip:focus { left: var(--pad); }
 
   /* The line drawings: every stroke has pathLength 1 and is one dash, drawn by moving the dash. --dash is the
@@ -55,6 +55,14 @@ html.theme-gallery {
   & .painting { position: relative; display: block; color: var(--card-ink); text-decoration: none; }
   & .painting img { width: 100%; }
   & .plate { position: absolute; inset: auto 0 0 0; padding: 0 5.2% 3.2%; font: 500 17px/1.15 var(--grot); letter-spacing: -.03em; text-align: center; }
+  /* A hackathon placing: a dark slip with square corners, the same in every palette and on every panel colour
+     (home's .place, a card's and a write-up's .pl; each page places and sizes it). */
+  & :is(.pl, .place) { padding: 6px 12px 7px; background: #1a1a1a; color: #fff; font: 400 15px/1.2 var(--grot); letter-spacing: -.005em; white-space: nowrap; }
+  /* A pill's words (home's chips and "read more", a write-up's buttons, music's), centred by eye from measuring
+     the ink: letter-spacing adds space after the last letter, which this takes back, and lowercase sits low in
+     its line box, so the words go up .07em to share the arrow's middle (measure again if the sizes change). */
+  & .pill-t { margin-right: .01em; translate: 0 -.07em; }
+
   /* a picture's box: its blurred 24px preview until the picture itself has decoded over it */
   & .ph { display: block; background: var(--ph) center / 100% 100% no-repeat; }
   & .ph > img { display: block; width: 100%; height: auto; }

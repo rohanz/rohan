@@ -63,8 +63,21 @@ function on<T extends EventTarget>(target: T, type: string, fn: (e: Event) => vo
   teardown.push(() => target.removeEventListener(type, fn, opts));
 }
 
+/** The skip link moves the focus to <main> without changing the address: a plain #gl-main would replace a hash
+ *  the page keeps state in (a projects filter, a home stop) and, on the router, count as a navigation. */
+function skipToMain(e: Event) {
+  const main = document.getElementById('gl-main');
+  if (!main) return;
+  e.preventDefault();
+  main.tabIndex = -1;
+  main.focus({ preventScroll: true });
+  main.scrollIntoView();
+}
+
 function initPage() {
   markCurrent();
+  const skip = document.querySelector('.gl-skip');
+  if (skip) on(skip, 'click', skipToMain);
   placeBar();
   on(window, 'scroll', placeBar, { passive: true });
   on(window, 'resize', placeBar);
