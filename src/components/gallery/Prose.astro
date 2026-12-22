@@ -1,0 +1,9 @@
+---
+// A write-up's rendered Markdown with its same-site links made gallery's (lib/gallery/prose-links.ts).
+import { getCollection } from 'astro:content';
+import { galleryPages, galleryProseLinks } from '../../lib/gallery/prose-links';
+
+const pages = galleryPages((await getCollection('projects')).map((p) => p.id));
+const html = await Astro.slots.render('default');
+---
+<Fragment set:html={galleryProseLinks(html, pages)} />

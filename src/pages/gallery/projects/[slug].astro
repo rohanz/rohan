@@ -10,6 +10,7 @@ import { getProjectNav, type NavItem } from '../../../lib/projectNav';
 import { projectOgImage } from '../../../lib/project-og';
 import { linkAttrs, projectLinks } from '../../../lib/project-links';
 import Motif from '../../../components/gallery/Motif.astro';
+import Prose from '../../../components/gallery/Prose.astro';
 import { categoryOf, paintingOf } from '../../../data/gallery';
 import { paperOf } from '../../../lib/gallery/art';
 import '../../../styles/gallery/article.css';
@@ -139,7 +140,7 @@ const RIGHT = '<svg class="pg-arrow" viewBox="0 0 10 10" aria-hidden="true"><pat
         </nav>
       </div>
       <article class="pp-prose" data-prose>
-        <Content />
+        <Prose><Content /></Prose>
       </article>
     </section>
 

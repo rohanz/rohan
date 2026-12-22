@@ -55,7 +55,7 @@ test('gallery builds exactly the write-ups classic builds', () => {
   expect(gallery).toEqual([...projectSlugs().all].sort());
 });
 
-test('no gallery page links an unlisted write-up', async ({ page }) => {
+test('no gallery page links an unlisted write-up, or a page outside gallery other than by its theme menu', async ({ page }) => {
   const { all, listed } = projectSlugs();
   const unlisted = all.filter((slug) => !listed.includes(slug));
   for (const path of [...GALLERY_SECTIONS, ...all.map((slug) => `/gallery/projects/${slug}/`)]) {
@@ -66,12 +66,22 @@ test('no gallery page links an unlisted write-up', async ({ page }) => {
     // for the page's own slug. Blueprint's entry links carry their path in ?p=.
     const own = path.match(/\/projects\/([^/]+)\/$/)?.[1];
     const links = await page.locator('a[href]').evaluateAll((as) => as
-      .filter((a) => !a.closest('[data-prose]') && !a.getAttribute('href')!.startsWith('#'))
+      .filter((a) => !a.getAttribute('href')!.startsWith('#'))
       .map((a) => {
         const url = new URL((a as HTMLAnchorElement).href);
-        return { to: url.searchParams.get('p') ?? url.pathname, menu: Boolean(a.closest('.theme-menu')) };
+        return {
+          to: url.searchParams.get('p') ?? url.pathname,
+          path: url.pathname,
+          here: url.origin === location.origin,
+          menu: Boolean(a.closest('.theme-menu')),
+          prose: Boolean(a.closest('[data-prose]')),
+        };
       }));
-    for (const { to, menu } of links) {
+    for (const { to, path: linked, here, menu, prose } of links) {
+      // Every page a gallery page links on this site is a gallery page (the write-ups' own links are rewritten at
+      // build time, components/gallery/Prose.astro): only the theme menu leaves, and files are not pages.
+      if (here && !menu && !/\.[a-z0-9]+$/i.test(linked)) expect(linked, `${path} links ${linked}`).toMatch(/^\/gallery(\/|$)/);
+      if (prose) continue;
       const slug = to.match(/^(?:\/[a-z]+)?\/projects\/([^/]+)\/?$/)?.[1];
       if (menu && slug === own) continue;
       expect(unlisted, `${path} links ${to}`).not.toContain(slug);
