@@ -2,12 +2,14 @@
 // classic / transit / blueprint. Pure draw functions over an already-sized
 // context — no DOM, no theme lookup. See `palette.ts` for the token contract.
 //
-// A palette with `tones` (gallery) is drawn by the `*Toned` functions at the
-// end of this file instead: a different series language (dashes, weights, end
-// labels, mono figures) that would otherwise thread a branch through every
-// line. The other themes never reach them, so their calls stay exactly as
-// recorded in `render-parity.test.ts`. A change to what a chart PLOTS (scales,
-// data, cursor) must be made in both versions.
+// What each chart plots (its scales, the OLS segments and clip markers, the
+// wedge) lives once, in the `*Frame` and `trace*` helpers. How it is drawn has
+// two versions: the one below for classic / transit / blueprint, whose calls
+// are pinned by `render-parity.test.ts`, and the `*Toned` functions at the end
+// for a palette with `tones` (gallery). The toned language differs in nearly
+// every styling call and in draw order (dashes, weights, pixel-snapped
+// hairlines, end labels, a bracket, the figures face), so role-gating it into
+// one routine would put a branch on most lines; the split keeps each readable.
 
 import type { VisualPalette, VisualTones } from './palette';
 
@@ -24,10 +26,36 @@ export const LOOKAHEAD_HEIGHT = 260;
 /** Left/right padding the crosshair hit test also uses. */
 export const LOOKAHEAD_PAD = { l: 44, r: 14 };
 
+type Scale = (v: number) => number;
+type LookaheadSeries = { dates: string[]; cheatEq: number[]; honestEq: number[]; holdEq: number[] };
+
+/** The lookahead chart's scales; both versions plot through these. */
+function lookaheadFrame(w: number, lr: { l: number; r: number }, { cheatEq, honestEq, holdEq }: LookaheadSeries) {
+  const n = cheatEq.length;
+  const h = LOOKAHEAD_HEIGHT;
+  const pad = { l: lr.l, r: lr.r, t: 14, b: 26 };
+  const pw = w - pad.l - pad.r;
+  const ph = h - pad.t - pad.b;
+  const maxV = Math.max(cheatEq[n - 1], honestEq[n - 1], holdEq[n - 1]) * 1.05;
+  const minV = 0.9;
+  const x: Scale = (i) => pad.l + (i / (n - 1)) * pw;
+  const y: Scale = (v) => pad.t + (1 - (v - minV) / (maxV - minV)) * ph;
+  return { n, h, pad, maxV, gridStep: maxV > 2.5 ? 0.5 : 0.25, x, y };
+}
+
+/** Begins a path through one series (the caller strokes it). */
+function path(ctx: CanvasRenderingContext2D, n: number, x: Scale, y: Scale, values: number[]) {
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    if (i === 0) ctx.moveTo(x(i), y(values[i]));
+    else ctx.lineTo(x(i), y(values[i]));
+  }
+}
+
 export function drawLookahead(
   ctx: CanvasRenderingContext2D,
   { w, palette }: QlfDrawOptions,
-  series: { dates: string[]; cheatEq: number[]; honestEq: number[]; holdEq: number[] },
+  series: LookaheadSeries,
   cursor: number | null,
   /** The curves' names; only a toned palette draws them (at the curves' right-hand ends). */
   labels?: { cheat: string; honest: string; hold: string },
@@ -36,23 +64,13 @@ export function drawLookahead(
   const qlText = palette.ink;
   const c = palette.qlf;
   const { dates, cheatEq, honestEq, holdEq } = series;
-  const n = cheatEq.length;
-  const h = LOOKAHEAD_HEIGHT;
+  const { n, h, pad, maxV, gridStep, x, y } = lookaheadFrame(w, LOOKAHEAD_PAD, series);
   ctx.clearRect(0, 0, w, h);
-
-  const pad = { l: LOOKAHEAD_PAD.l, r: LOOKAHEAD_PAD.r, t: 14, b: 26 };
-  const pw = w - pad.l - pad.r;
-  const ph = h - pad.t - pad.b;
-  const maxV = Math.max(cheatEq[n - 1], honestEq[n - 1], holdEq[n - 1]) * 1.05;
-  const minV = 0.9;
-  const x = (i: number) => pad.l + (i / (n - 1)) * pw;
-  const y = (v: number) => pad.t + (1 - (v - minV) / (maxV - minV)) * ph;
 
   ctx.strokeStyle = qlText(0.12);
   ctx.fillStyle = qlText(0.5);
   ctx.font = `600 11px ${palette.fonts.ui}`;
   ctx.lineWidth = 1;
-  const gridStep = maxV > 2.5 ? 0.5 : 0.25;
   for (let g = 1; g <= maxV; g += gridStep) {
     ctx.beginPath();
     ctx.moveTo(pad.l, y(g));
@@ -71,11 +89,7 @@ export function drawLookahead(
     ctx.globalAlpha = alpha;
     ctx.strokeStyle = color;
     ctx.lineWidth = width;
-    ctx.beginPath();
-    for (let i = 0; i < n; i++) {
-      if (i === 0) ctx.moveTo(x(i), y(eq[i]));
-      else ctx.lineTo(x(i), y(eq[i]));
-    }
+    path(ctx, n, x, y, eq);
     ctx.stroke();
     ctx.restore();
   }
@@ -117,10 +131,64 @@ export const KALMAN_PAD = { l: 44, r: 14 };
 export const KALMAN_Y_LO = -0.5;
 export const KALMAN_Y_HI = 1.5;
 
+type KalmanSeries = { dates: string[]; kalman_beta: number[]; ols: Array<number | null> };
+
+/** The Kalman chart's scales; both versions plot through these. */
+function kalmanFrame(w: number, lr: { l: number; r: number }, n: number) {
+  const h = KALMAN_HEIGHT;
+  const pad = { l: lr.l, r: lr.r, t: 22, b: 26 };
+  const pw = w - pad.l - pad.r;
+  const ph = h - pad.t - pad.b;
+  const lo = KALMAN_Y_LO;
+  const hi = KALMAN_Y_HI;
+  const x: Scale = (i) => pad.l + (i / (n - 1)) * pw;
+  const y: Scale = (v) => pad.t + (1 - (v - lo) / (hi - lo)) * ph;
+  const yClamped: Scale = (v) => y(Math.max(lo, Math.min(hi, v)));
+  return { h, pad, ph, lo, hi, x, y, yClamped };
+}
+
+/**
+ * Begins the rolling-OLS path (the caller strokes it): nulls (window not yet
+ * full) break the line, values outside the range are clamped to its edge.
+ */
+function traceOls(ctx: CanvasRenderingContext2D, ols: Array<number | null>, x: Scale, yClamped: Scale) {
+  ctx.beginPath();
+  let pen = false;
+  for (let i = 0; i < ols.length; i++) {
+    if (ols[i] === null) { pen = false; continue; }
+    const yy = yClamped(ols[i] as number);
+    if (!pen) { ctx.moveTo(x(i), yy); pen = true; }
+    else ctx.lineTo(x(i), yy);
+  }
+}
+
+/** A small triangle at the top or bottom edge for each OLS value outside the range. */
+function markOlsClips(
+  ctx: CanvasRenderingContext2D,
+  ols: Array<number | null>,
+  color: string,
+  f: { lo: number; hi: number; x: Scale; top: number; bottom: number },
+) {
+  ctx.fillStyle = color;
+  for (let i = 0; i < ols.length; i++) {
+    const v = ols[i];
+    if (v === null || (v >= f.lo && v <= f.hi)) continue;
+    const above = v > f.hi;
+    const ex = f.x(i);
+    const ey = above ? f.top : f.bottom;
+    ctx.beginPath();
+    ctx.moveTo(ex, ey);
+    ctx.lineTo(ex - 3.5, ey + (above ? 6 : -6));
+    ctx.lineTo(ex + 3.5, ey + (above ? 6 : -6));
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
 export function drawKalman(
   ctx: CanvasRenderingContext2D,
   { w, palette }: QlfDrawOptions,
-  km: { dates: string[]; kalman_beta: number[]; ols: Array<number | null> },
+  km: KalmanSeries,
   splitIdx: number,
   cursor: number | null,
 ): void {
@@ -129,17 +197,8 @@ export function drawKalman(
   const c = palette.qlf;
   const { dates, kalman_beta, ols } = km;
   const n = dates.length;
-  const h = KALMAN_HEIGHT;
+  const { h, pad, ph, lo, hi, x, y, yClamped } = kalmanFrame(w, KALMAN_PAD, n);
   ctx.clearRect(0, 0, w, h);
-
-  const pad = { l: KALMAN_PAD.l, r: KALMAN_PAD.r, t: 22, b: 26 };
-  const pw = w - pad.l - pad.r;
-  const ph = h - pad.t - pad.b;
-  const lo = KALMAN_Y_LO;
-  const hi = KALMAN_Y_HI;
-  const x = (i: number) => pad.l + (i / (n - 1)) * pw;
-  const y = (v: number) => pad.t + (1 - (v - lo) / (hi - lo)) * ph;
-  const yClamped = (v: number) => y(Math.max(lo, Math.min(hi, v)));
 
   ctx.strokeStyle = qlText(0.12);
   ctx.fillStyle = qlText(0.5);
@@ -175,38 +234,14 @@ export function drawKalman(
   // outside the clamped range are clipped with edge markers
   ctx.strokeStyle = c.ols;
   ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  let pen = false;
-  for (let i = 0; i < n; i++) {
-    if (ols[i] === null) { pen = false; continue; }
-    const yy = yClamped(ols[i] as number);
-    if (!pen) { ctx.moveTo(x(i), yy); pen = true; }
-    else ctx.lineTo(x(i), yy);
-  }
+  traceOls(ctx, ols, x, yClamped);
   ctx.stroke();
-  ctx.fillStyle = c.ols;
-  for (let i = 0; i < n; i++) {
-    const v = ols[i];
-    if (v === null || (v >= lo && v <= hi)) continue;
-    const above = v > hi;
-    const ex = x(i);
-    const ey = above ? pad.t : h - pad.b;
-    ctx.beginPath();
-    ctx.moveTo(ex, ey);
-    ctx.lineTo(ex - 3.5, ey + (above ? 6 : -6));
-    ctx.lineTo(ex + 3.5, ey + (above ? 6 : -6));
-    ctx.closePath();
-    ctx.fill();
-  }
+  markOlsClips(ctx, ols, c.ols, { lo, hi, x, top: pad.t, bottom: h - pad.b });
 
   // kalman track
   ctx.strokeStyle = c.kalman;
   ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  for (let i = 0; i < n; i++) {
-    if (i === 0) ctx.moveTo(x(i), y(kalman_beta[i]));
-    else ctx.lineTo(x(i), y(kalman_beta[i]));
-  }
+  path(ctx, n, x, y, kalman_beta);
   ctx.stroke();
 
   // crosshair cursor
@@ -238,27 +273,41 @@ export function drawKalman(
 export const SURVIVORSHIP_HEIGHT = 250;
 export const SURVIVORSHIP_PAD = { l: 44, r: 60 };
 
+type SurvivorshipSeries = { dates: string[]; survivors: number[]; rsp: number[] };
+
+/** The survivorship chart's scales and end gap; both versions plot through these. */
+function survivorshipFrame(w: number, lr: { l: number; r: number }, { survivors, rsp }: SurvivorshipSeries) {
+  const n = survivors.length;
+  const h = SURVIVORSHIP_HEIGHT;
+  const pad = { l: lr.l, r: lr.r, t: 14, b: 26 };
+  const pw = w - pad.l - pad.r;
+  const ph = h - pad.t - pad.b;
+  const maxV = Math.max(survivors[n - 1], rsp[n - 1]) * 1.05;
+  const x: Scale = (i) => pad.l + (i / (n - 1)) * pw;
+  const y: Scale = (v) => pad.t + (1 - (v - 0.9) / (maxV - 0.9)) * ph;
+  return { n, h, pad, maxV, x, y, endGapPct: (survivors[n - 1] / rsp[n - 1] - 1) * 100 };
+}
+
+/** Begins the closed path of the wedge between the two curves (the caller fills it). */
+function traceWedge(ctx: CanvasRenderingContext2D, n: number, x: Scale, y: Scale, { survivors, rsp }: SurvivorshipSeries) {
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) ctx.lineTo(x(i), y(survivors[i]));
+  for (let i = n - 1; i >= 0; i--) ctx.lineTo(x(i), y(rsp[i]));
+  ctx.closePath();
+}
+
 export function drawSurvivorship(
   ctx: CanvasRenderingContext2D,
   { w, palette }: QlfDrawOptions,
-  sv: { dates: string[]; survivors: number[]; rsp: number[] },
+  sv: SurvivorshipSeries,
   cursor: number | null,
 ): void {
   if (palette.tones) { drawSurvivorshipToned(ctx, w, palette, palette.tones, sv, cursor); return; }
   const qlText = palette.ink;
   const c = palette.qlf;
   const { dates, survivors, rsp } = sv;
-  const n = dates.length;
-  const endGapPct = (survivors[n - 1] / rsp[n - 1] - 1) * 100;
-  const h = SURVIVORSHIP_HEIGHT;
+  const { n, h, pad, maxV, x, y, endGapPct } = survivorshipFrame(w, SURVIVORSHIP_PAD, sv);
   ctx.clearRect(0, 0, w, h);
-
-  const pad = { l: SURVIVORSHIP_PAD.l, r: SURVIVORSHIP_PAD.r, t: 14, b: 26 };
-  const pw = w - pad.l - pad.r;
-  const ph = h - pad.t - pad.b;
-  const maxV = Math.max(survivors[n - 1], rsp[n - 1]) * 1.05;
-  const x = (i: number) => pad.l + (i / (n - 1)) * pw;
-  const y = (v: number) => pad.t + (1 - (v - 0.9) / (maxV - 0.9)) * ph;
 
   ctx.strokeStyle = qlText(0.12);
   ctx.fillStyle = qlText(0.5);
@@ -278,21 +327,14 @@ export function drawSurvivorship(
   });
 
   // shaded wedge between the curves
-  ctx.beginPath();
-  for (let i = 0; i < n; i++) ctx.lineTo(x(i), y(survivors[i]));
-  for (let i = n - 1; i >= 0; i--) ctx.lineTo(x(i), y(rsp[i]));
-  ctx.closePath();
+  traceWedge(ctx, n, x, y, sv);
   ctx.fillStyle = c.wedgeFill;
   ctx.fill();
 
   function plot(seriesValues: number[], color: string) {
     ctx.strokeStyle = color;
     ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    for (let i = 0; i < n; i++) {
-      if (i === 0) ctx.moveTo(x(i), y(seriesValues[i]));
-      else ctx.lineTo(x(i), y(seriesValues[i]));
-    }
+    path(ctx, n, x, y, seriesValues);
     ctx.stroke();
   }
   plot(survivors, c.survivors);
@@ -354,8 +396,6 @@ export function qlfPads(palette: VisualPalette) {
 const DASH_FLAWED = [7, 4];
 const DOTS = [1, 3.5];
 
-type Scale = (v: number) => number;
-
 const figuresFont = (palette: VisualPalette, px: number) =>
   `400 ${px}px ${palette.fonts.figures ?? palette.fonts.ui}`;
 
@@ -385,14 +425,6 @@ function dateTicks(ctx: CanvasRenderingContext2D, labels: string[], x: Scale, n:
     ctx.textAlign = i === 0 ? 'left' : (i === n - 1 ? 'right' : 'center');
     ctx.fillText(labels[i], x(i), y);
   });
-}
-
-function path(ctx: CanvasRenderingContext2D, n: number, x: Scale, y: Scale, values: number[]) {
-  ctx.beginPath();
-  for (let i = 0; i < n; i++) {
-    if (i === 0) ctx.moveTo(x(i), y(values[i]));
-    else ctx.lineTo(x(i), y(values[i]));
-  }
 }
 
 function stroke(ctx: CanvasRenderingContext2D, color: string, width: number, dash: number[] = []) {
@@ -428,26 +460,16 @@ function drawLookaheadToned(
   w: number,
   palette: VisualPalette,
   t: VisualTones,
-  series: { dates: string[]; cheatEq: number[]; honestEq: number[]; holdEq: number[] },
+  series: LookaheadSeries,
   cursor: number | null,
   labels?: { cheat: string; honest: string; hold: string },
 ): void {
   const c = palette.qlf;
   const { dates, cheatEq, honestEq, holdEq } = series;
-  const n = cheatEq.length;
-  const h = LOOKAHEAD_HEIGHT;
+  const { n, h, pad, maxV, gridStep, x, y } = lookaheadFrame(w, qlfPads(palette).lookahead, series);
   ctx.clearRect(0, 0, w, h);
 
-  const pad = { ...qlfPads(palette).lookahead, t: 14, b: 26 };
-  const pw = w - pad.l - pad.r;
-  const ph = h - pad.t - pad.b;
-  const maxV = Math.max(cheatEq[n - 1], honestEq[n - 1], holdEq[n - 1]) * 1.05;
-  const minV = 0.9;
-  const x = (i: number) => pad.l + (i / (n - 1)) * pw;
-  const y = (v: number) => pad.t + (1 - (v - minV) / (maxV - minV)) * ph;
-
   axisStyle(ctx, palette, t);
-  const gridStep = maxV > 2.5 ? 0.5 : 0.25;
   for (let g = 1; g <= maxV; g += gridStep) {
     gridLine(ctx, pad.l, w - pad.r, y(g));
     ctx.textAlign = 'right';
@@ -485,24 +507,15 @@ function drawKalmanToned(
   w: number,
   palette: VisualPalette,
   t: VisualTones,
-  km: { dates: string[]; kalman_beta: number[]; ols: Array<number | null> },
+  km: KalmanSeries,
   splitIdx: number,
   cursor: number | null,
 ): void {
   const c = palette.qlf;
   const { dates, kalman_beta, ols } = km;
   const n = dates.length;
-  const h = KALMAN_HEIGHT;
+  const { h, pad, ph, lo, hi, x, y, yClamped } = kalmanFrame(w, qlfPads(palette).kalman, n);
   ctx.clearRect(0, 0, w, h);
-
-  const pad = { ...qlfPads(palette).kalman, t: 22, b: 26 };
-  const pw = w - pad.l - pad.r;
-  const ph = h - pad.t - pad.b;
-  const lo = KALMAN_Y_LO;
-  const hi = KALMAN_Y_HI;
-  const x = (i: number) => pad.l + (i / (n - 1)) * pw;
-  const y = (v: number) => pad.t + (1 - (v - lo) / (hi - lo)) * ph;
-  const yClamped = (v: number) => y(Math.max(lo, Math.min(hi, v)));
 
   // selection window: a faint ink wash behind the whole 2016-2020 region, with
   // a crisp boundary where trading begins. Not the accent: thinned over a dark
@@ -524,31 +537,10 @@ function drawKalmanToned(
   ctx.lineTo(Math.round(sx) + 0.5, h - pad.b);
   ctx.stroke();
 
-  // 250-day rolling OLS: thin, deliberately jagged; nulls (window not yet
-  // full) break the line, values outside the clamped range get edge markers
-  ctx.beginPath();
-  let pen = false;
-  for (let i = 0; i < n; i++) {
-    if (ols[i] === null) { pen = false; continue; }
-    const yy = yClamped(ols[i] as number);
-    if (!pen) { ctx.moveTo(x(i), yy); pen = true; }
-    else ctx.lineTo(x(i), yy);
-  }
+  // 250-day rolling OLS: thin, deliberately jagged
+  traceOls(ctx, ols, x, yClamped);
   stroke(ctx, c.ols, 1.25);
-  ctx.fillStyle = c.ols;
-  for (let i = 0; i < n; i++) {
-    const v = ols[i];
-    if (v === null || (v >= lo && v <= hi)) continue;
-    const above = v > hi;
-    const ex = x(i);
-    const ey = above ? pad.t : h - pad.b;
-    ctx.beginPath();
-    ctx.moveTo(ex, ey);
-    ctx.lineTo(ex - 3.5, ey + (above ? 6 : -6));
-    ctx.lineTo(ex + 3.5, ey + (above ? 6 : -6));
-    ctx.closePath();
-    ctx.fill();
-  }
+  markOlsClips(ctx, ols, c.ols, { lo, hi, x, top: pad.t, bottom: h - pad.b });
 
   path(ctx, n, x, y, kalman_beta);
   stroke(ctx, c.kalman, 2.25);
@@ -566,22 +558,13 @@ function drawSurvivorshipToned(
   w: number,
   palette: VisualPalette,
   t: VisualTones,
-  sv: { dates: string[]; survivors: number[]; rsp: number[] },
+  sv: SurvivorshipSeries,
   cursor: number | null,
 ): void {
   const c = palette.qlf;
   const { dates, survivors, rsp } = sv;
-  const n = dates.length;
-  const endGapPct = (survivors[n - 1] / rsp[n - 1] - 1) * 100;
-  const h = SURVIVORSHIP_HEIGHT;
+  const { n, h, pad, maxV, x, y, endGapPct } = survivorshipFrame(w, qlfPads(palette).survivorship, sv);
   ctx.clearRect(0, 0, w, h);
-
-  const pad = { ...qlfPads(palette).survivorship, t: 14, b: 26 };
-  const pw = w - pad.l - pad.r;
-  const ph = h - pad.t - pad.b;
-  const maxV = Math.max(survivors[n - 1], rsp[n - 1]) * 1.05;
-  const x = (i: number) => pad.l + (i / (n - 1)) * pw;
-  const y = (v: number) => pad.t + (1 - (v - 0.9) / (maxV - 0.9)) * ph;
 
   axisStyle(ctx, palette, t);
   for (let g = 1; g <= maxV; g += 1) {
@@ -592,10 +575,7 @@ function drawSurvivorshipToned(
   dateTicks(ctx, dates.map((d) => d.slice(0, 7)), x, n, h - 8);
 
   // the wedge between the curves, a flat block of the accent's area colour
-  ctx.beginPath();
-  for (let i = 0; i < n; i++) ctx.lineTo(x(i), y(survivors[i]));
-  for (let i = n - 1; i >= 0; i--) ctx.lineTo(x(i), y(rsp[i]));
-  ctx.closePath();
+  traceWedge(ctx, n, x, y, sv);
   ctx.fillStyle = c.wedgeFill;
   ctx.fill();
 

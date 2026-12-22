@@ -1,9 +1,12 @@
 // Canvas renderer for the quantlab-systems article. Pure drawing: the caller
 // owns DOM, sizing, palette selection and animation state.
 //
-// A palette with `tones` (gallery) is drawn by `drawLadderToned` instead, so
-// the other themes' calls stay exactly as they were. A change to the ladder's
-// layout or what it shows must be made in both.
+// The ladder's layout and what it reports (rows, widths, best prices, the
+// footer's words) live once, in `ladderLayout` and `ladderFooter`. A palette
+// with `tones` (gallery) is drawn by `drawLadderToned`: its buy and sell are
+// told apart by form (filled block, outline) rather than by two colours, so
+// nearly every styling call and the draw order differ; one routine would need
+// a branch on most lines. The other themes' calls stay exactly as they were.
 
 import type { VisualPalette, VisualTones } from './palette';
 import type { Book, LobOp, LobTrade } from './qls-lob';
@@ -49,6 +52,40 @@ function rowsFor(book: Book, before: Book): Row[] {
 }
 
 
+/** Geometry shared by both versions of the ladder. */
+function ladderLayout(w: number, book: Book, before: Book) {
+  const h = LADDER_HEIGHT;
+  const rows = rowsFor(book, before);
+  const pad = { t: 46, b: 26 };
+  const midW = Math.min(58, Math.max(40, w * 0.13));
+  const cx = w / 2;
+  const half = cx - midW / 2 - 8;
+  const rowH = Math.min(26, (h - pad.t - pad.b) / Math.max(rows.length, 1));
+  // floored so a single resting order does not stretch across the whole row
+  const maxQty = Math.max(16, ...rows.map((r) => Math.max(r.bidQty + r.bidFilled, r.askQty + r.askFilled)));
+  const bestBid = book.bestBid();
+  const bestAsk = book.bestAsk();
+  const rowY = (i: number) => pad.t + i * rowH + rowH / 2;
+  /** The band between best bid and best ask, under the prices, or null when the book is one-sided or crossed. */
+  const spreadBand = () => {
+    if (bestBid === null || bestAsk === null) return null;
+    const y0 = pad.t + (rows.findIndex((r) => r.price === bestAsk) + 1) * rowH;
+    const y1 = pad.t + rows.findIndex((r) => r.price === bestBid) * rowH;
+    return y1 > y0 ? { x: cx - midW / 2, y: y0, w: midW, h: y1 - y0 } : null;
+  };
+  return { h, rows, midW, cx, half, rowH, maxQty, bestBid, bestAsk, rowY, spreadBand };
+}
+
+/** The footer's two parts: what this step did, and how many orders rest. */
+function ladderFooter(book: Book, trades: LobTrade[], bestBid: number | null, bestAsk: number | null) {
+  const summary = trades.length
+    ? `${trades.length} trade${trades.length > 1 ? 's' : ''}: ${trades.map((t) => `${t.qty} at ${t.price}`).join(' · ')}`
+    : 'no trades this step';
+  const spread = bestBid !== null && bestAsk !== null ? ` · spread ${bestAsk - bestBid}` : '';
+  const open = book.openOrders();
+  return { done: summary + spread, resting: `${open} order${open === 1 ? '' : 's'} resting` };
+}
+
 /**
  * The book as a price ladder: buyers queueing on the left, sellers on the
  * right, one row per price. Bar length is resting quantity; the small numbers
@@ -67,16 +104,8 @@ export function drawLadder(
   op: LobOp,
 ): void {
   if (palette.tones) { drawLadderToned(ctx, w, palette, palette.tones, book, trades, before, op); return; }
-  const h = LADDER_HEIGHT;
+  const { h, rows, midW, cx, half, rowH, maxQty, bestBid, bestAsk, rowY, spreadBand } = ladderLayout(w, book, before);
   ctx.clearRect(0, 0, w, h);
-  const rows = rowsFor(book, before);
-  const pad = { t: 46, b: 26 };
-  const midW = Math.min(58, Math.max(40, w * 0.13));
-  const cx = w / 2;
-  const half = cx - midW / 2 - 8;
-  const rowH = Math.min(26, (h - pad.t - pad.b) / Math.max(rows.length, 1));
-  // floored so a single resting order does not stretch across the whole row
-  const maxQty = Math.max(16, ...rows.map((r) => Math.max(r.bidQty + r.bidFilled, r.askQty + r.askFilled)));
 
   const ui = palette.fonts.ui;
   ctx.textBaseline = 'middle';
@@ -91,9 +120,6 @@ export function drawLadder(
   ctx.textAlign = 'center';
   ctx.fillText('PRICE', cx, 16);
 
-  const bestBid = book.bestBid();
-  const bestAsk = book.bestAsk();
-  const rowY = (i: number) => pad.t + i * rowH + rowH / 2;
   const barH = rowH * 0.68;
 
   rows.forEach((row, i) => {
@@ -163,33 +189,24 @@ export function drawLadder(
     bar(row.askQty, row.askFilled, row.askIds, 1, palette.qlf.ols);
   });
 
-  // the spread band, drawn between best bid and best ask
-  if (bestBid !== null && bestAsk !== null) {
-    const bidRow = rows.findIndex((r) => r.price === bestBid);
-    const askRow = rows.findIndex((r) => r.price === bestAsk);
-    const y0 = pad.t + (askRow + 1) * rowH;
-    const y1 = pad.t + bidRow * rowH;
-    // the band alone carries the spread; its size is reported in the footer,
-    // because a label centred here collides with the price gutter text
-    if (y1 > y0) {
-      ctx.fillStyle = palette.ink(0.05);
-      ctx.fillRect(cx - midW / 2, y0, midW, y1 - y0);
-    }
+  // the spread band, drawn between best bid and best ask. The band alone
+  // carries the spread; its size is reported in the footer, because a label
+  // centred here collides with the price gutter text
+  const band = spreadBand();
+  if (band) {
+    ctx.fillStyle = palette.ink(0.05);
+    ctx.fillRect(band.x, band.y, band.w, band.h);
   }
 
   // footer: what just happened
+  const footer = ladderFooter(book, trades, bestBid, bestAsk);
   ctx.textAlign = 'left';
   ctx.font = `600 12px ${ui}`;
   ctx.fillStyle = palette.ink(0.55);
-  const summary = trades.length
-    ? `${trades.length} trade${trades.length > 1 ? 's' : ''}: ${trades.map((t) => `${t.qty} at ${t.price}`).join(' · ')}`
-    : 'no trades this step';
-  const spread = bestBid !== null && bestAsk !== null ? ` · spread ${bestAsk - bestBid}` : '';
-  ctx.fillText(summary + spread, 4, h - 10);
+  ctx.fillText(footer.done, 4, h - 10);
   ctx.textAlign = 'right';
   ctx.fillStyle = palette.ink(0.45);
-  const open = book.openOrders();
-  ctx.fillText(`${open} order${open === 1 ? '' : 's'} resting`, w - 4, h - 10);
+  ctx.fillText(footer.resting, w - 4, h - 10);
 }
 
 /**
@@ -209,15 +226,8 @@ function drawLadderToned(
   op: LobOp,
 ): void {
   const c = palette.qlf;
-  const h = LADDER_HEIGHT;
+  const { h, rows, midW, cx, half, rowH, maxQty, bestBid, bestAsk, rowY, spreadBand } = ladderLayout(w, book, before);
   ctx.clearRect(0, 0, w, h);
-  const rows = rowsFor(book, before);
-  const pad = { t: 46, b: 26 };
-  const midW = Math.min(58, Math.max(40, w * 0.13));
-  const cx = w / 2;
-  const half = cx - midW / 2 - 8;
-  const rowH = Math.min(26, (h - pad.t - pad.b) / Math.max(rows.length, 1));
-  const maxQty = Math.max(16, ...rows.map((r) => Math.max(r.bidQty + r.bidFilled, r.askQty + r.askFilled)));
 
   const ui = palette.fonts.ui;
   const mono = palette.fonts.figures ?? ui;
@@ -236,22 +246,13 @@ function drawLadderToned(
   ctx.textAlign = 'center';
   ctx.fillText('PRICE', cx, 16);
 
-  const bestBid = book.bestBid();
-  const bestAsk = book.bestAsk();
-  const rowY = (i: number) => pad.t + i * rowH + rowH / 2;
   const barH = Math.round(rowH * 0.7);
 
-  // the spread band, between best bid and best ask, under the prices; its size
-  // is in the footer (a label here collides with the price gutter)
-  if (bestBid !== null && bestAsk !== null) {
-    const bidRow = rows.findIndex((r) => r.price === bestBid);
-    const askRow = rows.findIndex((r) => r.price === bestAsk);
-    const y0 = pad.t + (askRow + 1) * rowH;
-    const y1 = pad.t + bidRow * rowH;
-    if (y1 > y0) {
-      ctx.fillStyle = palette.ink(0.06);
-      ctx.fillRect(cx - midW / 2, y0, midW, y1 - y0);
-    }
+  // the spread band, under the prices; its size is in the footer
+  const band = spreadBand();
+  if (band) {
+    ctx.fillStyle = palette.ink(0.06);
+    ctx.fillRect(band.x, band.y, band.w, band.h);
   }
 
   rows.forEach((row, i) => {
@@ -329,14 +330,9 @@ function drawLadderToned(
   ctx.textAlign = 'left';
   ctx.font = `400 12px ${ui}`;
   ctx.fillStyle = t.soft;
-  const summary = trades.length
-    ? `${trades.length} trade${trades.length > 1 ? 's' : ''}: ${trades.map((tr) => `${tr.qty} at ${tr.price}`).join(' · ')}`
-    : 'no trades this step';
-  const spread = bestBid !== null && bestAsk !== null ? ` · spread ${bestAsk - bestBid}` : '';
-  const open = book.openOrders();
-  const resting = `${open} order${open === 1 ? '' : 's'} resting`;
-  const oneLine = ctx.measureText(summary + spread).width + ctx.measureText(resting).width + 24 <= w;
-  ctx.fillText(summary + spread, 0, oneLine ? h - 10 : h - 28);
+  const { done, resting } = ladderFooter(book, trades, bestBid, bestAsk);
+  const oneLine = ctx.measureText(done).width + ctx.measureText(resting).width + 24 <= w;
+  ctx.fillText(done, 0, oneLine ? h - 10 : h - 28);
   ctx.textAlign = oneLine ? 'right' : 'left';
   ctx.fillText(resting, oneLine ? w : 0, h - 10);
 }
