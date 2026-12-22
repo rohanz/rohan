@@ -592,7 +592,7 @@ imported by another theme, and gallery imports no other theme's stylesheet.
 | Theme data | `src/data/gallery*.ts` (plus `gallery-music.json`) |
 | Build helpers | `src/lib/gallery/*.ts` |
 | Paintings | `src/assets/gallery/art/` |
-| Fonts | `public/fonts/gallery/` (Neue Montreal `.otf` as supplied, Geist Mono, Inter Tight) |
+| Fonts | `public/fonts/gallery/` (Neue Montreal `.otf` as supplied, Geist Mono; fallbacks are system faces) |
 | Browser tests | `e2e/gallery-*.spec.ts`, helpers in `e2e/gallery-helpers.ts` |
 
 Reuse the site's modules (content collection, `projectNav`, `project-links`,
@@ -661,12 +661,37 @@ what only it knows:
 | Event | Sent by | `detail` | Heard as |
 |---|---|---|---|
 | `gl:stop` | home, when a change of stop begins (not when placed without animation, on load or resize) | `{ forward: boolean, opens: boolean, group: number }`: stepping down the page; the stop is in another group than the one left; its group's index | a pair: a tick at once, the stop's strike 160 ms later |
-| `gl:error` | a widget whose audio failed to load (the BQST player) | `{ source: string }` | the error sound |
+| `gl:error` | `initGalleryWidgets` (`scripts/article-widgets.ts`), once for each press on the BQST player whose takes then fail to load (a failure while it loads unasked is shown, not heard); nothing else may echo it | `{ source: string }` | the error sound |
 | `sw-copied` | `lib/chrome/copy-lines.ts` (existing, shared with classic) | `{ ok: boolean }` | copy, or the error sound |
 
 Timing (by ear, to be confirmed on the router): a link to another page strikes
 on button-down (pointerdown; Enter strikes at the key) and the page's chord or a
 write-up's bloom starts 100 ms after the release, from the same audio context.
+
+**Sound.** `scripts/gallery/sound.ts` says when each moment happens,
+`src/data/gallery-sound.ts` what it sounds like (pinned by its test); loaded once
+by GalleryLayout and alive for the whole visit. soundfeel (the pinned npm
+dependency) is imported dynamically, only when sound was left on or the pointer
+or focus reaches the switch; there is no `modulepreload` because the bundler
+picks the chunk's file name. soundfeel owns on/off through the bar's
+`data-sound-toggle`; the choice is stored under classic's `sw-sound`, so it
+carries between themes. Nothing sounds on touch devices, on theme-menu links,
+or while a song or the BQST player plays. Debug: localStorage
+`soundfeel-debug` = 1 logs every request and play, which
+`e2e/gallery-sound.spec.ts` reads.
+
+**Article widgets.** `scripts/gallery/article.ts` calls
+`initGalleryWidgets(sheet, prose)` in `scripts/article-widgets.ts`, the one
+adapter for every theme: it reads the reading sheet's tokens into five tones
+(`galleryPalette` in `lib/visuals/themes.ts`), redraws when `data-palette`
+changes, and sends `gl:error`. Gallery-only drawing hangs off optional palette
+roles (`tones`, `fonts.figures`, a few optional `qla`/`qlf` roles); when they
+are absent a renderer draws exactly what it always did, which
+`render-parity.test.ts` proves call by call for classic, transit and blueprint.
+The quantlab-research charts and the order-book ladder have separate toned
+draw functions (their styling and draw order differ almost line by line), but
+what they plot is shared (`*Frame`, `trace*`, `ladderLayout`): change it there,
+once. Widget styling for gallery: `styles/gallery/widgets/*.css`.
 
 **Ownership while it is built.** One integrator owns and commits the shared files:
 `GalleryLayout.astro`, `styles/gallery/{tokens,shared,shell}.css`, the shell
@@ -697,9 +722,15 @@ test) need a fresh build. Helpers: `VIEWPORTS` (1280×640, 1440×900, 2560×1300
 (WebKit/Firefox; Chromium is muted by the config), `contrastAudit` (WCAG AA of
 every visible text, for `page.evaluate`).
 
+**Browsers.** Never run `npx playwright install` (or `install-deps`): it rewrites
+the machine's shared browser cache, and one run removed the WebKit and Firefox
+builds other checkouts use. Use the browsers that are there; ask the owner if
+one is missing.
+
 **WebKit (the Safari engine).** Not in `playwright.config.ts`; run the gallery specs in
 WebKit with a config outside the repo (`browserName: 'webkit'`, every context muted as
-`muteAudio` does). What the first hardening pass (Dec 2026) learned:
+`muteAudio` does), which needs the WebKit build the pinned Playwright expects. What the
+first hardening pass (Dec 2026) learned:
 - WebKit applies a stylesheet the router has just inserted a moment after
   `astro:page-load`. A page script must not measure layout once at page-load and keep
   it: re-measure when a ResizeObserver (or a scroll) finds it changed (home.ts `stale()`,
@@ -709,6 +740,8 @@ WebKit with a config outside the repo (`browserName: 'webkit'`, every context mu
 - Engine differences, not page bugs: Tab skips links (Safari's default; Option-Tab
   reaches them, so `gallery-home.spec.ts` presses `tab(browserName)`); a single wheel
   event snaps on to the next stop instead of being pulled back, and End moves one stop
-  under `scroll-snap-stop: always`. So in WebKit the home rail test, home's "see work"
-  test and music's "a stop per song" test fail at those steps by design; everything
-  else passes. A `scrollIntoView` sends its scroll event a few frames late.
+  under `scroll-snap-stop: always`. So home's "rail: it follows the stop shown", home's
+  "see work" test and music's "a stop per song" test are marked
+  `test.fail(browserName === 'webkit', …)`: expected to fail there, unchanged in
+  Chromium. A `scrollIntoView` sends its scroll event a few frames late (the glossary
+  test waits for four quiet frames).
