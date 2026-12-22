@@ -135,7 +135,8 @@ test.describe('gallery music, side by side', () => {
       document.addEventListener('play', (e) => (window as any).__started.push((e.target as HTMLElement).dataset.i), true);
     });
     await open(page);
-    const panels = () => page.evaluate(() => ['.m-index', '.m-frame', '.m-art', '.m-scopes', '.bar', '.sitefoot'].map((s) => { const r = document.querySelector(s)!.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].join(); }).join(' | '));
+    const panels = () => page.evaluate(() => ['.m-index', '.m-frame', '.m-art', '.m-scopes', '.bar', '.sitefoot'].map((s) => { const r = document.querySelector(s)!.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(); }).join(' | '));
+    // (rounded: the last block's arrival can still be ending, a hundredth of a pixel up, when WebKit is first measured)
     const before = await panels();
     expect(await page.evaluate(() => document.documentElement.scrollHeight === 4 * innerHeight && scrollY === 0)).toBe(true);
     await wheel(page, 500);
