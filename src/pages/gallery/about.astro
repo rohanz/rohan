@@ -1,10 +1,102 @@
 ---
-// gallery about: a stub from the scaffold (G0). The about slice replaces the body.
+// gallery about: one screen on desktop (a phone scrolls), three panels as on home's closing screen.
+// Left, the cover: the name, the ripples, one line saying what he is. Middle: the about painting. Right, two
+// groups with the room between them: the bio's work and music sentences, and at the foot one ruled stack of
+// the figures, the tech stack and one testimony at a time. Styles: styles/gallery/about.css; behaviour (the
+// words panel's fit, the testimonies' turning, the drawing's dash): scripts/gallery/about.ts.
+import { getCollection } from 'astro:content';
 import GalleryLayout from '../../layouts/GalleryLayout.astro';
+import GalleryPicture from '../../components/gallery/GalleryPicture.astro';
+import { paperOf } from '../../lib/gallery/art';
 import { ABOUT_DESCRIPTION } from '../../data/page-meta';
 import { TESTIMONIALS } from '../../data/testimonials';
+import { BIO_MUSIC, BIO_WORK } from '../../data/bio';
+import { statsFor } from '../../data/stats';
+import { TECH_STACK } from '../../data/tech-stack';
+import '../../styles/gallery/about.css';
+
+const listed = (await getCollection('projects')).filter((p) => !p.data.unlisted);
+
+// The cover's closing line: this theme's own label (no article, no full stop), in place of the bio's first
+// sentence, which this page does not show.
+const WHAT = 'computer engineering at ntu, singapore';
+
+// The placings, counted from the listed write-ups' `award`, with a note naming who ran the events, read from
+// each `awardEvent`: "<host> x ..." or "..., <host> track". An event in neither form leaves the note out
+// rather than guess.
+const awards = listed.filter((p) => p.data.award);
+const hostOf = (event = '') => (/,\s*(\S+) track$/.exec(event)?.[1] ?? (event.includes(' x ') ? event.split(' x ')[0] : '')).toLowerCase();
+const hosts = awards.map((p) => hostOf(p.data.awardEvent));
+const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+const byHost = [...new Set(hosts)].map((h) => ({ h, n: hosts.filter((x) => x === h).length })).sort((a, b) => b.n - a.n);
+const note = hosts.every(Boolean) && byHost.every((g) => g.n < WORDS.length) ? byHost.map((g) => `${WORDS[g.n]} with ${g.h}`) : [];
+
+const [streams, built] = statsFor(listed.length);
+const figures = [
+  { value: `${awards.length}x`, label: 'hackathon wins' },
+  { value: streams.value, label: streams.label },
+  { value: built.value, label: built.label },
+];
+// A large numeral is pulled left by its first glyph's side bearing, so its ink starts on the label's edge
+// (a 1 sits well inside its box).
+const pull = (value: string) => `margin-left:${value.startsWith('1') ? -0.085 : -0.025}em`;
+
+// The ripples, as on home's closing screen: six rings, each one dash drawn in turn (shared.css, .motif).
+const RINGS = Array.from({ length: 6 }, (_, i) => ({ r: 30 + i * 32, o: +(1 - (i / 6) * 0.55).toFixed(2), firm: i === 1 }));
+
+const ARROW = {
+  left: '<svg class="pg-arrow" viewBox="0 0 10 10" aria-hidden="true"><path d="M9.4 5H1M4.9 1.5 1.4 5l3.5 3.5"/></svg>',
+  right: '<svg class="pg-arrow" viewBox="0 0 10 10" aria-hidden="true"><path d="M.6 5h8.4M5.1 1.5 8.6 5 5.1 8.5"/></svg>',
+};
 ---
 <GalleryLayout ogImage="/assets/images/og/section-about.png" title="about - rohan.jk" description={ABOUT_DESCRIPTION} page="about">
-  <h1>about</h1>
-  <p>{TESTIMONIALS.length} testimonials</p>
+  <div class="pg ab" data-cat="ends">
+    <div class="pg-trio">
+      <div class="pn pg-cover" data-arrive style="--i:0">
+        <h1 class="pg-big" style="--n:11">rohan<br />kulshrestha</h1>
+        <svg class="motif" viewBox="0 0 400 400" style={`--n:${RINGS.length}`} aria-hidden="true">
+          {RINGS.map((c, k) => <circle cx="200" cy="200" r={c.r} class={c.firm ? 'firm' : undefined} pathLength="1" style={`--k:${k};opacity:${c.o}`} />)}
+        </svg>
+        <p class="ab-what">{WHAT}</p>
+      </div>
+      <div class="pg-pic" data-arrive style="--i:1">
+        <span class="painting pg-art" style={`--paper:${await paperOf('about')}`}>
+          <GalleryPicture name="about" alt="" plate loading="eager" fetchpriority="high"
+            sizes="(min-width: 1101px) and (min-height: 600px) min(62.4vh, 40vw), (min-width: 700px) 55vw, 100vw" />
+        </span>
+      </div>
+      <div class="pn ab-words" data-arrive style="--i:2">
+        <div class="pg-bio"><p>{BIO_WORK}</p><p>{BIO_MUSIC}</p></div>
+        <div class="ab-foot">
+          <div class="ab-figs">
+            {figures.map((f, i) => (
+              <p>
+                <b style={pull(f.value)}>{f.value}</b> {f.label}
+                {i === 0 && note.length > 0 && <span class="ab-note">{note.map((line, k) => <>{line}{k < note.length - 1 && <>,<br /></>}</>)}</span>}
+              </p>
+            ))}
+          </div>
+          <ul class="ab-stack">{TECH_STACK.map((t) => <li>{t.name}</li>)}</ul>
+          <section class="ab-quotes" data-quotes aria-label="Testimonies">
+            <div class="ab-quote-box">
+              {TESTIMONIALS.map((t, k) => (
+                <blockquote class="ab-quote" data-at={k === 0 ? '0' : '1'} inert={k !== 0}>
+                  <p>“{t.quote}”</p>
+                  <footer>{t.author}</footer>
+                </blockquote>
+              ))}
+            </div>
+            <p class="ab-quote-nav">
+              <button type="button" data-step="-1" aria-label="Previous testimony"><Fragment set:html={ARROW.left} /></button>
+              <button type="button" data-step="1" aria-label="Next testimony"><Fragment set:html={ARROW.right} /></button>
+            </p>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
 </GalleryLayout>
+
+<script>
+  import '../../scripts/gallery/about';
+</script>
