@@ -645,6 +645,14 @@ never copy their data (`src/data/shared-data.test.ts` fails on a copied literal)
 - Scripts: init on `astro:page-load`, clean up everything (listeners, observers,
   timers, inline styles, classes) on `astro:before-swap`. The one exception is
   the sound script, which lives for the visit.
+  Every listener a gallery script puts on document or window first checks
+  `inGallery()` (`scripts/gallery/here.ts`), so nothing of gallery acts if the
+  router ever swaps in another theme's page.
+- Links: no gallery page links a same-site page outside gallery except through
+  the theme menu (`gallery-site.spec.ts`). The write-ups' Markdown links classic
+  URLs; `components/gallery/Prose.astro` rewrites them at build time to the
+  gallery page (`lib/gallery/prose-links.ts`), and gives a link with no gallery
+  page (a download, another theme) `data-astro-reload`.
 - Page changes are the ClientRouter's; native cross-document transitions stay
   off (`@view-transition { navigation: none }` in `shared.css`). No
   `view-transition-name` on anything that animates itself across a swap.
