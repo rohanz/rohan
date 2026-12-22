@@ -8,16 +8,17 @@
      Bold. The design was drawn in Helvetica Neue Light (300); this family's Light is thinner, and the owner
      chose its Regular for those places, so 300 resolves to Regular and no weight in the sheets changes.
      Regular and Medium are preloaded by GalleryLayout; Light and Bold load when used.
-   - Fallbacks as the prototype lists them. Geist Mono is the label and code face. */
+   - Fallbacks are system faces only. (The prototype also loaded Inter Tight, its stand-in before Neue Montreal;
+     with Neue Montreal served to everyone it was fetched only to look for a glyph Neue Montreal lacks, the BQST
+     player's ▶ and ❚, which it lacks too.) Geist Mono is the label and code face. */
 @font-face { font-family: "Neue Montreal"; src: url(/fonts/gallery/NeueMontreal-Light.otf) format("opentype"); font-weight: 100 299; font-display: swap; }
 @font-face { font-family: "Neue Montreal"; src: url(/fonts/gallery/NeueMontreal-Regular.otf) format("opentype"); font-weight: 300 499; font-display: swap; }
 @font-face { font-family: "Neue Montreal"; src: url(/fonts/gallery/NeueMontreal-Medium.otf) format("opentype"); font-weight: 500 649; font-display: swap; }
 @font-face { font-family: "Neue Montreal"; src: url(/fonts/gallery/NeueMontreal-Bold.otf) format("opentype"); font-weight: 650 900; font-display: swap; }
-@font-face { font-family: "Inter Tight"; src: url(/fonts/gallery/inter-tight.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "Geist Mono"; src: url(/fonts/gallery/geist-mono.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
 
 html.theme-gallery {
-  --grot: "Neue Montreal", "Helvetica Neue", "Inter Tight", Helvetica, Arial, sans-serif;
+  --grot: "Neue Montreal", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --pad: clamp(18px, 3.4vw, 48px);
   --out: cubic-bezier(.2, .7, .2, 1);
