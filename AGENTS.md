@@ -606,7 +606,9 @@ never copy their data (`src/data/shared-data.test.ts` fails on a copied literal)
   marked `[data-arrive]` with their order in `--i`), and where the bars sit by
   `html[data-page]`. "Desktop" is `(min-width: 1101px) and (min-height: 600px)`.
 - `styles/gallery/shared.css`: base, focus ring, category colours (`--cat-*`,
-  `[data-cat]` sets `--c`), line drawings (`.motif`, drawn by `--dash`),
+  `[data-cat]` sets `--c`), line drawings (`.motif`, drawn by `--dash`; markup
+  from `Motif.astro`, `--dash` kept by `scripts/gallery/motif.ts`), the placing
+  slip (`.pl`, `.place`), a pill's words (`.pill-t`),
   `.painting`/`.plate`/`.ph`, and the panel pages' box (`.pg`, `.pn`, `.pg-trio`,
   `.pg-cover`, `.pg-btn`, type classes) for projects, write-ups and about.
 - Paintings: `components/gallery/GalleryPicture.astro` (`name`, `alt`, a real
@@ -631,6 +633,12 @@ never copy their data (`src/data/shared-data.test.ts` fails on a copied literal)
   it before paint, after every `astro:after-swap` and on a persisted `pageshow`.
   The switch writes the key and sets `document.documentElement.dataset.palette`;
   nothing else stores palette state. Tokens: `styles/gallery/tokens.css`.
+- Code in articles: gallery's text column holds about 73 monospace characters and
+  its code boxes must not scroll sideways on desktop, so keep code lines in
+  `src/content/projects/*.md` to at most 68 characters (break after a bracket or
+  at an operator, reflow comments). `e2e/gallery-article.spec.ts` checks every
+  built article at 1280×640. This shows in every theme. Copy lines (the
+  `copy-line` commands) are exempt: they are set smaller to fit.
 - Per-page root state (snap on home and music) keys on the server-rendered
   `html[data-page]` (`home|projects|article|music|about`), never on a class a
   script sets: `<html>` survives a swap with the new page's attributes.
@@ -663,7 +671,8 @@ write-up's bloom starts 100 ms after the release, from the same audio context.
 **Ownership while it is built.** One integrator owns and commits the shared files:
 `GalleryLayout.astro`, `styles/gallery/{tokens,shared,shell}.css`, the shell
 (`components/gallery/{Bar,Foot,ThemeMenu,GalleryPicture}.astro`,
-`scripts/gallery/shell.ts`), `src/data/gallery.ts`, `src/lib/gallery/*`,
+`scripts/gallery/shell.ts`), the shared drawing pieces (`components/gallery/Motif.astro`,
+`scripts/gallery/motif.ts`), `src/data/gallery.ts`, `src/lib/gallery/*`,
 `e2e/gallery-helpers.ts`, `e2e/gallery-{site,nav}.spec.ts`, `package.json`,
 `playwright.config.ts`, `astro.config.mjs` and this file. A page slice owns its
 route, its components, its sheet, its script and its spec, and asks the
@@ -671,7 +680,11 @@ integrator for changes to shared files. Only the integrator runs `npm run build`
 (it rewrites `dist/`, which the privacy and sitemap tests read).
 
 **Running one gallery spec** against a dev server (pick a free port; 4321 is
-often taken by another checkout):
+often taken by another checkout). Astro runs one `astro dev` per project folder
+(it keeps a lock in `.astro/`), so agents working at the same time each need
+their own git worktree (with its own `npm ci`), branched from the gallery branch
+and merged back by the integrator; two agents in one folder fight over the
+server.
 
 ```sh
 npx astro dev --port 4390
@@ -681,4 +694,5 @@ PW_BASE_URL=http://localhost:4390 npx playwright test e2e/gallery-home.spec.ts
 Specs that read `dist/` (`gallery-site.spec.ts`'s page-set test, the sitemap
 test) need a fresh build. Helpers: `VIEWPORTS` (1280×640, 1440×900, 2560×1300),
 `PHONE`/`PHONE_LANDSCAPE` (iPhone 13), `usePalette`/`setPalette`, `muteAudio`
-(WebKit/Firefox; Chromium is muted by the config).
+(WebKit/Firefox; Chromium is muted by the config), `contrastAudit` (WCAG AA of
+every visible text, for `page.evaluate`).
