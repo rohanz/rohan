@@ -1,0 +1,887 @@
+{
+ "base": "dcab9a9",
+ "cases": {
+  "swiss": {
+   "eq@640": {
+    "opCount": 6610,
+    "stream": "89507527",
+    "paintCount": 45,
+    "paints": "eebf5874"
+   },
+   "compound@640/null": {
+    "opCount": 207,
+    "stream": "e2e37ff4",
+    "paintCount": 23,
+    "paints": "98118fa9"
+   },
+   "lookahead@640/null": {
+    "opCount": 151,
+    "stream": "b85f7025",
+    "paintCount": 13,
+    "paints": "60efa8c9"
+   },
+   "kalman@640/null": {
+    "opCount": 122,
+    "stream": "7e26252f",
+    "paintCount": 23,
+    "paints": "e97cf220"
+   },
+   "survivorship@640/null": {
+    "opCount": 140,
+    "stream": "83e8bbb8",
+    "paintCount": 17,
+    "paints": "477f792f"
+   },
+   "compound@640/20": {
+    "opCount": 214,
+    "stream": "bd185460",
+    "paintCount": 25,
+    "paints": "5ce59c81"
+   },
+   "lookahead@640/20": {
+    "opCount": 164,
+    "stream": "cf5ddb13",
+    "paintCount": 17,
+    "paints": "7d0642db"
+   },
+   "kalman@640/20": {
+    "opCount": 132,
+    "stream": "12a44e28",
+    "paintCount": 26,
+    "paints": "188cfc35"
+   },
+   "survivorship@640/20": {
+    "opCount": 150,
+    "stream": "bfcd6969",
+    "paintCount": 20,
+    "paints": "a919ba78"
+   },
+   "roster@640/0": {
+    "opCount": 54,
+    "stream": "3cb1cab9",
+    "paintCount": 23,
+    "paints": "11ab4fd1"
+   },
+   "roster@640/3": {
+    "opCount": 58,
+    "stream": "23dea2c9",
+    "paintCount": 25,
+    "paints": "02f42975"
+   },
+   "quant@640/naive": {
+    "opCount": 221,
+    "stream": "58d50d62",
+    "paintCount": 65,
+    "paints": "a85bddaa"
+   },
+   "quant@640/calibrated": {
+    "opCount": 221,
+    "stream": "af89a42a",
+    "paintCount": 65,
+    "paints": "a85bddaa"
+   },
+   "eq@460": {
+    "opCount": 6610,
+    "stream": "2c3eae4d",
+    "paintCount": 45,
+    "paints": "6837fa80"
+   },
+   "compound@460/null": {
+    "opCount": 207,
+    "stream": "f48082cd",
+    "paintCount": 23,
+    "paints": "7632dfbc"
+   },
+   "lookahead@460/null": {
+    "opCount": 151,
+    "stream": "2dbd7667",
+    "paintCount": 13,
+    "paints": "00151de9"
+   },
+   "kalman@460/null": {
+    "opCount": 122,
+    "stream": "a8246897",
+    "paintCount": 23,
+    "paints": "4105c424"
+   },
+   "survivorship@460/null": {
+    "opCount": 140,
+    "stream": "112f77a2",
+    "paintCount": 17,
+    "paints": "8d3f445b"
+   },
+   "compound@460/20": {
+    "opCount": 214,
+    "stream": "19c42809",
+    "paintCount": 25,
+    "paints": "7ad9e570"
+   },
+   "lookahead@460/20": {
+    "opCount": 164,
+    "stream": "4184c8b5",
+    "paintCount": 17,
+    "paints": "235c347b"
+   },
+   "kalman@460/20": {
+    "opCount": 132,
+    "stream": "1feb122c",
+    "paintCount": 26,
+    "paints": "ccc7d949"
+   },
+   "survivorship@460/20": {
+    "opCount": 150,
+    "stream": "632119b3",
+    "paintCount": 20,
+    "paints": "99b21d94"
+   },
+   "roster@460/0": {
+    "opCount": 54,
+    "stream": "df31fefd",
+    "paintCount": 23,
+    "paints": "91273ffd"
+   },
+   "roster@460/3": {
+    "opCount": 58,
+    "stream": "7a7b63b1",
+    "paintCount": 25,
+    "paints": "836f23d2"
+   },
+   "quant@460/naive": {
+    "opCount": 221,
+    "stream": "3b39d1f8",
+    "paintCount": 65,
+    "paints": "7165012d"
+   },
+   "quant@460/calibrated": {
+    "opCount": 221,
+    "stream": "7bb9ea31",
+    "paintCount": 65,
+    "paints": "7165012d"
+   },
+   "qla2-ladder@320/val": {
+    "opCount": 34,
+    "stream": "64d5bdab",
+    "paintCount": 25,
+    "paints": "fae4f4af"
+   },
+   "qla2-ladder@320/unseen_templates": {
+    "opCount": 34,
+    "stream": "103b2d86",
+    "paintCount": 25,
+    "paints": "3f9135bc"
+   },
+   "qla2-ladder@320/unseen_tickers": {
+    "opCount": 34,
+    "stream": "cec27ee2",
+    "paintCount": 25,
+    "paints": "fe56591a"
+   },
+   "qla2-ladder@320/honest_val": {
+    "opCount": 34,
+    "stream": "27f60946",
+    "paintCount": 25,
+    "paints": "563c091a"
+   },
+   "qla2-ratchet@320": {
+    "opCount": 36,
+    "stream": "80d4a62e",
+    "paintCount": 24,
+    "paints": "a4fa2ce1"
+   },
+   "qla2-bench@320/tokens": {
+    "opCount": 71,
+    "stream": "bc479245",
+    "paintCount": 26,
+    "paints": "59d1d587"
+   },
+   "qla2-bench@320/episodes": {
+    "opCount": 76,
+    "stream": "2172e72e",
+    "paintCount": 28,
+    "paints": "9698844a"
+   },
+   "qla2-costs@320": {
+    "opCount": 48,
+    "stream": "843be7bc",
+    "paintCount": 27,
+    "paints": "8245ec24"
+   },
+   "qla2-promotion@320": {
+    "opCount": 17,
+    "stream": "11e21a02",
+    "paintCount": 17,
+    "paints": "1e7abbd9"
+   },
+   "qla2-ladder@680/val": {
+    "opCount": 64,
+    "stream": "b9e1659e",
+    "paintCount": 37,
+    "paints": "a1221364"
+   },
+   "qla2-ladder@680/unseen_templates": {
+    "opCount": 64,
+    "stream": "7c4c1844",
+    "paintCount": 37,
+    "paints": "8f8682be"
+   },
+   "qla2-ladder@680/unseen_tickers": {
+    "opCount": 64,
+    "stream": "9ae9e272",
+    "paintCount": 37,
+    "paints": "60c8871e"
+   },
+   "qla2-ladder@680/honest_val": {
+    "opCount": 64,
+    "stream": "0097f1aa",
+    "paintCount": 37,
+    "paints": "f572afb6"
+   },
+   "qla2-ratchet@680": {
+    "opCount": 36,
+    "stream": "96d82516",
+    "paintCount": 24,
+    "paints": "4136ee1f"
+   },
+   "qla2-bench@680/tokens": {
+    "opCount": 71,
+    "stream": "1592d404",
+    "paintCount": 26,
+    "paints": "5fdeb11e"
+   },
+   "qla2-bench@680/episodes": {
+    "opCount": 76,
+    "stream": "75c90bdd",
+    "paintCount": 28,
+    "paints": "75d4552b"
+   },
+   "qla2-costs@680": {
+    "opCount": 52,
+    "stream": "c8b0c53d",
+    "paintCount": 31,
+    "paints": "bff67ddf"
+   },
+   "qla2-promotion@680": {
+    "opCount": 16,
+    "stream": "47cef7e9",
+    "paintCount": 16,
+    "paints": "bf12800e"
+   },
+   "qls-ladder@320/0": {
+    "opCount": 18,
+    "stream": "1b17f6a4",
+    "paintCount": 18,
+    "paints": "60e92ea8"
+   },
+   "qls-ladder@320/1": {
+    "opCount": 22,
+    "stream": "604b6d68",
+    "paintCount": 22,
+    "paints": "9ef98098"
+   },
+   "qls-ladder@320/2": {
+    "opCount": 22,
+    "stream": "a6078982",
+    "paintCount": 22,
+    "paints": "bcea0fa4"
+   },
+   "qls-ladder@320/3": {
+    "opCount": 27,
+    "stream": "f86a8be7",
+    "paintCount": 27,
+    "paints": "6599e95f"
+   },
+   "qls-ladder@320/4": {
+    "opCount": 31,
+    "stream": "be258742",
+    "paintCount": 29,
+    "paints": "5e8d92c6"
+   },
+   "qls-ladder@320/5": {
+    "opCount": 32,
+    "stream": "600b4292",
+    "paintCount": 28,
+    "paints": "9eb159e3"
+   },
+   "qls-ladder@320/6": {
+    "opCount": 26,
+    "stream": "3045072f",
+    "paintCount": 24,
+    "paints": "25718dd7"
+   },
+   "qls-ladder@320/7": {
+    "opCount": 23,
+    "stream": "a0e9a69f",
+    "paintCount": 23,
+    "paints": "343bf455"
+   },
+   "qls-ladder@320/8": {
+    "opCount": 27,
+    "stream": "34756d97",
+    "paintCount": 25,
+    "paints": "1e85b7e3"
+   },
+   "qls-ladder@320/9": {
+    "opCount": 22,
+    "stream": "645386c2",
+    "paintCount": 22,
+    "paints": "92235835"
+   },
+   "qls-ladder@320/10": {
+    "opCount": 22,
+    "stream": "f25c9c56",
+    "paintCount": 20,
+    "paints": "47846bcf"
+   },
+   "qls-ladder@680/0": {
+    "opCount": 18,
+    "stream": "e630138b",
+    "paintCount": 18,
+    "paints": "8b4540cf"
+   },
+   "qls-ladder@680/1": {
+    "opCount": 22,
+    "stream": "3aaf2f51",
+    "paintCount": 22,
+    "paints": "2558ec11"
+   },
+   "qls-ladder@680/2": {
+    "opCount": 22,
+    "stream": "45900c62",
+    "paintCount": 22,
+    "paints": "9f4373f8"
+   },
+   "qls-ladder@680/3": {
+    "opCount": 27,
+    "stream": "a52438fd",
+    "paintCount": 27,
+    "paints": "8263675d"
+   },
+   "qls-ladder@680/4": {
+    "opCount": 31,
+    "stream": "46e63668",
+    "paintCount": 29,
+    "paints": "021d9020"
+   },
+   "qls-ladder@680/5": {
+    "opCount": 32,
+    "stream": "66dc2c15",
+    "paintCount": 28,
+    "paints": "214ec7d2"
+   },
+   "qls-ladder@680/6": {
+    "opCount": 27,
+    "stream": "1dacd801",
+    "paintCount": 25,
+    "paints": "d75f4529"
+   },
+   "qls-ladder@680/7": {
+    "opCount": 23,
+    "stream": "f9bfea24",
+    "paintCount": 23,
+    "paints": "929dd868"
+   },
+   "qls-ladder@680/8": {
+    "opCount": 27,
+    "stream": "3cbedd75",
+    "paintCount": 25,
+    "paints": "ca3b5ff9"
+   },
+   "qls-ladder@680/9": {
+    "opCount": 22,
+    "stream": "e747bd7c",
+    "paintCount": 22,
+    "paints": "72803847"
+   },
+   "qls-ladder@680/10": {
+    "opCount": 22,
+    "stream": "cdb579ae",
+    "paintCount": 20,
+    "paints": "2743741f"
+   }
+  },
+  "transit": {
+   "qla2-ladder@320/val": {
+    "opCount": 34,
+    "stream": "64d5bdab",
+    "paintCount": 25,
+    "paints": "a91dfc07"
+   },
+   "qla2-ladder@320/unseen_templates": {
+    "opCount": 34,
+    "stream": "103b2d86",
+    "paintCount": 25,
+    "paints": "6ec44b50"
+   },
+   "qla2-ladder@320/unseen_tickers": {
+    "opCount": 34,
+    "stream": "cec27ee2",
+    "paintCount": 25,
+    "paints": "aba892c4"
+   },
+   "qla2-ladder@320/honest_val": {
+    "opCount": 34,
+    "stream": "27f60946",
+    "paintCount": 25,
+    "paints": "ba5587e4"
+   },
+   "qla2-ratchet@320": {
+    "opCount": 36,
+    "stream": "80d4a62e",
+    "paintCount": 24,
+    "paints": "6dd34c0f"
+   },
+   "qla2-bench@320/tokens": {
+    "opCount": 71,
+    "stream": "bc479245",
+    "paintCount": 26,
+    "paints": "df302970"
+   },
+   "qla2-bench@320/episodes": {
+    "opCount": 76,
+    "stream": "2172e72e",
+    "paintCount": 28,
+    "paints": "17a73541"
+   },
+   "qla2-costs@320": {
+    "opCount": 48,
+    "stream": "843be7bc",
+    "paintCount": 27,
+    "paints": "91dbe331"
+   },
+   "qla2-promotion@320": {
+    "opCount": 17,
+    "stream": "11e21a02",
+    "paintCount": 17,
+    "paints": "7a279879"
+   },
+   "qla2-ladder@680/val": {
+    "opCount": 64,
+    "stream": "b9e1659e",
+    "paintCount": 37,
+    "paints": "0a256db8"
+   },
+   "qla2-ladder@680/unseen_templates": {
+    "opCount": 64,
+    "stream": "7c4c1844",
+    "paintCount": 37,
+    "paints": "a36ffe74"
+   },
+   "qla2-ladder@680/unseen_tickers": {
+    "opCount": 64,
+    "stream": "9ae9e272",
+    "paintCount": 37,
+    "paints": "17210f90"
+   },
+   "qla2-ladder@680/honest_val": {
+    "opCount": 64,
+    "stream": "0097f1aa",
+    "paintCount": 37,
+    "paints": "487e769a"
+   },
+   "qla2-ratchet@680": {
+    "opCount": 36,
+    "stream": "96d82516",
+    "paintCount": 24,
+    "paints": "62c088a9"
+   },
+   "qla2-bench@680/tokens": {
+    "opCount": 71,
+    "stream": "1592d404",
+    "paintCount": 26,
+    "paints": "70632cd7"
+   },
+   "qla2-bench@680/episodes": {
+    "opCount": 76,
+    "stream": "75c90bdd",
+    "paintCount": 28,
+    "paints": "a0c2e0be"
+   },
+   "qla2-costs@680": {
+    "opCount": 52,
+    "stream": "c8b0c53d",
+    "paintCount": 31,
+    "paints": "44d2d7e0"
+   },
+   "qla2-promotion@680": {
+    "opCount": 16,
+    "stream": "47cef7e9",
+    "paintCount": 16,
+    "paints": "97da80ab"
+   },
+   "qls-ladder@320/0": {
+    "opCount": 18,
+    "stream": "1b17f6a4",
+    "paintCount": 18,
+    "paints": "53ab6c67"
+   },
+   "qls-ladder@320/1": {
+    "opCount": 22,
+    "stream": "604b6d68",
+    "paintCount": 22,
+    "paints": "bf109347"
+   },
+   "qls-ladder@320/2": {
+    "opCount": 22,
+    "stream": "a6078982",
+    "paintCount": 22,
+    "paints": "65a2287b"
+   },
+   "qls-ladder@320/3": {
+    "opCount": 27,
+    "stream": "f86a8be7",
+    "paintCount": 27,
+    "paints": "0bdc1e1b"
+   },
+   "qls-ladder@320/4": {
+    "opCount": 31,
+    "stream": "be258742",
+    "paintCount": 29,
+    "paints": "6103b9e4"
+   },
+   "qls-ladder@320/5": {
+    "opCount": 32,
+    "stream": "600b4292",
+    "paintCount": 28,
+    "paints": "dab92a12"
+   },
+   "qls-ladder@320/6": {
+    "opCount": 26,
+    "stream": "3045072f",
+    "paintCount": 24,
+    "paints": "56722d36"
+   },
+   "qls-ladder@320/7": {
+    "opCount": 23,
+    "stream": "a0e9a69f",
+    "paintCount": 23,
+    "paints": "750e1937"
+   },
+   "qls-ladder@320/8": {
+    "opCount": 27,
+    "stream": "34756d97",
+    "paintCount": 25,
+    "paints": "4d5628c1"
+   },
+   "qls-ladder@320/9": {
+    "opCount": 22,
+    "stream": "645386c2",
+    "paintCount": 22,
+    "paints": "4e3866f6"
+   },
+   "qls-ladder@320/10": {
+    "opCount": 22,
+    "stream": "f25c9c56",
+    "paintCount": 20,
+    "paints": "cf1d66e0"
+   },
+   "qls-ladder@680/0": {
+    "opCount": 18,
+    "stream": "e630138b",
+    "paintCount": 18,
+    "paints": "0b8e1d3a"
+   },
+   "qls-ladder@680/1": {
+    "opCount": 22,
+    "stream": "3aaf2f51",
+    "paintCount": 22,
+    "paints": "b82c2294"
+   },
+   "qls-ladder@680/2": {
+    "opCount": 22,
+    "stream": "45900c62",
+    "paintCount": 22,
+    "paints": "f9772311"
+   },
+   "qls-ladder@680/3": {
+    "opCount": 27,
+    "stream": "a52438fd",
+    "paintCount": 27,
+    "paints": "9e34f395"
+   },
+   "qls-ladder@680/4": {
+    "opCount": 31,
+    "stream": "46e63668",
+    "paintCount": 29,
+    "paints": "b0f58108"
+   },
+   "qls-ladder@680/5": {
+    "opCount": 32,
+    "stream": "66dc2c15",
+    "paintCount": 28,
+    "paints": "76135815"
+   },
+   "qls-ladder@680/6": {
+    "opCount": 27,
+    "stream": "1dacd801",
+    "paintCount": 25,
+    "paints": "ff781ead"
+   },
+   "qls-ladder@680/7": {
+    "opCount": 23,
+    "stream": "f9bfea24",
+    "paintCount": 23,
+    "paints": "63279154"
+   },
+   "qls-ladder@680/8": {
+    "opCount": 27,
+    "stream": "3cbedd75",
+    "paintCount": 25,
+    "paints": "b45076c3"
+   },
+   "qls-ladder@680/9": {
+    "opCount": 22,
+    "stream": "e747bd7c",
+    "paintCount": 22,
+    "paints": "dff17c6a"
+   },
+   "qls-ladder@680/10": {
+    "opCount": 22,
+    "stream": "cdb579ae",
+    "paintCount": 20,
+    "paints": "0f199dfc"
+   }
+  },
+  "blueprint": {
+   "qla2-ladder@320/val": {
+    "opCount": 34,
+    "stream": "64d5bdab",
+    "paintCount": 25,
+    "paints": "c0aaf532"
+   },
+   "qla2-ladder@320/unseen_templates": {
+    "opCount": 34,
+    "stream": "103b2d86",
+    "paintCount": 25,
+    "paints": "7b229545"
+   },
+   "qla2-ladder@320/unseen_tickers": {
+    "opCount": 34,
+    "stream": "cec27ee2",
+    "paintCount": 25,
+    "paints": "c5966171"
+   },
+   "qla2-ladder@320/honest_val": {
+    "opCount": 34,
+    "stream": "27f60946",
+    "paintCount": 25,
+    "paints": "a8e94bbd"
+   },
+   "qla2-ratchet@320": {
+    "opCount": 36,
+    "stream": "80d4a62e",
+    "paintCount": 24,
+    "paints": "3c37f97d"
+   },
+   "qla2-bench@320/tokens": {
+    "opCount": 71,
+    "stream": "bc479245",
+    "paintCount": 26,
+    "paints": "ac9a2874"
+   },
+   "qla2-bench@320/episodes": {
+    "opCount": 76,
+    "stream": "2172e72e",
+    "paintCount": 28,
+    "paints": "74b04a3f"
+   },
+   "qla2-costs@320": {
+    "opCount": 48,
+    "stream": "843be7bc",
+    "paintCount": 27,
+    "paints": "630f1c14"
+   },
+   "qla2-promotion@320": {
+    "opCount": 17,
+    "stream": "11e21a02",
+    "paintCount": 17,
+    "paints": "ed4a8191"
+   },
+   "qla2-ladder@680/val": {
+    "opCount": 64,
+    "stream": "b9e1659e",
+    "paintCount": 37,
+    "paints": "d3a03a41"
+   },
+   "qla2-ladder@680/unseen_templates": {
+    "opCount": 64,
+    "stream": "7c4c1844",
+    "paintCount": 37,
+    "paints": "32b62fd7"
+   },
+   "qla2-ladder@680/unseen_tickers": {
+    "opCount": 64,
+    "stream": "9ae9e272",
+    "paintCount": 37,
+    "paints": "6e55a5e7"
+   },
+   "qla2-ladder@680/honest_val": {
+    "opCount": 64,
+    "stream": "0097f1aa",
+    "paintCount": 37,
+    "paints": "6fa6c143"
+   },
+   "qla2-ratchet@680": {
+    "opCount": 36,
+    "stream": "96d82516",
+    "paintCount": 24,
+    "paints": "2f7b0bd1"
+   },
+   "qla2-bench@680/tokens": {
+    "opCount": 71,
+    "stream": "1592d404",
+    "paintCount": 26,
+    "paints": "aade8cc1"
+   },
+   "qla2-bench@680/episodes": {
+    "opCount": 76,
+    "stream": "75c90bdd",
+    "paintCount": 28,
+    "paints": "07db6c2a"
+   },
+   "qla2-costs@680": {
+    "opCount": 52,
+    "stream": "c8b0c53d",
+    "paintCount": 31,
+    "paints": "6e77bdbf"
+   },
+   "qla2-promotion@680": {
+    "opCount": 16,
+    "stream": "47cef7e9",
+    "paintCount": 16,
+    "paints": "1c596d99"
+   },
+   "qls-ladder@320/0": {
+    "opCount": 18,
+    "stream": "1b17f6a4",
+    "paintCount": 18,
+    "paints": "326aa725"
+   },
+   "qls-ladder@320/1": {
+    "opCount": 22,
+    "stream": "604b6d68",
+    "paintCount": 22,
+    "paints": "f1caf2cf"
+   },
+   "qls-ladder@320/2": {
+    "opCount": 22,
+    "stream": "a6078982",
+    "paintCount": 22,
+    "paints": "5e5ee5d1"
+   },
+   "qls-ladder@320/3": {
+    "opCount": 27,
+    "stream": "f86a8be7",
+    "paintCount": 27,
+    "paints": "fcd1e9d8"
+   },
+   "qls-ladder@320/4": {
+    "opCount": 31,
+    "stream": "be258742",
+    "paintCount": 29,
+    "paints": "37b05f05"
+   },
+   "qls-ladder@320/5": {
+    "opCount": 32,
+    "stream": "600b4292",
+    "paintCount": 28,
+    "paints": "e13fbf8e"
+   },
+   "qls-ladder@320/6": {
+    "opCount": 26,
+    "stream": "3045072f",
+    "paintCount": 24,
+    "paints": "6bdba3b0"
+   },
+   "qls-ladder@320/7": {
+    "opCount": 23,
+    "stream": "a0e9a69f",
+    "paintCount": 23,
+    "paints": "186e2c12"
+   },
+   "qls-ladder@320/8": {
+    "opCount": 27,
+    "stream": "34756d97",
+    "paintCount": 25,
+    "paints": "0acba8a2"
+   },
+   "qls-ladder@320/9": {
+    "opCount": 22,
+    "stream": "645386c2",
+    "paintCount": 22,
+    "paints": "f87e4114"
+   },
+   "qls-ladder@320/10": {
+    "opCount": 22,
+    "stream": "f25c9c56",
+    "paintCount": 20,
+    "paints": "c03b2db8"
+   },
+   "qls-ladder@680/0": {
+    "opCount": 18,
+    "stream": "e630138b",
+    "paintCount": 18,
+    "paints": "449b35f2"
+   },
+   "qls-ladder@680/1": {
+    "opCount": 22,
+    "stream": "3aaf2f51",
+    "paintCount": 22,
+    "paints": "f2dd7d74"
+   },
+   "qls-ladder@680/2": {
+    "opCount": 22,
+    "stream": "45900c62",
+    "paintCount": 22,
+    "paints": "c78fdbb1"
+   },
+   "qls-ladder@680/3": {
+    "opCount": 27,
+    "stream": "a52438fd",
+    "paintCount": 27,
+    "paints": "5e49f424"
+   },
+   "qls-ladder@680/4": {
+    "opCount": 31,
+    "stream": "46e63668",
+    "paintCount": 29,
+    "paints": "62b12ce3"
+   },
+   "qls-ladder@680/5": {
+    "opCount": 32,
+    "stream": "66dc2c15",
+    "paintCount": 28,
+    "paints": "f104939b"
+   },
+   "qls-ladder@680/6": {
+    "opCount": 27,
+    "stream": "1dacd801",
+    "paintCount": 25,
+    "paints": "edce46dc"
+   },
+   "qls-ladder@680/7": {
+    "opCount": 23,
+    "stream": "f9bfea24",
+    "paintCount": 23,
+    "paints": "1af2fed9"
+   },
+   "qls-ladder@680/8": {
+    "opCount": 27,
+    "stream": "3cbedd75",
+    "paintCount": 25,
+    "paints": "5d89919e"
+   },
+   "qls-ladder@680/9": {
+    "opCount": 22,
+    "stream": "e747bd7c",
+    "paintCount": 22,
+    "paints": "fe6520fe"
+   },
+   "qls-ladder@680/10": {
+    "opCount": 22,
+    "stream": "cdb579ae",
+    "paintCount": 20,
+    "paints": "ebf32318"
+   }
+  }
+ }
+}

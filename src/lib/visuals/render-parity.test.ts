@@ -10,6 +10,16 @@ import {
 } from './qla-render';
 import { drawLookahead, drawKalman, drawSurvivorship } from './qlf-render';
 import { QUANT_BLOCKS, fitLadders, beeswarmLevels, lookaheadSeries } from './quant';
+import currentGoldens from './__fixtures__/render-goldens-current.json';
+import { currentCases } from './__fixtures__/current-cases';
+import * as themes from './themes';
+import * as bqst from './bqst-render';
+import * as qla from './qla-render';
+import * as qlf from './qlf-render';
+import * as qla2 from './qla2-render';
+import * as qls from './qls-render';
+import * as quant from './quant';
+import * as lob from './qls-lob';
 
 // EQUIVALENCE PROOF for the visuals dedup.
 //
@@ -124,5 +134,28 @@ describe('the recorded forks are distinguishable', () => {
       const same = keys.filter((k) => g[a][k].paints === g[b][k].paints);
       expect(same).toEqual([]);
     });
+  }
+});
+
+// The themes in use today. `classicPalette` above is the pre-Swiss classic, kept only to pin the dedup; classic
+// now draws with `swissPalette`, and the qla2 and qls renderers came after the forks. `render-goldens-current.json`
+// was recorded from the renderers as they were at its `base` commit, before the gallery theme
+// (tools/record-render-goldens.sh); today's renderers must draw the same for Swiss, transit and blueprint, whatever
+// gallery-only roles they have gained since.
+describe('today\'s themes draw what they drew before gallery', () => {
+  const sides = currentCases({ themes, bqst, qla, qlf, qla2, qls, quant, lob } as never);
+  const golden = (currentGoldens as { cases: Record<string, Record<string, unknown>> }).cases;
+  for (const [name, { palette, cases }] of Object.entries(sides)) {
+    it(`${name} has every recorded case, and only those`, () => {
+      expect(Object.keys(cases).sort()).toEqual(Object.keys(golden[name]).sort());
+    });
+    for (const [key, { w, draw }] of Object.entries(cases)) {
+      it(`${name} · ${key}`, () => {
+        const { canvas, ...rec } = createRecordingCanvas(w);
+        draw(canvas.getContext(), palette);
+        const { styles: _, ...got } = digest(rec);
+        expect(got).toEqual(golden[name][key]);
+      });
+    }
   }
 });

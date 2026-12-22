@@ -687,7 +687,11 @@ adapter for every theme: it reads the reading sheet's tokens into five tones
 changes, and sends `gl:error`. Gallery-only drawing hangs off optional palette
 roles (`tones`, `fonts.figures`, a few optional `qla`/`qlf` roles); when they
 are absent a renderer draws exactly what it always did, which
-`render-parity.test.ts` proves call by call for classic, transit and blueprint.
+`render-parity.test.ts` proves call by call: against the pre-dedup forks
+(`render-goldens.json`), and for Swiss (classic's palette today), transit and
+blueprint, qla2 and qls included, against the renderers as they were before
+gallery (`render-goldens-current.json`, recorded from that commit by
+`tools/record-render-goldens.sh`, never from the working tree).
 The quantlab-research charts and the order-book ladder have separate toned
 draw functions (their styling and draw order differ almost line by line), but
 what they plot is shared (`*Frame`, `trace*`, `ladderLayout`): change it there,
