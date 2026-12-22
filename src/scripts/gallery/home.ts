@@ -146,7 +146,13 @@ function init() {
   // The stops' geometry is read once per layout (on load, resize and a restored page), not on every scroll
   // event. stopH is 0 in the stacked layout, which has no stage.
   let stopTop = 0, stopH = 0;
-  const measure = () => { stopH = stage.offsetHeight ? stopEls[0].offsetHeight : 0; stopTop = stopEls[0].offsetTop; };
+  const height = () => (stage.offsetHeight ? stopEls[0].offsetHeight : 0);
+  const measure = () => { stopH = height(); stopTop = stopEls[0].offsetTop; };
+  // The stops can change size with no resize: WebKit applies the stylesheet the router has just added a moment
+  // after astro:page-load, so on arriving by the router the first measure saw the stacked layout (a stop about
+  // 7000px tall) and the stage then followed the scroll at a seventh of its pace. A scroll or a change of the
+  // first stop's size that finds the measure out of date places the stage again, at once (settle(), below).
+  const stale = () => height() !== stopH;
   /** How far the page is scrolled, in stops; undefined in the stacked layout. */
   const where = () => (stopH ? (scrollY - stopTop) / stopH : undefined);
   let dir = 1, edge = 0; // the way the page is going, and the furthest it has been that way (in stops)
@@ -205,6 +211,7 @@ function init() {
   });
 
   function follow() {
+    if (stale()) return settle();
     const p = where();
     if (p === undefined) return;
     if (goal !== null) {
@@ -258,6 +265,10 @@ function init() {
   on(window, 'scroll', rest, { passive: true });
   on(window, 'resize', settle);
   on(window, 'pageshow', (e) => { if ((e as PageTransitionEvent).persisted) settle(); });
+  // (stale(): only a real change, so the first callback cannot undo a stop opened from the address)
+  const relaid = new ResizeObserver(() => { if (stale()) settle(); });
+  relaid.observe(stopEls[0]);
+  teardown.push(() => relaid.disconnect());
   rest();
 }
 

@@ -154,9 +154,20 @@ let turning: ReturnType<typeof setTimeout> | undefined;
 document.addEventListener('astro:page-load', initPage);
 document.addEventListener('astro:before-swap', cleanPage);
 
+// On Back and Forward the router puts the page's scroll back with a plain scrollTo between the swap and
+// astro:after-swap, which shared.css's `scroll-behavior: smooth` turned into a glide from the top: home went
+// through every stop on the way (each shown and announced by gl:stop), music through every song. The arriving
+// page jumps instead: an inline `auto` on the new <html> (the swap copies its attributes over), taken off once
+// the scroll is in place. In-page links (a home stop, a projects filter) are not swaps and still glide.
+document.addEventListener('astro:before-swap', (e) => {
+  (e as Event & { newDocument: Document }).newDocument.documentElement.style.scrollBehavior = 'auto';
+});
+
 // Runs in the swap, before the new page's first frame: <html> has just been given the new page's attributes
 // (which drops arrive and plain) and the scroll is already where the new page starts.
 document.addEventListener('astro:after-swap', () => {
+  root.style.removeProperty('scroll-behavior'); // the scroll is restored by now (see astro:before-swap above)
+  if (!root.getAttribute('style')) root.removeAttribute('style');
   // Arrival: the new page's blocks rise in (shell.css "page change"). Its elements are new, so their animation
   // starts from their first style; the bars are not blocks.
   if (!reduced.matches) root.classList.add('arrive');

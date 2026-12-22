@@ -108,9 +108,12 @@ async function glossaryOutside(page: Page, open: (i: number) => Promise<void>) {
     // (and after its scroll event: a scroll puts the note away). The pointer is parked first, so the scroll does
     // not bring the term under it, which would show the note before the scroll put it away.
     if (!(await page.evaluate(() => matchMedia('(pointer: coarse)').matches))) await page.mouse.move(1, 1);
+    // WebKit sends that scroll event some frames late, so wait for the event itself when there is a scroll.
     await terms.nth(i).evaluate((el) => new Promise((done) => {
+      const before = scrollY;
       el.scrollIntoView({ block: 'center', behavior: 'instant' });
-      requestAnimationFrame(() => requestAnimationFrame(done));
+      if (scrollY === before) requestAnimationFrame(() => requestAnimationFrame(done));
+      else addEventListener('scroll', () => requestAnimationFrame(() => requestAnimationFrame(done)), { once: true });
     }));
     await open(i);
     const r = await terms.nth(i).evaluate((term) => {

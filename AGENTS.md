@@ -696,3 +696,19 @@ test) need a fresh build. Helpers: `VIEWPORTS` (1280×640, 1440×900, 2560×1300
 `PHONE`/`PHONE_LANDSCAPE` (iPhone 13), `usePalette`/`setPalette`, `muteAudio`
 (WebKit/Firefox; Chromium is muted by the config), `contrastAudit` (WCAG AA of
 every visible text, for `page.evaluate`).
+
+**WebKit (the Safari engine).** Not in `playwright.config.ts`; run the gallery specs in
+WebKit with a config outside the repo (`browserName: 'webkit'`, every context muted as
+`muteAudio` does). What the first hardening pass (Dec 2026) learned:
+- WebKit applies a stylesheet the router has just inserted a moment after
+  `astro:page-load`. A page script must not measure layout once at page-load and keep
+  it: re-measure when a ResizeObserver (or a scroll) finds it changed (home.ts `stale()`,
+  music.ts `relaid`).
+- The router restores the scroll on Back/Forward with a plain `scrollTo`; shell.ts makes
+  the arriving page's `scroll-behavior` auto for that, or it glides through every stop.
+- Engine differences, not page bugs: Tab skips links (Safari's default; Option-Tab
+  reaches them, so `gallery-home.spec.ts` presses `tab(browserName)`); a single wheel
+  event snaps on to the next stop instead of being pulled back, and End moves one stop
+  under `scroll-snap-stop: always`. So in WebKit the home rail test, home's "see work"
+  test and music's "a stop per song" test fail at those steps by design; everything
+  else passes. A `scrollIntoView` sends its scroll event a few frames late.

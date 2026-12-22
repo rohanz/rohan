@@ -215,6 +215,12 @@ function init() {
   }, { passive: true });
   on(window, 'resize', land);
   on(window, 'pageshow', (e) => { if ((e as PageTransitionEvent).persisted) land(); });
+  // WebKit applies the stylesheet the router has just added a moment after astro:page-load, so a page arriving
+  // by Back already scrolled to a song's stop had no stops yet when it landed: landed again once they have a size.
+  let stopH = stop0.offsetHeight;
+  const relaid = new ResizeObserver(() => { if (stop0.offsetHeight !== stopH) { stopH = stop0.offsetHeight; land(); } });
+  relaid.observe(stop0);
+  teardown.push(() => relaid.disconnect());
 
   // ---------- resting and live ----------
   // `live` runs 0 (rest) to 1 over WAKE ms once a song has begun to sound, and back when it is paused or ends;
