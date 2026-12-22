@@ -250,7 +250,11 @@ function init() {
   }
   /** The resting picture, drawn once; while the loop runs it draws every frame anyway. */
   function drawIdle() { if (!raf) mix(0, 0); }
-  const sized = new ResizeObserver(() => drawIdle()); // window size, fonts arriving, a change of layout
+  // Window size, a change of layout. Not the face of the meters' canvas labels: it is already here at the first
+  // drawing, since astro:page-load comes after the load event, which waits for GalleryLayout's preloaded Neue
+  // Montreal Regular and Medium (checked with the fonts held back 2.5 s). Drop that preload and labels need a
+  // redraw on document.fonts (lib/visuals/font-redraw.ts).
+  const sized = new ResizeObserver(() => drawIdle());
   sized.observe(main.querySelector('.m-scopes')!);
   const rows = new ResizeObserver(band); // the rows change height with the panel and when the font arrives
   rows.observe(list);
