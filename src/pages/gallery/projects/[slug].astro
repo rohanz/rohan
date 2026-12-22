@@ -7,7 +7,7 @@ import { projectOgImage } from '../../../lib/project-og';
 
 // Copied exactly from classic's projects/[slug].astro: every entry gets a page (unlisted ones stay reachable by
 // URL), and `ordered`, which drives previous/next, holds listed entries only, so no listed page links an
-// unlisted one. Gallery reads nothing else to decide what is listed (e2e/gallery-privacy.spec.ts).
+// unlisted one. Gallery reads nothing else to decide what is listed (e2e/gallery-site.spec.ts).
 export async function getStaticPaths() {
   const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
   const ordered = projects
