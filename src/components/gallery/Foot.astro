@@ -1,0 +1,30 @@
+---
+// The gallery's bottom bar (shell.css ".sitefoot"; shell.ts): at the left the dawn/dusk switch and the theme
+// menu (.foot-ctl), at the right the social links and the cv. Rendered per page (not persisted): its place
+// differs by page and the theme menu's links are this page's. Last in the body, so last in the tab order.
+// Shown on every page, home's first screen included.
+import ThemeMenu from './ThemeMenu.astro';
+import { SOCIALS } from '../../data/socials';
+import { RESUME_LABEL, RESUME_PATH } from '../../data/resume';
+
+// The palettes the switch offers, by their stored names (site:galleryPalette).
+const PALETTES = ['dawn', 'dusk'] as const;
+// The drawn arrow of a link that leaves the page.
+const OUT = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 8.5 8.5 1.5M3 1.5h5.5V7"/></svg>';
+---
+<footer class="sitefoot">
+  <div class="foot-ctl">
+    {/* Each cell is painted in its own palette (it carries data-palette, which tokens.css resolves); the current
+        one has the filled dot. The dot follows <html data-palette> in CSS so it is right from the first paint;
+        shell.ts keeps aria-pressed in step and does the switching. */}
+    <div class="themes" role="group" aria-label="Palette">
+      {PALETTES.map((p) => <button type="button" data-palette={p} aria-pressed={p === 'dawn' ? 'true' : 'false'}>{p}</button>)}
+    </div>
+    <ThemeMenu />
+  </div>
+  <nav aria-label="Elsewhere">
+    {SOCIALS.map((s) => <a href={s.href} target="_blank" rel="noopener noreferrer">{s.name}<Fragment set:html={OUT} /></a>)}
+    {/* not prefetched: a PDF, and the viewport strategy would fetch it on every page */}
+    <a href={RESUME_PATH} download data-astro-prefetch="false">{RESUME_LABEL}<Fragment set:html={OUT} /></a>
+  </nav>
+</footer>

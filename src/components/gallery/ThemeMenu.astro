@@ -1,0 +1,36 @@
+---
+// "theme: gallery", beside the palette switch in the bottom bar (shell.css ".theme-pick"; shell.ts opens and
+// closes it). A disclosure, not an ARIA menu: choosing a theme is a navigation, and the menu-button pattern
+// (role=menu, menuitem) is for actions and hides that these are links; aria-haspopup is left off for the same
+// reason. The list comes after the button so Tab goes from the box into it; CSS shows it above the box.
+//
+// Links: this page in the other themes, from theme-paths.ts. Theme hops are full-document loads
+// (data-astro-reload) and set the stored preference (data-theme-pref, read by lib/theme-switch.ts and
+// Analytics.astro). Blueprint's deep URLs are SPA routes, not files, so its link is never prefetched.
+// On a phone (coarse pointer, under 1024px: Layout.astro's test) transit and blueprint would send the visitor
+// to classic, so shell.ts hides them there. They make no sound.
+import { blueprintEntryFor, defaultPathFor, transitPathFor } from '../../lib/theme-paths';
+
+const path = Astro.url.pathname;
+const others = [
+  { theme: 'classic', href: defaultPathFor(path), pref: 'default' },
+  { theme: 'transit', href: transitPathFor(path), pref: 'transit' },
+  { theme: 'blueprint', href: blueprintEntryFor(path), pref: 'blueprint' },
+];
+---
+<div class="theme-pick">
+  <button class="theme-box" type="button" aria-expanded="false" aria-controls="theme-menu">theme: gallery</button>
+  <ul class="theme-menu" id="theme-menu" aria-label="Theme" hidden>
+    <li><span aria-current="true">gallery</span></li>
+    {others.map((o) => (
+      <li data-theme={o.theme}>
+        <a
+          href={o.href}
+          data-theme-pref={o.pref}
+          data-astro-reload
+          data-astro-prefetch={o.theme === 'blueprint' ? 'false' : undefined}
+        >{o.theme}</a>
+      </li>
+    ))}
+  </ul>
+</div>

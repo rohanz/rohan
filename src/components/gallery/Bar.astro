@@ -1,0 +1,50 @@
+---
+// The gallery's menu bar (styles/gallery/shell.css ".bar"; behaviour in scripts/gallery/shell.ts): the wordmark
+// (home) at the left, the three section links in the middle of the page, the sound switch at the right.
+// First in the body after the skip link, so its links are first in the tab order.
+//
+// It persists across ClientRouter swaps (transition:persist): the same element stays, and shell.ts moves the
+// current-page mark after each swap so it crossfades in CSS. It has no view-transition-name (AGENTS.md: nothing
+// that animates itself across a swap is captured).
+//
+// On home's first screen (page home, scrolled less than half a window) it is hidden: home's own panels are the
+// menu there. Rendered hidden on home so a first load there never shows it; shell.ts keeps it in step with the
+// scroll and places it without a fade after a swap.
+import type { GalleryPage } from '../../layouts/GalleryLayout.astro';
+
+interface Props {
+  page: GalleryPage;
+}
+const { page } = Astro.props;
+const SECTIONS = ['projects', 'music', 'about'] as const;
+// A write-up belongs to projects: its link is marked, as "part of" rather than "this page".
+const currentOf = (section: (typeof SECTIONS)[number]) =>
+  page === section ? 'page' : page === 'article' && section === 'projects' ? 'true' : undefined;
+const off = page === 'home';
+---
+{/* Arrival on a real load (shell.css "page change"): html.arrive lets the page's blocks rise in, html.plain fades
+    the body in once. Inline and before the bar so it runs before the first paint. The router re-runs inline body
+    scripts after every swap: the flag keeps this to the document's first load (a swap's arrival is shell.ts's). */}
+<script is:inline>
+  (function () {
+    if (window.__glArrived) return;
+    window.__glArrived = true;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.documentElement.classList.add('arrive', 'plain');
+  })();
+</script>
+<header class:list={['bar', { 'is-off': off }]} inert={off} transition:persist="gl-bar">
+  <a href="/gallery" aria-current={page === 'home' ? 'page' : undefined}>rohan.jk</a>
+  <div class="bar-end">
+    <nav aria-label="Main">
+      {SECTIONS.map((s) => <a href={`/gallery/${s}`} aria-current={currentOf(s)}>{s}</a>)}
+    </nav>
+    {/* The sound switch: markup and state only. The sound script owns it: it reads and sets aria-pressed (both
+        labels sit in one cell and the pressed state shows one, so pressing moves nothing). data-sound-toggle is
+        classic's hook name for the same switch. Hidden on touch devices by CSS. */}
+    <button class="bar-sound" type="button" data-sound-toggle aria-label="sound" aria-pressed="false"><i aria-hidden="true"></i><span class="bar-word"><b>sound off</b><b>sound on</b></span></button>
+  </div>
+</header>
+<script>
+  import '../../scripts/gallery/shell';
+</script>

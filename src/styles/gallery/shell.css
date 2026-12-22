@@ -1,0 +1,247 @@
+/* gallery: the shell. The menu bar (Bar.astro), the bottom bar with the dawn/dusk switch and the theme menu
+   (Foot.astro, ThemeMenu.astro), the page measure the bars and the panels share, and arrival. Behaviour:
+   scripts/gallery/shell.ts. Ported from the design prototype's site.css ("the desktop pages' outer measure", the
+   bar, the bottom bar, "page change"), with its class names.
+
+   CONTRACT FOR THE PAGE SLICES
+
+   Measure (custom properties on html.theme-gallery, read them, do not redefine them):
+     --page-gap   space between panels (desktop)
+     --page-m     margin over and under the panels: 11% of the window's height, at least 28px (desktop)
+     --page-ms    margin at the sides: --page-m, until the window is too narrow for it (desktop)
+     --panel-h    the three-panel pages' panel height, home's stage formula:
+                  min(100svh - 2 * --page-m, (100vw - 2 * --page-ms - 2 * --page-gap - 600px) * 1.25)
+     --music-col  the music page's first column: clamp(280px, (100vw - 2 * --page-ms) * .26, 440px)
+     --bar-m      the bars' side margin (--page-ms on desktop; --pad, or 14px on music, below it)
+     --bar-h      the bars' height: the band over (and under) the panels (--page-m on desktop, else 44px)
+   A side panel is (W - --panel-h * .8 - 2 * --page-gap) / 2, W the width of a box as wide as the panels' row
+   (use 100% of such a box, not 100vw, which counts a classic scrollbar). The bottom bar's .foot-ctl uses
+   exactly that, so its switch and theme box sit on the left panel's edges.
+   "Desktop" is (min-width: 1101px) and (min-height: 600px) throughout, as in the prototype.
+
+   Page change: --t-page (.3s), --ease-page, --t-step (55ms).
+
+   Arrival: under html.arrive (added on a real load and after every router swap; never under reduced motion)
+   each of the page's main blocks rises and fades in over --t-page, starting at once, one --t-step after
+   another by --i (0, 1, 2, ...; the left-to-right order). A block is any of:
+     [data-arrive]                                      (the generic hook: give it --i in its style or sheet)
+     .stage [data-frame], .pg-trio > *, .mu > *, .pj-aside, .pj-filters, .pj-item   (the prototype's blocks)
+   The second and third children of .stage .trio, .pg-trio and .mu, and .pj-filters, get --i 1 and 2 here; a
+   projects card's --i is 2 + its column (--k its place among the shown cards, --cols the columns: both the
+   projects slice's). The bars are not blocks. On a real load the body also fades in once (html.plain).
+
+   The bars' place by page keys on the server-rendered html[data-page], never on a class a script sets. */
+
+html.theme-gallery {
+  --t-page: .3s;
+  --ease-page: cubic-bezier(.2, .7, .2, 1);
+  --t-step: 55ms;
+  --bar-m: var(--pad);
+  --bar-h: 44px;
+
+  &[data-page="music"] { --bar-m: 14px; }
+
+  @media (min-width: 1101px) and (min-height: 600px) {
+    /* The desktop pages' outer measure, once for every page and its bars. A margin from the height alone,
+       taken off the width twice, left a tall narrow window almost no panel; --page-ms gives way first (down
+       to 28px) so the width still allows panels 500px tall. A window wider than about 1.6 times its height
+       is not touched (--page-ms is --page-m). */
+    --page-gap: clamp(20px, 2.2vw, 32px);
+    --page-m: max(28px, 11svh);
+    --page-ms: max(28px, min(var(--page-m), (100vw - 2 * var(--page-gap) - 1000px) / 2));
+    --panel-h: min(100svh - 2 * var(--page-m), (100vw - 2 * var(--page-ms) - 2 * var(--page-gap) - 600px) * 1.25);
+    --music-col: clamp(280px, (100vw - 2 * var(--page-ms)) * .26, 440px);
+    --bar-m: var(--page-ms);
+    --bar-h: var(--page-m);
+
+    &[data-page="music"] { --bar-m: var(--page-ms); }
+  }
+}
+
+/* ================= page change and arrival =================
+   Page changes are the ClientRouter's. Nothing is captured: with the root (or anything) captured, a press in
+   the first few hundred ms on the new page lands on <html> and is lost (the prototype lost every menu press
+   for ~310ms that way). The new page is there at once; the bar stays (it persists) and its current-page
+   mark crossfades by CSS; the page's blocks rise in. */
+html.theme-gallery {
+  view-transition-name: none;
+}
+::view-transition { pointer-events: none; }
+
+@keyframes gl-page-in { from { opacity: 0; translate: 0 8px; } }
+@keyframes gl-page-fade { from { opacity: 0; } }
+
+html.theme-gallery {
+  &.plain body { animation: gl-page-fade var(--t-page) var(--ease-page) both; }
+  &.arrive :is([data-arrive], .stage [data-frame], .pg-trio > *, .mu > *, .pj-aside, .pj-filters, .pj-item) {
+    animation: gl-page-in var(--t-page) var(--ease-page) calc(var(--i, 0) * var(--t-step)) backwards;
+  }
+  & :is(.stage .trio, .pg-trio, .mu) > :nth-child(2), & .pj-filters { --i: 1; }
+  & :is(.stage .trio, .pg-trio, .mu) > :nth-child(3) { --i: 2; }
+  & .pj-item { --i: calc(2 + mod(var(--k, 0), var(--cols, 2))); }
+  /* the classes are never added under reduced motion (Bar.astro, shell.ts); this covers a preference changed
+     during the visit */
+  @media (prefers-reduced-motion: reduce) {
+    &.plain body, &.arrive :is([data-arrive], .stage [data-frame], .pg-trio > *, .mu > *, .pj-aside, .pj-filters, .pj-item) { animation: none; }
+  }
+}
+
+/* ================= the menu bar (Bar.astro) =================
+   Fixed at the top, filling the band over the panels on every page and at every scroll position, so its words
+   hold one place from page to page; its ends on the panels' outer edges. The page's ground, so what scrolls
+   under it is covered; no line under it. Wordmark left, the links in the middle of the page, the sound switch
+   right (.bar-end's two children are the grid's). */
+html.theme-gallery {
+  & .bar {
+    position: fixed; z-index: 40; inset: 0 0 auto; height: var(--bar-h); padding-inline: var(--bar-m);
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px;
+    background: var(--ground); color: var(--ink);
+    font: 300 clamp(17px, 9px + .8vw, 22px)/1.25 var(--grot); letter-spacing: -.02em;
+    transition: opacity .3s linear, visibility 0s;
+  }
+  /* home's first screen (shell.ts); .still: placed after a swap without the fade */
+  & .bar.is-off { opacity: 0; visibility: hidden; transition: opacity .3s linear, visibility 0s .3s; }
+  & .bar.still { transition: none; }
+  & .bar-end { display: contents; }
+  & .bar > a { justify-self: start; }
+  /* its words as far in from the right edge as the wordmark's are from the left, so the two ends balance */
+  & .bar-sound { justify-self: end; margin-right: .6em; }
+  & .bar nav { display: flex; align-items: center; gap: clamp(30px, 3vw, 44px); }
+  /* The wordmark and the three links are one set of items with one set of states: the current page is an ink
+     block with ground-coloured words; a link under the pointer or the keyboard gets the same block in a light
+     grey, so black only ever means "you are here". */
+  & .bar nav a { opacity: .7; }
+  & .bar > a, & .bar nav a {
+    padding: .28em .6em .34em; margin-inline: -.6em; color: inherit; text-decoration: none;
+    transition: background-color .15s linear, color .15s linear, opacity .2s linear;
+  }
+  /* the wordmark's box, not its words, on the panels' left edge; the links keep the pull */
+  & .bar > a { margin-left: 0; }
+  /* after a swap the mark moves: it crossfades over --t-page (shell.ts adds .is-turning for that) */
+  & .bar.is-turning > a, & .bar.is-turning nav a { transition-duration: var(--t-page); }
+  & .bar a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; } /* the current page is ground-coloured words */
+  & .bar > a:focus-visible, & .bar nav a:focus-visible { opacity: 1; background: color-mix(in srgb, var(--ink) 12%, transparent); }
+  & .bar > a[aria-current], & .bar nav a[aria-current] { opacity: 1; background: var(--ink); color: var(--ground); }
+  @media (hover: hover) {
+    & .bar > a:not([aria-current]):hover, & .bar nav a:not([aria-current]):hover { opacity: 1; background: color-mix(in srgb, var(--ink) 12%, transparent); }
+  }
+
+  /* The sound switch (the sound script turns it on and off): a dot, hollow while off, and "sound off / on". */
+  & .bar-sound {
+    display: inline-flex; align-items: center; gap: .45em; padding: 0; border: 0; background: none; cursor: pointer;
+    font: inherit; letter-spacing: inherit; color: inherit; opacity: .7; transition: opacity .2s linear; white-space: nowrap;
+  }
+  & .bar-sound:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+  /* the dot sits on the lowercase letters' middle, about a tenth of an em under the line box's */
+  & .bar-sound i { flex: none; width: .5em; height: .5em; border-radius: 50%; box-shadow: inset 0 0 0 1px currentColor; translate: 0 .1em; }
+  & .bar-sound[aria-pressed="true"] { opacity: 1; }
+  & .bar-sound[aria-pressed="true"] i { background: currentColor; }
+  /* both labels in one cell, as wide as the wider; the one that does not apply is hidden, not removed */
+  & .bar-word { display: grid; }
+  & .bar-word b { grid-area: 1 / 1; font-weight: inherit; visibility: hidden; }
+  & .bar-sound[aria-pressed="false"] b:first-child, & .bar-sound[aria-pressed="true"] b:last-child { visibility: visible; }
+  @media (hover: hover) { & .bar-sound:hover { opacity: 1; } }
+  /* no sound at all on touch devices, so no switch there */
+  @media (hover: none), (pointer: coarse) { & .bar-sound { display: none; } }
+
+  @media (max-width: 600px) {
+    & .bar nav { gap: 22px; }
+    & .bar-word { display: none; }
+    & .bar-sound { padding: 8px 0 8px 4px; }
+  }
+  @media (prefers-reduced-motion: reduce) { & .bar, & .bar a { transition: none; } }
+}
+
+/* ================= the bottom bar (Foot.astro) =================
+   The menu bar's type and side margins; at the left the palette switch and the theme menu, at the right the
+   links. On home (desktop), about and music it is fixed in the band under the panels; on the pages that
+   scroll, and on a phone, it is the last thing in the page. */
+html.theme-gallery {
+  & .sitefoot {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px 24px;
+    padding: 34px var(--bar-m) 30px; color: var(--ink);
+    font: 300 clamp(17px, 9px + .8vw, 22px)/1.25 var(--grot); letter-spacing: -.02em;
+  }
+  & :where(.sitefoot) button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  /* The links: a quieter utility row than the menu bar, smaller, closer and a little heavier (16.2px at 1280
+     wide, 18.5px at 2560), so on home's first screen they end well clear of the "see work" chip. */
+  & .sitefoot nav {
+    display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px clamp(14px, 1.4vw, 26px);
+    font-size: .84em; font-weight: 400; letter-spacing: -.012em;
+  }
+  & .sitefoot nav a { display: inline-flex; align-items: center; gap: .4em; color: inherit; text-decoration: none; opacity: .7; transition: opacity .2s linear; }
+  & .sitefoot nav a:focus-visible { opacity: 1; outline: 2px solid currentColor; outline-offset: 3px; }
+  @media (hover: hover) { & .sitefoot nav a:hover { opacity: 1; } }
+  /* 1.4: about 1.1px at 16px, the weight of the 400 text beside it */
+  & .sitefoot nav svg { width: .5em; height: .5em; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.4; }
+  @media (max-width: 600px) { & .sitefoot, & .sitefoot nav { justify-content: flex-start; } }
+
+  /* The palette switch: cells that touch inside one hairline, square. Each cell is painted in its own palette
+     (it carries data-palette); the current one has the filled dot, the other a ring. The dot keys on <html>'s
+     palette so it is right from the first paint; aria-pressed follows (shell.ts). --page-ink: the page's ink,
+     for the focus ring (a cell's own --ink is its palette's). */
+  & .themes { --page-ink: var(--ink); display: flex; border: 1px solid var(--hair); font-size: .78em; letter-spacing: -.01em; }
+  & .themes button {
+    display: flex; align-items: center; gap: .5em; padding: .42em .8em .46em; border-right: 1px solid var(--hair);
+    white-space: nowrap; background: var(--ground); color: var(--ink);
+  }
+  & .themes button:last-child { border-right: 0; }
+  & .themes button::before { content: ""; width: .5em; height: .5em; border: 1px solid currentColor; border-radius: 50%; translate: 0 .1em; }
+  &:not([data-palette]) .themes button[data-palette="dawn"]::before, /* no script: dawn's look */
+  &[data-palette="dawn"] .themes button[data-palette="dawn"]::before,
+  &[data-palette="dusk"] .themes button[data-palette="dusk"]::before { background: currentColor; }
+  & .themes button:focus-visible { outline: 2px solid var(--page-ink); outline-offset: 2px; }
+  @media (hover: hover) { & .themes button:hover { text-decoration: underline 1px; text-underline-offset: .25em; } }
+  @media (max-width: 600px) {
+    & .themes { flex-wrap: wrap; }
+    & .themes button { flex: 1 1 30%; padding-block: .7em; border-bottom: 1px solid var(--hair); margin-bottom: -1px; }
+  }
+
+  /* The switch and the theme menu together. On the three-panel pages they span the left panel: the switch on
+     its left edge, the menu's box on its right (100% is the bar's width inside its side margins, which is the
+     panels' row). On projects the same under the pinned cover, fixed in the band. On a write-up the box
+     follows the switch; on a phone both are items of the bar. */
+  & .foot-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; }
+  @media (max-width: 600px) { & .foot-ctl { display: contents; } }
+
+  /* The box reads as a dawn/dusk cell; its list opens upward over the left panel's foot, right-aligned to it,
+     the current theme inked. The bar clips nothing, so the list is never cut. */
+  & .theme-pick { position: relative; font-size: .78em; letter-spacing: -.01em; }
+  & .theme-box, & .theme-menu { border: 1px solid var(--hair); background: var(--ground); color: var(--ink); }
+  & .theme-box { padding: .42em .8em .46em; white-space: nowrap; }
+  & .theme-menu { position: absolute; right: 0; bottom: calc(100% + 6px); min-width: 100%; margin: 0; padding: 0; list-style: none; animation: gl-theme-open .12s var(--out); }
+  & .theme-menu[hidden] { display: none; }
+  & .theme-menu :is(a, span) { display: block; padding: .5em .8em; color: inherit; text-decoration: none; }
+  & .theme-menu [aria-current] { background: var(--ink); color: var(--ground); }
+  & :is(.theme-box, .theme-menu a):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  & .theme-menu a:focus-visible { outline-offset: -4px; } /* inside its row: the list's edge would hide half of it */
+  @media (hover: hover) { & :is(.theme-box, .theme-menu a):hover { text-decoration: underline 1px; text-underline-offset: .25em; } }
+  @media (prefers-reduced-motion: reduce) { & .theme-menu { animation: none; } }
+
+  @media (min-width: 1101px) and (min-height: 600px) {
+    /* one-screen pages: fixed in the band under the panels, its words centred in it as the menu bar's are */
+    &:is([data-page="home"], [data-page="about"], [data-page="music"]) .sitefoot {
+      position: fixed; z-index: 5; inset: auto 0 0; height: var(--bar-h); padding-block: 0; align-items: center;
+    }
+    /* home: the bar's box lies over the stage's chip, so only its controls take presses; its links keep 30px
+       clear of the first screen's "see work" chip (123px wide), wrapping onto two lines where they must */
+    &[data-page="home"] .sitefoot { pointer-events: none; }
+    &[data-page="home"] .sitefoot > * { pointer-events: auto; }
+    &[data-page="home"] .sitefoot nav { max-width: calc(50% - 92px); }
+
+    &:is([data-page="home"], [data-page="about"]) .foot-ctl {
+      width: calc((100% - var(--panel-h) * .8 - 2 * var(--page-gap)) / 2); justify-content: space-between;
+    }
+    &[data-page="music"] .foot-ctl { width: var(--music-col); justify-content: space-between; }
+
+    /* projects: the wall scrolls past a pinned cover, so the controls are fixed in the band under that cover
+       (a side panel wide, written out: 100% in a fixed box is the window's width), and the links end the
+       page in the wall's column. Where the links sit vertically at the wall's end is the projects page's. */
+    &[data-page="projects"] .sitefoot { height: var(--bar-h); padding-block: 0; justify-content: flex-end; }
+    &[data-page="projects"] .foot-ctl {
+      position: fixed; z-index: 5; left: var(--bar-m); bottom: calc(var(--bar-h) / 2); translate: 0 50%;
+      width: calc((100% - 2 * var(--bar-m) - var(--panel-h) * .8 - 2 * var(--page-gap)) / 2); justify-content: space-between;
+    }
+  }
+}
+@keyframes gl-theme-open { from { opacity: 0; translate: 0 4px; } }

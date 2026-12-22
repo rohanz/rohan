@@ -6,6 +6,9 @@ import Analytics from '../components/Analytics.astro';
 import { ClientRouter } from 'astro:transitions';
 import '../styles/gallery/tokens.css';
 import '../styles/gallery/shared.css';
+import '../styles/gallery/shell.css';
+import Bar from '../components/gallery/Bar.astro';
+import Foot from '../components/gallery/Foot.astro';
 
 export type GalleryPage = 'home' | 'projects' | 'article' | 'music' | 'about';
 
@@ -80,6 +83,8 @@ const ogAbs = new URL(ogImage ?? '/assets/images/og.png', Astro.site).href;
   </head>
   <body>
     <a class="gl-skip" href="#gl-main">Skip to content</a>
+    <Bar page={page} />
     <main id="gl-main"><slot /></main>
+    <Foot />
   </body>
 </html>
