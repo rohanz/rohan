@@ -95,11 +95,23 @@ function init() {
   function show(i: number, scrolling = false) {
     const was = cur;
     cur = clamp(i, 0, n - 1);
+    const focused = document.activeElement?.closest<HTMLElement>('.m-song') ?? null;
     main!.querySelectorAll<HTMLElement>('[data-go]').forEach((el) => el.setAttribute('aria-current', String(Number(el.dataset.i) === cur)));
     main!.querySelectorAll<HTMLElement>('.m-song').forEach((el) => {
       const d = Number(el.dataset.i) - cur;
       el.dataset.at = String(Math.sign(d)); el.inert = d !== 0;
     });
+    // Focus in the details of a song that has just left (now inert) would drop to the page, and the next Tab
+    // start from the top: the details now shown take it, so Tab goes on into them (as home's stage does).
+    // It is shown a moment later (music.css: hidden until the old one has faded), and a hidden element cannot
+    // take the focus, so that waits for its visibility to change; by then it must still be the one shown.
+    if (focused?.inert) {
+      const now = main!.querySelector<HTMLElement>(`.m-song[data-i="${cur}"]`)!;
+      now.tabIndex = -1;
+      const take = () => { if (!now.inert && !main!.querySelector('.m-song:focus-within')) now.focus({ preventScroll: true }); };
+      if (getComputedStyle(now).visibility === 'visible') take();
+      else now.addEventListener('transitionend', take, { once: true });
+    }
     if (cur !== was) say.textContent = `${SONGS[cur].title}, ${SONGS[cur].artist}`;
     band();
     cover(cur); painting(cur);

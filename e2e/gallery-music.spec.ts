@@ -53,6 +53,17 @@ test.describe('gallery music, side by side', () => {
     expect(errors).toEqual([]);
   });
 
+  test('focus in the details of a song that leaves goes to the song now shown, and Tab goes on into it', async ({ page }) => {
+    await open(page);
+    await page.locator('.m-song[data-i="0"] .m-pill').first().focus();
+    await page.keyboard.press('PageDown');
+    await at(page, 1, 'PageDown from a song\'s link');
+    // not dropped to the page: the next song's details have it, and Tab reaches their links
+    expect(await page.evaluate(() => document.activeElement?.closest('.m-song')?.getAttribute('data-i'))).toBe('1');
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => document.activeElement?.closest('.m-song')?.getAttribute('data-i'))).toBe('1');
+  });
+
   test('keys, cover change, the player following its element, a late play, the live region, the analytics', async ({ page }) => {
     await page.addInitScript(() => {
       // every drawing clears its canvas first: a count that rises is the loop running
