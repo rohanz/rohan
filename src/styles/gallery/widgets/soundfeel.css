@@ -1,0 +1,58 @@
+/* gallery: the soundfeel write-up (src/lib/visuals/soundfeel.ts): the struck-object model (#snd-strike) and the fold
+   stage by stage (#snd-fold), both in base.css's frame. See base.css for the rules.
+   The module imports src/styles/soundfeel.css (loaded here too) for its layout, with colours from the --snd-*
+   properties it sets on the card; these rules override them with the sheet's tokens. It reuses other families'
+   classes (.qla2-mode-btn for its switches, .qla-btn-accent for strike and play, .bqst-tone-slider for its sliders):
+   they are styled here under .snd-widget, so the qla2 and bqst families' own rules stay theirs.
+   The look by analogy with the other families: switches and layer toggles are base.css's outlined .qla-btn, the one
+   chosen (or a layer that sounds) filled with ink; strike and play are plain outlined buttons; sliders a hairline
+   track with a square ink thumb; figures (frequencies, times, the slider values, the share) in the mono face. */
+html.theme-gallery .pp-prose .snd-widget {
+  /* finger-sized on every pointer, as the site's own soundfeel.css has them (base.css's .qla-btn is 34px off touch) */
+  & .qla-btn { min-height: 44px; }
+  & .snd-row { gap: 6px; margin: 0 0 14px; }
+  & .snd-row .snd-row { margin: 0; }
+  & .snd-note { margin: 0 0 14px; font-size: 1em; color: var(--soft); }
+  & .snd-plot + .snd-note { margin: 12px 0 0; }
+
+  /* label, slider, value */
+  & .snd-sliders { margin: 0 0 10px; }
+  & .snd-slider { grid-template-columns: 5.5em minmax(0, 1fr) 4.2em; gap: 14px; }
+  & .snd-slider label { font-size: 1em; font-weight: 400; color: var(--soft); }
+  & .snd-slider output { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  & .bqst-tone-slider {
+    -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 44px; margin: 0; background: transparent; cursor: pointer;
+    --track: linear-gradient(to right, var(--sheet-ink) 0 var(--fill, 50%), var(--rule) var(--fill, 50%) 100%);
+  }
+  & .bqst-tone-slider::-webkit-slider-runnable-track { height: 2px; background: var(--track); border: 0; }
+  & .bqst-tone-slider::-moz-range-track { height: 2px; background: var(--rule); border: 0; }
+  & .bqst-tone-slider::-moz-range-progress { height: 2px; background: var(--sheet-ink); }
+  & .bqst-tone-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; margin-top: -6px; border: 0; border-radius: 0; background: var(--sheet-ink); }
+  & .bqst-tone-slider::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 0; background: var(--sheet-ink); }
+  /* keyboard focus rings the thumb, not the whole 44px-tall input */
+  & .bqst-tone-slider:focus, & .bqst-tone-slider:focus-visible { outline: none; }
+  & .bqst-tone-slider:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--sheet-ink); outline-offset: 2px; }
+  & .bqst-tone-slider:focus-visible::-moz-range-thumb { outline: 2px solid var(--sheet-ink); outline-offset: 2px; }
+
+  /* the layers: [on/off, the ingredient alone] per row, grouped by contact, then [label, the sum] */
+  & .snd-layers { grid-template-columns: 10.5em minmax(0, 1fr); gap: 4px 14px; }
+  & .snd-group { margin: 8px 0 -2px; font-size: 1em; color: var(--soft); }
+  & .snd-toggle { padding: 6px 8px 7px; font: 400 .92em/1 var(--mono); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+  & .snd-sum-label { margin-top: 10px; font-size: 1em; font-weight: 500; }
+  & .snd-layers .snd-plot { margin-top: 10px; }
+
+  /* the legend under the sum: a solid key for this hit, a hairline for the last. The last hit's key keeps the
+     module's --snd-ghost, the same palette value as the canvas line it names. */
+  & .snd-legend { gap: 4px 18px; margin: 10px 0 0; font-size: 1em; color: var(--soft); }
+  & .snd-key { width: 22px; border-top: 2px solid var(--sheet-ink); }
+  & .snd-key.is-ghost { border-top: 1px solid var(--snd-ghost); }
+
+  & .snd-readout { margin: 12px 0 0; font-size: 1em; color: var(--soft); }
+  & .snd-big { font: 400 1.6em/1 var(--mono); font-variant-numeric: tabular-nums; color: var(--sheet-ink); }
+
+  @media (max-width: 480px) {
+    & .snd-layers { grid-template-columns: 8.6em minmax(0, 1fr); gap: 4px 8px; }
+    & .snd-toggle { padding: 6px 4px 7px; font-size: .82em; }
+    & .snd-slider { grid-template-columns: 4.6em minmax(0, 1fr) 3.8em; gap: 8px; }
+  }
+}

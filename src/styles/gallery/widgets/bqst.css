@@ -1,0 +1,191 @@
+/* gallery: the BQST write-up's widgets (src/lib/visuals/bqst-widgets.ts, bqst-vu.ts; canvases: bqst-render.ts).
+   The DSP lab's five charts (#bqst-eq-visual, -transfer-, -match-, -harmonics-, -oversampling-visual), the drum-loop
+   A/B player (#bqst-audio-demo) and the article's signal-chain diagrams (.bqst-chain, in the article's own HTML).
+   The frame (box, colour band, base type) is base.css's. Rules: base.css's header.
+
+   Not obvious:
+   - The site's buttons here are plain <button>s inside .bqst-audio-toggle (no .qla-btn), so this file gives them
+     base.css's control look itself: outlined, filled with ink under the pointer, the focus, or when chosen.
+   - The drive knob is drawn flat (an outlined circle and a pointer line). The other themes show a photograph.
+     The knob (role="slider": pointer, arrows, Home, End) is the drive control; the module's range input is kept
+     for the other themes' markup and hidden here, as classic hides it.
+   - Pieces have fixed heights switched only by the widget's own width (container queries at 560px and 680px),
+     so pressing a control does not move the page. */
+html.theme-gallery .pp-prose {
+  /* ---------- the frame ---------- */
+  & :is(.bqst-lab, .bqst-audio-demo) { container-type: inline-size; }
+  & .bqst-lab { padding-bottom: 14px; }
+  /* kicker and meta on one line when there is room; below 560px the meta gets two lines of its own */
+  & :is(.bqst-lab-header, .bqst-audio-demo-header) { flex-wrap: nowrap; }
+  & :is(.bqst-lab-header, .bqst-audio-demo-header) > * { white-space: nowrap; }
+  & .bqst-lab-meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  @container (max-width: 559.98px) {
+    & :is(.bqst-lab-header, .bqst-audio-demo-header) { flex-wrap: wrap; }
+    & .bqst-lab-meta { flex-basis: 100%; height: 2.6em; white-space: normal; }
+  }
+
+  /* ---------- charts ---------- */
+  & .bqst-chart-cell { min-width: 0; }
+  /* the inset is a margin, not padding: the module sizes a chart to its cell's whole box (bqst-widgets.ts,
+     resizeCanvas), so padding pushed the chart's right edge out past the cell. `width: auto` overrides the
+     cell's inline width:100%, which would add the margins to the full width. */
+  & .bqst-lab > .bqst-chart-cell { box-sizing: border-box; width: auto !important; margin: 14px 12px 0; padding: 0; }
+  & .bqst-visual-canvas { box-sizing: border-box; display: block; width: 100%; }
+  /* keys: a stroke drawn as the chart draws the series (bqst-render.ts, gallery's legend), or a square for bars */
+  & .bqst-legend { display: flex; flex-wrap: wrap; gap: 2px 18px; padding: 8px 16px 0; color: var(--soft); }
+  & .bqst-legend span { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+  & .bqst-legend svg { flex: none; display: block; }
+  & .bqst-legend i { flex: none; display: block; width: 10px; height: 10px; }
+
+  /* ---------- buttons: the player's takes, oversampling, measurement, play ---------- */
+  & :is(.bqst-audio-toggle button, .bqst-audio-play) { box-sizing: border-box; min-width: 0; min-height: 34px; margin: 0; padding: 8px 10px 9px; border: 1px solid var(--sheet-ink); border-radius: 0; background: none; box-shadow: none; color: var(--sheet-ink); font: 500 var(--t-pill-s)/1 var(--grot); letter-spacing: -.01em; white-space: nowrap; cursor: pointer; transition: background-color .15s linear, color .15s linear; }
+  & :is(.bqst-audio-toggle button, .bqst-audio-play):is(.is-active, [aria-pressed="true"]) { background: var(--sheet-ink); color: var(--sheet); }
+  & :is(.bqst-audio-toggle button, .bqst-audio-play):focus-visible { position: relative; z-index: 1; background: var(--sheet-ink); color: var(--sheet); outline: 2px solid var(--sheet-ink); outline-offset: 2px; }
+  @media (hover: hover) { & :is(.bqst-audio-toggle button, .bqst-audio-play):hover { background: var(--sheet-ink); color: var(--sheet); } }
+  @media (pointer: coarse) { & :is(.bqst-audio-toggle button, .bqst-audio-play) { min-height: 44px; } }
+  /* side by side, sharing their borders, all one width */
+  & .bqst-audio-toggle { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 0; border: 0; background: none; box-shadow: none; }
+  & .bqst-audio-toggle button + button { margin-left: -1px; }
+  & :is(.bqst-os-toggle, .bqst-match-controls) { width: max-content; max-width: calc(100% - 32px); margin: 14px 16px 0; }
+  & .bqst-match-controls .bqst-match-toggle { width: auto; max-width: none; margin: 0; }
+
+  /* the caption under the aliasing and hardware charts: room for its longer note, more on narrow widths */
+  & .bqst-lab .bqst-os-note { box-sizing: content-box; height: 2.9em; min-height: 0; margin: 14px 0 0; padding: 10px 16px 0; border-top: 1px solid var(--rule); color: var(--soft); font-size: 1em; line-height: 1.45; }
+  @container (max-width: 559.98px) { & .bqst-lab .bqst-os-note { height: 4.35em; } }
+  @container (max-width: 399.98px) { & .bqst-lab .bqst-os-note { height: 7.25em; } }
+
+  /* ---------- the drive knob (transfer and harmonic charts) ---------- */
+  /* beside the chart when there is room, above it otherwise (knob, then its readout to the right) */
+  & .bqst-interactive-row { display: grid; grid-template-columns: 132px minmax(0, 1fr); align-items: center; padding: 14px 12px 0 4px; }
+  & .bqst-drive-control { position: relative; display: grid; justify-items: center; }
+  & .bqst-drive-module { display: grid; justify-items: center; gap: 6px; }
+  @container (max-width: 559.98px) {
+    & .bqst-interactive-row { grid-template-columns: minmax(0, 1fr); gap: 6px; padding-left: 12px; }
+    & .bqst-drive-control { justify-items: start; }
+    & .bqst-drive-module { grid-template-columns: auto auto; align-items: center; column-gap: 14px; }
+    & .bqst-drive-control label { justify-items: start; }
+  }
+  & .bqst-knob-stage { position: relative; width: 104px; height: 104px; display: grid; place-items: center; border-radius: 50%; cursor: grab; touch-action: none; outline: none; }
+  & .bqst-knob-stage.is-dragging { cursor: grabbing; }
+  /* 21 hairline ticks on a 51px radius, every fifth longer and in ink */
+  & .bqst-knob-ticks { position: absolute; inset: 0; pointer-events: none; }
+  & .bqst-knob-tick { position: absolute; left: 50%; top: 50%; width: 1px; height: 5px; background: var(--soft); transform-origin: 0 0; transform: rotate(var(--tick-angle)) translate(-50%, -51px); }
+  & .bqst-knob-tick.bqst-tick-major { width: 1px; height: 9px; background: var(--sheet-ink); }
+  /* an outlined circle with an ink pointer, turned by --bqst-knob-angle (bqst-widgets.ts) */
+  & .bqst-mini-knob { position: relative; box-sizing: border-box; width: 76px; height: 76px; border: 1px solid var(--sheet-ink); border-radius: 50%; background: var(--sheet); box-shadow: none; transform: rotate(var(--bqst-knob-angle, -135deg)); transition: background-color .15s linear; }
+  & .bqst-mini-knob span { display: none; }
+  & .bqst-mini-knob::before { content: ''; position: absolute; left: 50%; top: 7px; width: 2px; height: 27px; margin-left: -1px; background: var(--sheet-ink); transition: background-color .15s linear; }
+  /* like a button: fills with ink under the pointer, while turned and with the focus */
+  & .bqst-knob-stage:is(.is-dragging, :focus-visible) .bqst-mini-knob { background: var(--sheet-ink); }
+  & .bqst-knob-stage:is(.is-dragging, :focus-visible) .bqst-mini-knob::before { background: var(--sheet); }
+  @media (hover: hover) {
+    & .bqst-knob-stage:hover .bqst-mini-knob { background: var(--sheet-ink); }
+    & .bqst-knob-stage:hover .bqst-mini-knob::before { background: var(--sheet); }
+  }
+  /* the ring only for keyboard focus (.pointer-grab marks a focus a pointer made; bqst-widgets.ts) */
+  & .bqst-knob-stage:focus-visible:not(.pointer-grab) { outline: 2px solid var(--sheet-ink); outline-offset: 2px; }
+  /* the readout */
+  & .bqst-drive-control label { display: grid; justify-items: center; line-height: 1.3; }
+  & .bqst-drive-control label span { color: var(--soft); font-weight: 400; }
+  & .bqst-drive-control label strong { font: 400 1.15em/1.3 var(--mono); font-variant-numeric: tabular-nums; }
+  & .bqst-drive-control input[type="range"] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+  /* ---------- test-tone slider (harmonic chart) ---------- */
+  & .bqst-tone-control { display: grid; grid-template-columns: auto minmax(0, 1fr) 5.6em; align-items: center; gap: 14px; height: 44px; margin-top: 8px; padding: 0 16px; }
+  & .bqst-tone-control label { color: var(--soft); font-weight: 400; white-space: nowrap; }
+  & .bqst-tone-control output { font: 400 1em var(--mono); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  /* a hairline track, ink up to the thumb (--fill, set by bqst-widgets.ts), a square ink thumb */
+  & .bqst-tone-slider { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 44px; margin: 0; background: transparent; cursor: pointer;
+    --track: linear-gradient(to right, var(--sheet-ink) 0 var(--fill, 50%), var(--rule) var(--fill, 50%) 100%); }
+  & .bqst-tone-slider::-webkit-slider-runnable-track { height: 2px; background: var(--track); border: 0; }
+  & .bqst-tone-slider::-moz-range-track { height: 2px; background: var(--rule); border: 0; }
+  & .bqst-tone-slider::-moz-range-progress { height: 2px; background: var(--sheet-ink); }
+  & .bqst-tone-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; margin-top: -6px; border: 0; border-radius: 0; background: var(--sheet-ink); box-shadow: none; }
+  & .bqst-tone-slider::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 0; background: var(--sheet-ink); box-shadow: none; }
+  & .bqst-tone-slider:focus { outline: none; }
+  /* keyboard focus rings the thumb, not the whole 44px-tall input */
+  & .bqst-tone-slider:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--sheet-ink); outline-offset: 2px; }
+  & .bqst-tone-slider:focus-visible::-moz-range-thumb { outline: 2px solid var(--sheet-ink); outline-offset: 2px; }
+
+  /* ---------- the A/B player ---------- */
+  /* Narrow: the controls, the waveform, then the meters under them. From 680px the meters stand beside and set
+     the height; the waveform stretches to meet their lower edge. */
+  & .bqst-audio-demo-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  & .bqst-audio-main { display: grid; grid-template-rows: 44px 68px; gap: 10px; min-width: 0; }
+  & .bqst-audio-meters { box-sizing: border-box; width: 100%; max-width: none; height: 96px; margin: 0; color: var(--sheet-ink); --vu-hot: var(--w-line); }
+  @container (min-width: 680px) {
+    & .bqst-audio-demo-body { grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; }
+    & .bqst-audio-main { grid-template-rows: 44px minmax(0, 1fr); }
+    & .bqst-audio-meters { height: 108px; }
+  }
+  & .bqst-audio-controls { display: flex; flex-wrap: nowrap; align-items: stretch; gap: 8px; min-width: 0; }
+  & .bqst-audio-play { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; font-size: 13px; }
+  & .bqst-audio-controls .bqst-audio-toggle { flex: 1 1 auto; width: auto; height: 44px; max-width: calc(96px * var(--bqst-versions)); }
+  & .bqst-audio-controls .bqst-audio-toggle button { height: 44px; padding-inline: 4px; }
+  /* waveform: drawn on the canvas; the played part washed in the category colour; an ink playhead */
+  & .bqst-audio-wave { position: relative; height: auto; overflow: hidden; border: 1px solid var(--rule); border-radius: 0; background: none; container-type: inline-size; }
+  & .bqst-audio-wave canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+  & .bqst-audio-wave span { position: absolute; inset: 50% 0 auto; height: 1px; background: var(--rule); }
+  & .bqst-audio-wave i { position: absolute; inset: 0; display: block; background: color-mix(in srgb, var(--c) 45%, transparent); transform: scaleX(0); transform-origin: left; pointer-events: none; will-change: transform; }
+  /* the playhead's travel is in this box's container units (bqst-widgets.ts, onProgress) */
+  & .bqst-audio-head { position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; background: var(--sheet-ink); visibility: hidden; pointer-events: none; will-change: transform; }
+
+  /* VU strip (bqst-vu.ts): ink marks, the zone above 0 VU and the lamp in the category line colour. Bypassed (the
+     clean take): a faint frame on a tinted field, everything muted, the lamp out. Only opacities change between the
+     two, so every part fades together. Sizes are in the strip's own 320-unit box. */
+  & .bqst-vu { display: block; width: 100%; height: 100%; }
+  & .bqst-vu * { transition: fill-opacity .25s linear, stroke-opacity .25s linear; }
+  & .bqst-vu text { font-family: var(--grot); font-variant-numeric: tabular-nums; text-anchor: middle; dominant-baseline: middle; fill: currentColor; }
+  & .bqst-vu-window { fill: currentColor; fill-opacity: 0; stroke: currentColor; stroke-width: 1; }
+  & .bqst-vu-rule { stroke: currentColor; stroke-opacity: .2; stroke-width: 1; }
+  & .bqst-vu-mark { fill: none; stroke: currentColor; stroke-width: .7; }
+  & .bqst-vu-zone { stroke-width: 1.4; }
+  & .bqst-vu .bqst-vu-hot { stroke: var(--vu-hot); }
+  /* scale text is never stroked: the hot numbers only change colour */
+  & .bqst-vu text.bqst-vu-hot { fill: var(--vu-hot); stroke: none; }
+  & .bqst-vu .bqst-vu-hot-off { stroke-opacity: 0; }
+  & .bqst-vu text.bqst-vu-hot-off { fill-opacity: 0; }
+  & .bqst-vu-num { font: 400 11px var(--mono); }
+  & .bqst-vu-sign { font-size: 11px; font-weight: 400; }
+  & .bqst-vu-label { font-size: 11px; font-weight: 400; letter-spacing: 1px; }
+  & .bqst-vu-side { font-size: 11px; font-weight: 400; fill-opacity: .6; }
+  & .bqst-vu-needle line { stroke: currentColor; stroke-width: 1.2; stroke-linecap: square; }
+  & .bqst-vu-lamp { fill: var(--vu-hot); stroke: var(--vu-hot); stroke-width: 1; }
+  & .bqst-vu-lamp-off { fill: none; stroke: currentColor; stroke-width: 1; stroke-opacity: 0; }
+  & .is-bypassed .bqst-vu-window { fill-opacity: .04; stroke-opacity: .3; }
+  & .is-bypassed :is(.bqst-vu-mark, .bqst-vu-needle line) { stroke-opacity: .4; }
+  & .is-bypassed .bqst-vu text { fill-opacity: .45; }
+  & .is-bypassed .bqst-vu .bqst-vu-hot { stroke-opacity: 0; }
+  & .is-bypassed .bqst-vu text.bqst-vu-hot { fill-opacity: 0; }
+  & .is-bypassed .bqst-vu .bqst-vu-hot-off { stroke-opacity: .4; }
+  & .is-bypassed .bqst-vu text.bqst-vu-hot-off { fill-opacity: .45; }
+  & .is-bypassed .bqst-vu-side { fill-opacity: .3; }
+  & .is-bypassed .bqst-vu-lamp { fill-opacity: 0; stroke-opacity: 0; }
+  & .is-bypassed .bqst-vu-lamp-off { stroke-opacity: .45; }
+  @media (prefers-reduced-motion: reduce) {
+    & :is(.bqst-vu *, .bqst-mini-knob, .bqst-mini-knob::before, .bqst-audio-toggle button, .bqst-audio-play) { transition: none; }
+  }
+
+  /* ---------- signal chains (in the article's own HTML) ---------- */
+  /* Hairline blocks joined by arrows on one line; the blocks are glossary terms, which fill with the category
+     colour while their note is open. Where the line cannot fit it becomes a column. */
+  & .bqst-chain { display: flex; align-items: center; gap: .5em 1.7em; margin-block: 1.8rem 2rem; font-size: .83em; line-height: 1.2; }
+  & .bqst-chain > * { position: relative; }
+  & .bqst-chain > * + *::before { content: '\2192'; position: absolute; left: -.85em; top: 50%; transform: translate(-50%, -50%); color: var(--soft); font-weight: 400; }
+  & .bqst-chain .bqst-chain-block { display: inline-block; margin: 0; padding: .45em .65em .5em; border: 1px solid color-mix(in srgb, var(--sheet-ink) 40%, transparent); background: none; color: var(--sheet-ink); font-weight: 400; white-space: nowrap; transition: background-color .15s linear, border-color .15s linear; }
+  & .bqst-chain .bqst-chain-block:is(:hover, :focus-visible, [aria-describedby]) { background: var(--c); border-color: var(--c); color: var(--cat-ink); }
+  /* the clip and the even path run in parallel and are summed: bracketed on both sides */
+  & .bqst-chain-split { display: grid; gap: .4em; padding: 0 .55em; border: solid color-mix(in srgb, var(--sheet-ink) 40%, transparent); border-width: 0 1px; }
+  & .bqst-chain-io { color: var(--soft); font-weight: 400; }
+  @media not ((min-width: 1240px) and (min-height: 600px)) {
+    & .bqst-chain { flex-direction: column; align-items: center; gap: 1.2em; }
+    & .bqst-chain > * + *::before { content: '\2193'; left: 50%; top: -.6em; }
+    & .bqst-chain-split { grid-template-columns: auto auto; padding: 0; border: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { & .bqst-chain .bqst-chain-block { transition: none; } }
+}
+/* on the dark sheet --w-line is nearly the ink; the pastel itself reads as the accent there (as galleryPalette) */
+html.theme-gallery[data-palette="dusk"] .pp-prose {
+  & .bqst-audio-meters { --vu-hot: var(--c); }
+  & .bqst-audio-wave i { background: color-mix(in srgb, var(--c) 22%, transparent); }
+}

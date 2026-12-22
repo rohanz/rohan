@@ -1,0 +1,93 @@
+/* gallery: the Room write-up (src/lib/visuals/room-run.ts): how Room is wired (#room-arch), a change that affects
+   another agent (#room-contract) and one lead with three workers (#room-lifecycle), each in base.css's frame with
+   rows of .qla-btn tabs. See base.css for the rules.
+   "Involved" is a filled block of the category colour (--c, text --cat-ink) against an outlined one, and a lit link
+   is ink and heavier than an unlit hairline; the words in each cell say the same, so nothing rests on the hue
+   alone. Under 600px of card the wiring diagram is drawn as text boxes (.room-arch-mobile) instead of shrinking
+   the SVG's labels (a container query on the card). The module's --room-accent is left unused. */
+html.theme-gallery .pp-prose {
+  & > :is(#room-arch, #room-contract, #room-lifecycle) { scroll-margin-top: 6rem; }
+
+  & .room-run {
+    container-type: inline-size;
+    /* the module hides the tab row not in use with [hidden]; the display rules below must not bring it back */
+    & [hidden] { display: none !important; }
+
+    & .qla-visual-body > :where(* + *) { margin-top: 14px; } /* low specificity: blocks below set their own */
+    & .room-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    & .room-tabs .qla-btn { white-space: normal; text-align: left; line-height: 1.2; }
+    @media (pointer: coarse) { & .room-tabs .qla-btn { flex: 1 1 auto; } }
+    & :is(.room-mode-note, .room-caption, .room-example-intro, .room-example-result) { line-height: 1.5; }
+    /* captions that change with a tab keep a floor, so a shorter one moves the page less */
+    & .room-caption { min-height: 4.5em; }
+    & .room-label { display: block; color: var(--soft); }
+    & strong { font-weight: 500; }
+
+    /* ---------- how Room is wired ---------- */
+    & .room-arch { display: block; width: 100%; height: auto; }
+    & .room-node rect { fill: var(--sheet); stroke: var(--rule); stroke-width: 1; vector-effect: non-scaling-stroke; }
+    & .room-node-label { fill: var(--sheet-ink); font: 500 13px var(--grot); text-anchor: middle; letter-spacing: -.01em; }
+    & .room-node-sub { fill: var(--soft); font: 400 11px var(--grot); text-anchor: middle; }
+    & .room-node.is-lit rect { fill: var(--c); stroke: var(--sheet-ink); }
+    & .room-node.is-lit :is(.room-node-label, .room-node-sub) { fill: var(--cat-ink); }
+    & .room-link { fill: none; stroke: var(--rule); stroke-width: 1; vector-effect: non-scaling-stroke; }
+    & .room-link.is-lit { stroke: var(--sheet-ink); stroke-width: 2; }
+    & .room-diagram-key { color: var(--soft); }
+    & .room-arch-mobile { display: none; }
+    @container (max-width: 600px) {
+      & .room-arch { display: none; }
+      & .room-arch-mobile { display: grid; gap: 22px; }
+      & :is(.room-mobile-peers, .room-mobile-outputs) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; position: relative; }
+      & .room-mobile-peer { display: grid; border: 1px solid var(--rule); }
+      & .room-mobile-node { min-width: 0; padding: 9px 10px 10px; border: 1px solid var(--rule); background: var(--sheet); }
+      & .room-mobile-peer .room-mobile-node { border: 0; }
+      & .room-mobile-peer .room-mobile-node + .room-mobile-node { border-top: 1px solid var(--rule); }
+      & .room-mobile-node :is(strong, span) { display: block; overflow-wrap: anywhere; }
+      & .room-mobile-node span { margin-top: 3px; color: var(--soft); line-height: 1.35; }
+      & .room-mobile-node.is-lit { background: var(--c); border-color: var(--sheet-ink); color: var(--cat-ink); }
+      & .room-mobile-node.is-lit span { color: var(--cat-ink); }
+      /* the two peers' links down to the shared room */
+      & .room-mobile-peers::after { content: ''; position: absolute; top: 100%; left: 25%; width: 50%; height: 22px; box-sizing: border-box; border: solid var(--rule); border-width: 0 1px; }
+      & .room-mobile-peers.is-lit::after { border-color: var(--sheet-ink); border-width: 0 2px; }
+    }
+
+    /* ---------- a change in one agent's work ---------- */
+    & .room-example-action { font-size: 1.12em; line-height: 1.4; letter-spacing: -.01em; }
+    & .room-label + .room-example-action, & .room-label + .room-example-result { margin-top: 4px; }
+    & .room-comparison { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--rule); }
+    & .room-comparison > div { min-width: 0; padding: 11px 14px 13px; }
+    & .room-comparison > div + div { border-left: 1px solid var(--rule); }
+    & .room-comparison .room-label { margin-bottom: 4px; }
+    & .room-example-note { color: var(--soft); }
+    & .room-code-details { border-top: 1px solid var(--rule); }
+    & .room-code-details summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; cursor: pointer; list-style: none; }
+    & .room-code-details summary::-webkit-details-marker { display: none; }
+    & .room-code-details summary::after { content: '+'; flex: none; width: 1.5em; font: 300 1.4em/1 var(--grot); text-align: center; }
+    & .room-code-details[open] summary::after { content: '−'; }
+    & .room-code-details summary:focus-visible { outline: 2px solid var(--sheet-ink); outline-offset: 2px; }
+    @media (hover: hover) { & .room-code-details summary:hover { text-decoration: underline 1px; text-underline-offset: .2em; } }
+    & .room-code-details > p { margin-bottom: 10px; color: var(--soft); }
+    & pre.room-diff { margin: 0 0 6px; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 0; font: 400 .92em/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+    /* three agents or workers side by side; the one a step concerns is a filled block */
+    & .room-story-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--rule); }
+    & .room-story-cell { min-width: 0; padding: 11px 14px 13px; }
+    & .room-story-cell + .room-story-cell { border-left: 1px solid var(--rule); }
+    & .room-story-cell p { margin-top: 4px; }
+    & .room-story-cell.is-relevant { background: var(--c); color: var(--cat-ink); }
+    /* the lead's line down to its three workers */
+    & .room-worker-grid { position: relative; margin-top: 34px; }
+    & .room-worker-grid::before { content: ''; position: absolute; left: 16.67%; right: 16.67%; top: -18px; border-top: 1px solid var(--sheet-ink); }
+    & .room-worker-grid .room-story-cell { position: relative; }
+    & .room-worker-grid .room-story-cell::before { content: ''; position: absolute; left: 50%; top: -18px; height: 18px; border-left: 1px solid var(--sheet-ink); }
+    & .room-worker-status::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 8px; vertical-align: .18em; background: currentColor; }
+    & .room-story-message { line-height: 1.5; min-height: 3em; }
+
+    @container (max-width: 600px) {
+      & :is(.room-comparison, .room-story-grid) { grid-template-columns: minmax(0, 1fr); }
+      & :is(.room-comparison > div, .room-story-cell) + :is(div, .room-story-cell) { border-left: 0; border-top: 1px solid var(--rule); }
+      & .room-worker-grid { margin-top: 14px; }
+      & :is(.room-worker-grid, .room-worker-grid .room-story-cell)::before { display: none; }
+    }
+  }
+}

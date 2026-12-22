@@ -1,0 +1,60 @@
+/* gallery: the clickstream engine write-up (src/lib/visuals/clickstream-engine.ts): the speed ladder (#ss-ladder,
+   one bar per timed commit) and sessions cut from 30-minute bins (#ss-bins, an SVG redrawn at the plot's pixel
+   width, so its 12px labels never scale). Both in base.css's frame. See base.css for the rules.
+   The module imports src/styles/clickstream-engine.css (loaded here too) for its geometry, with colours from the
+   --ss-* properties it sets on the card; these rules override those colours with the sheet's tokens.
+   The last commit's bar is ink and its words medium, the others the category colour. Neighbouring sessions
+   alternate the category colour with a stronger tone of it and are also parted by the dotted cut marks between
+   them; a joined gap is the dashed line just under its session (moved there by a transform, so it is ink on the
+   sheet in both palettes rather than on the session's colour). */
+html.theme-gallery .pp-prose .ss-widget {
+  color: var(--sheet-ink);
+  & .ss-meta { color: inherit; }
+  /* finger-sized on every pointer, as the site's own sheet has them (base.css's .qla-btn is 34px off touch) */
+  & .ss-btn { box-shadow: none; min-height: 44px; }
+
+  /* ---------- the ladder ---------- */
+  & .ss-steps { gap: 5px; }
+  & .ss-step { grid-template-columns: minmax(8rem, 15rem) 1fr 4.6em; gap: 12px; font-size: 1em; }
+  & .ss-step::before { content: none; }
+  & .ss-step-bar { background: var(--c); opacity: 1; }
+  & .ss-step.is-final .ss-step-bar { background: var(--sheet-ink); }
+  & .ss-step.is-final :is(.ss-step-name, .ss-step-s) { font-weight: 500; color: var(--sheet-ink); }
+  & .ss-step-s { font-family: var(--mono); font-size: .92em; font-variant-numeric: tabular-nums; color: var(--soft); }
+  & .ss-note { margin-top: 14px; font-size: 1em; color: var(--soft); }
+
+  /* ---------- the bins ---------- */
+  & .ss-toggles { gap: 6px; margin-bottom: 14px; }
+  & .ss-hint { margin-bottom: 4px; font-size: 1em; color: var(--soft); }
+  /* adding an event from the keyboard: an underlined field (1rem type keeps iOS from zooming in on focus) */
+  & .ss-add-row { gap: 6px 10px; margin-bottom: 12px; }
+  & .ss-minute-label { font-size: 1em; color: var(--soft); }
+  & .ss-minute { box-sizing: border-box; min-height: 44px; padding: 0 4px; border-bottom-color: var(--sheet-ink); color: var(--sheet-ink); font: 400 max(1rem, 1em) var(--mono); font-variant-numeric: tabular-nums; }
+  & .ss-minute:focus-visible { outline: 2px solid var(--sheet-ink); outline-offset: 2px; }
+  @media (pointer: coarse) { & .ss-toggles .qla-btn { flex: 1 1 auto; } }
+
+  & .ss-svg { margin-bottom: 12px; overflow: visible; }
+  & .ss-tick { fill: var(--soft); font: 400 12px var(--mono); font-variant-numeric: tabular-nums; }
+  & .ss-bin { fill: none; stroke: var(--rule); }
+  & .ss-bin.is-on { fill: var(--tint); }
+  /* each occupied bin's earliest-to-latest span, under its events */
+  & .ss-span { stroke: var(--soft); stroke-linecap: butt; }
+  & .ss-ev { outline: none; }
+  & .ss-ev line { stroke: var(--sheet-ink); }
+  & .ss-ev:focus-visible .ss-ev-hit { stroke: var(--sheet-ink); stroke-width: 1.5; }
+  @media (hover: hover) { & .ss-ev:hover line { stroke: var(--w-line); stroke-width: 3; } } /* touch has no hover; a stuck one would mislead */
+  & .ss-sess { fill: var(--c); }
+  & .ss-sess.is-alt { fill: var(--w-line); opacity: 1; }
+  & .ss-join { stroke: var(--sheet-ink); stroke-width: 1.5; transform: translateY(13px); }
+  & .ss-cut { stroke: var(--sheet-ink); }
+
+  & .ss-panel { padding-top: 12px; border-top-color: var(--rule); }
+  & .ss-panel p { margin: 0; font-size: 1em; }
+  & .ss-panel p + p { margin-top: 6px; }
+  & .ss-panel strong { font-weight: 500; }
+
+  @media (max-width: 640px) {
+    /* on a phone a commit's name sits above its bar, so the bar keeps the full width */
+    & .ss-step { grid-template-columns: 1fr 4.6em; gap: 2px 10px; font-size: 1em; }
+  }
+}
