@@ -1,0 +1,102 @@
+/* gallery: the projects page (pages/gallery/projects/index.astro; behaviour in scripts/gallery/projects.ts).
+   A cover panel pinned at the left beside a wall of cards under a sticky row of filters.
+   Reads from shell.css: --bar-h, --page-*; from shared.css: .pg, .pn, .pg-art, .motif, --h, --side, --gap, --m and
+   the type sizes (--note, --small, --read). Arrival (shell.css) gives a card --i from --k and --cols, set here and
+   by the script. The bottom bar follows the page: shell.css fixes its controls under the cover and puts its links
+   at the right; the page's bottom padding below puts them in the band under the wall's end. */
+html.theme-gallery {
+  & .pj-head { display: grid; gap: 10px; }
+
+  /* the filters: plain lower-case words; the one chosen is in full ink and underlined */
+  & .pj-filters { display: flex; flex-wrap: wrap; gap: 5px 18px; font: 300 16px/1.3 var(--grot); letter-spacing: -.015em; }
+  & .pj-filters a { padding: 2px 0; white-space: nowrap; opacity: var(--dim); transition: opacity .2s linear; }
+  & .pj-filters a[aria-current] { opacity: 1; text-decoration: underline 1px; text-underline-offset: .22em; }
+  @media (hover: hover) { & .pj-filters a:hover { opacity: 1; } }
+
+  /* a project's name and line: the home page's project name and line */
+  & .pj-name { font: 300 clamp(22px, 11cqw, 34px)/1 var(--grot); letter-spacing: -.03em; padding-right: .045em; text-wrap: balance; }
+  & .pj-line { font-size: clamp(var(--t-note), 7.5cqw, max(var(--t-small), var(--small))); line-height: 1.34; letter-spacing: -.008em; text-wrap: pretty; }
+
+  /* A hackathon placing: the home page's slip, on the painting's top right corner rather than in the words, so a
+     name sits at the same height whether or not the project placed. Sized from the card (16px on desktop's
+     three across, about 11.5px on a phone's). */
+  & .pg-art .pl { position: absolute; z-index: 1; top: clamp(8px, 5cqw, 13px); right: clamp(8px, 5cqw, 13px); font-size: clamp(11px, 6.7cqw, 16px); padding: .4em .73em .45em; }
+
+  & .pj-item[hidden] { display: none; }
+  /* how many projects a filter shows, for a screen reader only */
+  & .pj-count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* ---------- the wall: paintings in a grid, each a link, its words under it ---------- */
+  /* --cols: the wall's columns (three on desktop, below); arrival (shell.css) reads it too */
+  & .pj { --cols: 2; }
+  & .pj-grid { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: var(--gap); }
+  /* a card brought into view by the keyboard stops clear of the menu bar and the sticky tag row, whose height the
+     script measures (--row-h; it wraps to more lines in a narrow window) */
+  & .pj-card {
+    container-type: inline-size; display: flex; flex-direction: column; height: 100%;
+    scroll-margin: calc(var(--bar-h) + var(--row-h, 120px) + 12px) 0 12px;
+  }
+  & .pj-card:focus-visible { outline-offset: 3px; }
+  & .pg-art img { display: block; } /* inline, it left a strip of the card's paper under the picture */
+  /* a project without a painting: its category's drawing on the paper, in the painting's 4:5 */
+  & .pj-blank { display: grid; place-items: center; aspect-ratio: 4 / 5; color: var(--card-ink); }
+  & .pj-blank .motif { width: 56%; }
+
+  & .pj-main { display: grid; align-content: start; min-width: 0; }
+  /* The filter row stays under the menu bar while the wall scrolls. It is on the page's ground and reaches a gap
+     past the cards on both sides (a hovered card is lifted and a little wider) and 1px up under the menu bar, so
+     no sliver of a card shows beside or above it. Its ground stops just under the tags, not a full gap lower, so
+     a card in the first visible row has clear space above it and its lift is not tucked under the row. */
+  & .pj .pj-filters {
+    position: sticky; z-index: 3; top: calc(var(--bar-h) - 1px);
+    margin: -1px calc(var(--gap) * -1) calc(var(--gap) - 8px); padding: 1px var(--gap) 8px;
+    background: var(--ground); color: var(--ink);
+  }
+  @media (max-width: 700px) { /* a phone: one line, scrolled sideways */
+    & .pj .pj-filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-top: 9px; margin-inline: calc(var(--m) * -1); padding-inline: var(--m); }
+  }
+  & .pj-cover { display: flex; flex-direction: column; gap: 22px; }
+  & .pj-motifs { display: none; }
+
+  /* The text block: a project's words on a flat ink block that touches its painting's card. --blk is the same in
+     dawn and dusk's ground is as dark as the ink, so there it is a neutral grey clearly lighter than the ground.
+     On hover it shifts a shade, as the home page's blocks do. Blocks in a row are one height (the card fills its
+     grid row). */
+  & .pj { --blk: #1a1a1a; --blk-on: #fff; --blk-over: #303030; }
+  &[data-palette="dusk"] .pj { --blk: #3d3d40; --blk-over: #4a4a4d; }
+  /* the name is sized so the longest stays on one line */
+  & .pj-card .pj-name { font-size: clamp(20px, 9.6cqw, 34px); }
+  & .pj-text { display: flex; flex-direction: column; flex: 1; gap: 1.05em; padding: 5.5cqw 6cqw 7cqw; background: var(--blk); color: var(--blk-on); transition: background-color .2s linear; }
+  /* the line sits well under the name and a step dimmer, so the two do not read as one block of text */
+  & .pj-card .pj-line { opacity: .78; }
+  @media (hover: hover) { & .pj-card:hover .pj-text { background: var(--blk-over); } }
+
+  /* tilt (the script; with a mouse): the card turns towards the pointer by --rx/--ry degrees and lifts. The
+     transform is there only while hovered or easing back. Under the sticky tag row (z 3), as under any pinned
+     header. */
+  & [data-tilt] :is(.is-hover, .is-tilting) { position: relative; z-index: 2; }
+  & [data-tilt] :is(.is-hover, .is-tilting) .pj-card { transform: perspective(900px) rotateX(calc(var(--rx, 0) * 1deg)) rotateY(calc(var(--ry, 0) * 1deg)) scale(var(--lift, 1)); transition: transform .4s var(--out), box-shadow .4s var(--out); }
+  & [data-tilt] .is-hover { --lift: 1.02; } /* small, so any card wholly in view can lift */
+  & [data-tilt] .is-hover .pj-card { box-shadow: 0 14px 26px -14px rgba(0, 0, 0, .38); }
+  & [data-tilt] .is-tilting .pj-card { will-change: transform; }
+
+  @media (min-width: 1101px) and (min-height: 600px) {
+    & .pj { --cols: 3; grid-template-columns: var(--side) minmax(0, 1fr); align-items: start; }
+
+    /* The cover is a side panel of the home page: the stage's full height, pinned under the menu bar (one height
+       at every scroll position), never moving. The wall is cut along the panel's top line by the sticky tag row
+       and runs to the window's foot. */
+    & .pj-aside { display: flex; flex-direction: column; justify-content: space-between; position: sticky; top: var(--bar-h); height: var(--h); }
+    /* At the page's end the last cards end on the cover's foot and the bottom bar's links (after the page) fill
+       the band under it, where the other pages have them: the room under the pinned cover less that band. 1px
+       less again, given back inside the wall: with exactly that room a rounding at the page's very end lifts the
+       cover a fraction of a pixel. */
+    & .pj { padding-bottom: max(0px, 100svh - 2 * var(--bar-h) - var(--h) - 1px); }
+    & .pj-main { padding-bottom: 1px; }
+
+    /* the four drawings two by two, as on the home page's last screen */
+    & .pj-motifs { flex: 1 1 0; min-height: 0; display: grid; grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); place-items: center; gap: 6%; margin: 0 0 22px; }
+    & .pj-motifs .motif { max-width: 100%; max-height: 100%; aspect-ratio: 1; }
+    & .pj-filters { font-size: clamp(15px, var(--h) * .026, 20px); }
+  }
+}

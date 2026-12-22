@@ -1,0 +1,211 @@
+// The gallery projects page (pages/gallery/projects/index.astro, scripts/gallery/projects.ts,
+// styles/gallery/projects.css): the listed set, the filters and Back, the cards' arrival order, the tilt, and the
+// fit at the theme's window sizes in both palettes.
+import { readFileSync } from 'node:fs';
+import { parseFrontmatter } from '@astrojs/markdown-remark';
+import { expect, test, type Page } from '@playwright/test';
+import { PALETTES, PHONE, PHONE_LANDSCAPE, VIEWPORTS, projectSlugs, usePalette } from './gallery-helpers';
+import { matchesFilter, visibleProjectFilters } from '../src/data/project-filters';
+
+const PATH = '/gallery/projects/';
+
+/** Each listed project's technologies, read from its content file as the site reads it. */
+function listedTech(): Record<string, string[]> {
+  const { listed } = projectSlugs();
+  return Object.fromEntries(listed.map((slug) => {
+    const fm = parseFrontmatter(readFileSync(`src/content/projects/${slug}.md`, 'utf8')).frontmatter as { technologies?: string[] };
+    return [slug, fm.technologies ?? []];
+  }));
+}
+
+const shown = (page: Page) => page.$$eval('.pj-item:not([hidden])', (els) => els.map((el) => (el as HTMLElement).dataset.slug));
+
+async function open(page: Page, hash = '') {
+  await page.goto(PATH + hash);
+  // the script has run once it has measured the filter row (--row-h on the page)
+  await page.waitForFunction(() => !!document.querySelector<HTMLElement>('.pj')?.style.getPropertyValue('--row-h'));
+}
+
+test('every listed project has a card, in the collection order, and no unlisted one does', async ({ page }) => {
+  const { all, listed } = projectSlugs();
+  await open(page);
+  const slugs = await page.$$eval('.pj-item', (els) => els.map((el) => (el as HTMLElement).dataset.slug));
+  expect([...slugs].sort()).toEqual([...listed].sort());
+  for (const slug of all.filter((s) => !listed.includes(s))) {
+    await expect(page.locator(`main a[href^="/gallery/projects/${slug}"]`), slug).toHaveCount(0);
+  }
+  const order = (slug: string) => (parseFrontmatter(readFileSync(`src/content/projects/${slug}.md`, 'utf8')).frontmatter as { order: number }).order;
+  expect(slugs).toEqual([...listed].sort((a, b) => order(a) - order(b)));
+  // each card links its write-up; paintings below the first row are lazy
+  for (const slug of slugs) await expect(page.locator(`.pj-item[data-slug="${slug}"] .pj-card`)).toHaveAttribute('href', `/gallery/projects/${slug}`);
+  const loading = await page.$$eval('.pj-item img', (imgs) => imgs.map((img) => (img as HTMLImageElement).loading));
+  expect(loading.slice(0, 3).every((l) => l === 'eager')).toBe(true);
+  expect(loading.slice(3).every((l) => l === 'lazy')).toBe(true);
+});
+
+test('the filters are the site\'s, and each shows exactly the projects it matches', async ({ page }) => {
+  const tech = listedTech();
+  const filters = visibleProjectFilters(Object.values(tech).flat());
+  await open(page);
+  await expect(page.locator('.pj-filters a')).toHaveText(['all', ...filters.map((f) => f.label)]);
+  for (const f of filters) {
+    await page.locator('.pj-filters a', { hasText: new RegExp(`^${f.label}$`) }).click();
+    const want = Object.keys(tech).filter((slug) => matchesFilter(tech[slug], f.match));
+    await expect.poll(() => shown(page), f.label).toEqual((await page.$$eval('.pj-item', (els) => els.map((el) => (el as HTMLElement).dataset.slug))).filter((s) => want.includes(s!)));
+    await expect(page.locator('.pj-filters [aria-current]')).toHaveText(f.label);
+    await expect(page.locator('.pj-count')).toHaveText(`${want.length} ${want.length === 1 ? 'project' : 'projects'}: ${f.label}`);
+  }
+  await page.locator('.pj-filters a', { hasText: /^all$/ }).click();
+  await expect.poll(() => shown(page).then((s) => s.length)).toBe(Object.keys(tech).length);
+});
+
+test('a pressed filter brings the wall\'s top back; Back shows all again at the old place', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS.desktop);
+  await open(page);
+  await page.evaluate(() => scrollTo({ top: 1500, behavior: 'instant' }));
+  await page.waitForTimeout(300); // the router records the place on scrollend
+  await page.locator('.pj-filters a[href="#machine-learning"]').click();
+  await expect(page).toHaveURL(/#machine-learning$/);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(200);
+  const all = await page.locator('.pj-item').count();
+  expect((await shown(page)).length).toBeLessThan(all);
+  await page.goBack();
+  await expect.poll(() => shown(page).then((s) => s.length)).toBe(all);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(1200);
+  await page.goForward();
+  await expect.poll(() => shown(page).then((s) => s.length)).toBeLessThan(all);
+});
+
+test('an address with a filter opens filtered, and its first row is fetched at once', async ({ page }) => {
+  await open(page, '#audio');
+  await expect(page.locator('.pj-filters [aria-current]')).toHaveText('audio');
+  const items = await page.$$eval('.pj-item', (els) => els.map((el) => ({ hidden: (el as HTMLElement).hidden, eager: el.querySelector('img')?.loading === 'eager' })));
+  expect(items.filter((i) => !i.hidden).length).toBeLessThan(items.length);
+  expect(items.filter((i) => !i.hidden).slice(0, 3).every((i) => i.eager)).toBe(true);
+  // a hash that names no filter (the skip link's) keeps the filter shown
+  await page.evaluate(() => { location.hash = 'gl-main'; });
+  await page.waitForTimeout(100);
+  await expect(page.locator('.pj-filters [aria-current]')).toHaveText('audio');
+});
+
+test('cards arrive column by column, counted among the cards shown', async ({ page }) => {
+  for (const [size, cols] of [[VIEWPORTS.desktop, 3], [{ width: 390, height: 844 }, 2]] as const) {
+    await page.setViewportSize(size);
+    await open(page);
+    await page.locator('.pj-filters a[href="#finance"]').click();
+    await expect(page).toHaveURL(/#finance$/);
+    const cards = await page.$$eval('.pj-item:not([hidden])', (els) => els.map((el) => ({
+      k: getComputedStyle(el).getPropertyValue('--k').trim(),
+      delay: getComputedStyle(el).animationDelay,
+      cols: getComputedStyle(el).getPropertyValue('--cols').trim(),
+    })));
+    expect(cards.length).toBeGreaterThan(cols);
+    cards.forEach((c, k) => {
+      expect(c.k).toBe(String(k));
+      expect(c.cols).toBe(String(cols));
+      expect(parseFloat(c.delay)).toBeCloseTo((2 + (k % cols)) * 0.055, 3);
+    });
+  }
+});
+
+test('a card leans to the pointer, and not under reduced motion', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS.desktop);
+  await open(page);
+  const card = page.locator('.pj-item').nth(1);
+  const over = async () => {
+    await page.mouse.move(5, 5);
+    const box = (await card.boundingBox())!;
+    await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.3, { steps: 3 });
+    return page.evaluate(() => ({ on: document.querySelector('.pj')!.hasAttribute('data-tilt'), hover: !!document.querySelector('.pj-item.is-hover') }));
+  };
+  expect(await over()).toEqual({ on: true, hover: true });
+  await page.mouse.move(5, 5);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForTimeout(100);
+  expect(await over()).toEqual({ on: false, hover: false });
+});
+
+/** What must hold at any size: nothing wider than the window, the slips inside their paintings. On desktop also:
+ *  each name on one line (a phone's two columns wrap the longest), the cover pinned under the bar through the whole wall, the last cards ending on the
+ *  cover's foot and the bottom bar's links in the band under it. */
+async function checkFit(page: Page, desktop: boolean) {
+  const facts = await page.evaluate(() => {
+    const box = (el: Element | null) => el ? el.getBoundingClientRect().toJSON() as DOMRect : null;
+    const names = [...document.querySelectorAll('.pj-name')].map((el) => {
+      const lh = parseFloat(getComputedStyle(el).fontSize);
+      return { text: el.textContent, lines: Math.round(el.getBoundingClientRect().height / lh) };
+    });
+    const slips = [...document.querySelectorAll('.pg-art .pl')].map((el) => {
+      const s = el.getBoundingClientRect(), p = el.parentElement!.getBoundingClientRect();
+      return s.left >= p.left && s.right <= p.right && s.top >= p.top;
+    });
+    return { overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth, names, slips };
+  });
+  expect(facts.overflow).toBeLessThanOrEqual(0);
+  expect(facts.slips.every(Boolean)).toBe(true);
+  if (!desktop) return;
+  for (const n of facts.names) expect(n.lines, n.text!).toBe(1);
+  const at = (y: number | 'end') => page.evaluate(async (y) => {
+    scrollTo({ top: y === 'end' ? document.documentElement.scrollHeight : y, behavior: 'instant' });
+    // the cards rise in on arrival (8px, staggered): measure where they come to rest
+    await Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished));
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const r = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+    const items = [...document.querySelectorAll('.pj-item:not([hidden])')];
+    return {
+      bar: r('.bar').bottom, cover: r('.pj-aside'), last: Math.max(...items.map((el) => el.getBoundingClientRect().bottom)),
+      links: r('.sitefoot nav'), ctl: r('.foot-ctl'), h: innerHeight,
+    };
+  }, y);
+  const top = await at(0);
+  const end = await at('end');
+  expect(Math.abs(end.cover.top - top.cover.top), 'the cover does not move').toBeLessThanOrEqual(1);
+  expect(Math.abs(end.cover.top - end.bar)).toBeLessThanOrEqual(1);
+  expect(Math.abs(end.last - end.cover.bottom), 'the wall ends on the cover\'s foot').toBeLessThanOrEqual(2);
+  expect(end.links.top).toBeGreaterThan(end.cover.bottom);
+  expect(end.links.bottom).toBeLessThanOrEqual(end.h);
+  expect(end.ctl.top).toBeGreaterThan(end.cover.bottom);
+  expect(Math.abs(end.ctl.left - end.cover.left)).toBeLessThanOrEqual(1);
+  expect(Math.abs(end.ctl.right - end.cover.right)).toBeLessThanOrEqual(1);
+}
+
+for (const palette of PALETTES) {
+  for (const [name, size] of Object.entries(VIEWPORTS)) {
+    test(`fits at ${name} ${size.width}x${size.height} in ${palette}`, async ({ page }) => {
+      await usePalette(page, palette);
+      await page.setViewportSize(size);
+      await open(page);
+      await checkFit(page, true);
+    });
+  }
+  for (const [name, device] of [['portrait', PHONE], ['landscape', PHONE_LANDSCAPE]] as const) {
+    test(`fits on an iPhone 13 ${name} in ${palette}`, async ({ browser }) => {
+      const { defaultBrowserType: _, ...options } = device;
+      const context = await browser.newContext(options);
+      const page = await context.newPage();
+      await usePalette(page, palette);
+      await open(page);
+      await checkFit(page, false);
+      // the filters are one line, scrolled sideways
+      const row = await page.locator('.pj-filters').evaluate((el) => ({ wide: el.scrollWidth > el.clientWidth }));
+      if (name === 'portrait') expect(row.wide).toBe(true);
+      await context.close();
+    });
+  }
+}
+
+test('arrived at by the router the page works, and after leaving it a hash change raises no error', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.setViewportSize(VIEWPORTS.desktop);
+  await page.goto('/gallery/about/');
+  await page.locator('.bar nav a[href="/gallery/projects"]').click();
+  await page.waitForFunction(() => !!document.querySelector<HTMLElement>('.pj')?.style.getPropertyValue('--row-h'));
+  await page.locator('.pj-filters a[href="#audio"]').click();
+  await expect(page.locator('.pj-filters [aria-current]')).toHaveText('audio');
+  await page.locator('.bar nav a[href="/gallery/about"]').click();
+  await expect(page.locator('html')).toHaveAttribute('data-page', 'about');
+  await page.evaluate(() => { location.hash = 'audio'; });
+  await page.waitForTimeout(100);
+  expect(errors).toEqual([]);
+});

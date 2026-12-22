@@ -1,12 +1,92 @@
 ---
-// gallery projects: a stub from the scaffold (G0). The projects slice replaces the body.
-// Listed projects only, as in classic's production build (unlisted ones stay reachable by URL).
+// gallery projects: a cover panel pinned at the left (the home page's four line drawings, the title, the page's
+// line) and beside it the technology filters over a wall of cards, three across on desktop. Each card is the
+// project's painting (its placing as a slip on the corner) over an ink block with the name and one line.
+// Behaviour (filters, arrival order, tilt, the drawings' dash): scripts/gallery/projects.ts. Styles: projects.css.
+//
+// Listed projects only, as classic's production build (unlisted ones stay reachable by URL); `unlisted` is read
+// from the collection. The filters are the site's (data/project-filters.ts), a pill that matches nothing hidden.
 import GalleryLayout from '../../../layouts/GalleryLayout.astro';
+import GalleryPicture from '../../../components/gallery/GalleryPicture.astro';
 import { getCollection } from 'astro:content';
 import { PROJECTS_DESCRIPTION } from '../../../data/page-meta';
-const listed = (await getCollection('projects')).filter((p) => !p.data.unlisted);
+import { matchesFilter, visibleProjectFilters } from '../../../data/project-filters';
+import { HOME_SECTIONS } from '../../../data/home';
+import Motif from '../../../components/gallery/Motif.astro';
+import { cardLine, categoryOf, paintingOf } from '../../../data/gallery';
+import { paperOf } from '../../../lib/gallery/art';
+import '../../../styles/gallery/projects.css';
+
+const listed = (await getCollection('projects'))
+  .filter((p) => !p.data.unlisted)
+  .sort((a, b) => a.data.order - b.data.order);
+
+// A filter is a hash link (#finance, #all), so Back steps through the choices; its id is its label in letters.
+const filters = visibleProjectFilters(listed.flatMap((p) => p.data.technologies))
+  .map((f) => ({ ...f, id: f.label.replace(/[^a-z]+/g, '-') }));
+
+const cards = await Promise.all(listed.map(async (p) => {
+  const painting = paintingOf(p.id);
+  return {
+    slug: p.id,
+    // the short name the write-up's bar shows, else the title
+    title: p.data.barTitle ?? p.data.title,
+    line: cardLine(p.id, p.data.title),
+    painting,
+    paper: await paperOf(painting),
+    cat: categoryOf(p.id),
+    // shown as "1st place, hackathon" on the slip; the event's name is on the write-up
+    place: p.data.award?.replace(' · ', ', '),
+    filters: filters.filter((f) => matchesFilter(p.data.technologies, f.match)).map((f) => f.id).join(' '),
+  };
+}));
+
+// The first row is fetched at once (three across on desktop); the rest lazily. A filter in the address can
+// hide some of these: the script then fetches the first shown ones at once too.
+const FIRST_ROW = 3;
+// Three across beside the cover on desktop (projects.css, --cols), two across otherwise.
+const SIZES = '(min-width: 1101px) and (min-height: 600px) 24vw, 50vw';
+
 ---
 <GalleryLayout ogImage="/assets/images/og/section-projects.png" title="projects - rohan.jk" description={PROJECTS_DESCRIPTION} page="projects">
-  <h1>projects</h1>
-  <p>{listed.length} projects</p>
+  <div class="pg pj">
+    <aside class="pn pj-aside pj-cover" data-cat="wall">
+      {/* the home page's four drawings, two by two (desktop only) */}
+      <div class="pj-motifs">
+        {HOME_SECTIONS.map((s) => <Motif id={s.id} />)}
+      </div>
+      <div class="pj-head">
+        <h1 class="pg-word">projects</h1>
+        <p class="pg-line">{PROJECTS_DESCRIPTION}</p>
+      </div>
+    </aside>
+    <div class="pj-main">
+      <nav class="pj-filters" aria-label="Filter projects by technology">
+        <a href="#all" aria-current="true">all</a>
+        {filters.map((f) => <a href={`#${f.id}`}>{f.label}</a>)}
+      </nav>
+      <p class="pj-count" role="status"></p>
+      <ol class="pj-grid">
+        {cards.map((c, k) => (
+          <li class="pj-item" style={`--k:${k}`} data-slug={c.slug} data-filters={c.filters}>
+            <a class="pj-card" href={`/gallery/projects/${c.slug}`}>
+              <span class="painting pg-art" style={`--paper:${c.paper}`} data-cat={c.cat}>
+                {c.painting
+                  ? <GalleryPicture name={c.painting} alt="" sizes={SIZES} loading={k < FIRST_ROW ? 'eager' : 'lazy'} plate />
+                  : <span class="pj-blank"><Motif id={c.cat} /></span>}
+                {c.place && <span class="pl">{c.place}</span>}
+              </span>
+              <div class="pj-text">
+                <h2 class="pj-name">{c.title}</h2>
+                <p class="pj-line">{c.line}</p>
+              </div>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </div>
+  <script>
+    import '../../../scripts/gallery/projects';
+  </script>
 </GalleryLayout>
