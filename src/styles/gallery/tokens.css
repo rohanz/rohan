@@ -2,7 +2,7 @@
    rule is still scoped under html.theme-gallery (the @font-face rules cannot be, and are harmless elsewhere:
    a face is fetched only when an element on the page uses it).
 
-   Ported from the prototype's site.css (redesign-lab/19-panels-steps), "fonts" and "tokens":
+   Ported from the design prototype's site.css, "fonts" and "tokens":
    - Neue Montreal for every visitor, served as the .otf files it came as (the owner's call, Dec 2026). The
      design's weights map by range onto the four files: 100 Light; 300 and 400 Regular; 500 Medium; 700
      Bold. The design was drawn in Helvetica Neue Light (300); this family's Light is thinner, and the owner

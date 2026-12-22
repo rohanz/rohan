@@ -1,25 +1,170 @@
-/* gallery: what every gallery page shares (base, bar, bottom bar, arrival). Loaded only by GalleryLayout and
-   scoped under html.theme-gallery. The prototype's site.css shared sections and the shared part of its
-   pages.css are ported here; a page's own rules go in that page's sheet (home.css, projects.css,
-   article.css, about.css, music.css), never here. */
+/* gallery: what every gallery page shares. Loaded only by GalleryLayout and scoped under html.theme-gallery.
+   The bars, the page measure and arrival are in shell.css; a page's own rules go in that page's sheet (home.css,
+   projects.css, article.css, about.css, music.css), never here. Ported from the design prototype's site.css
+   (base) and the shared section of its pages.css (the .pg page box that projects, a write-up and about use). */
 html.theme-gallery {
   -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
   /* With classic (always shown) scrollbars a scrolling page is narrower than a one-screen page, which moved
      the bar sideways between pages; the space is reserved on every page. */
   scrollbar-gutter: stable;
 
+  /* The category colours: chalky pastels, text on them always ink (also in dusk, whose --ink is light). Not
+     palette roles: the same in both palettes. Systems shares the home red: the one place to change it. */
+  --cat-red: #f7a4a1; --cat-blue: #bbcfe9; --cat-lavender: #d5c9e9; --cat-mint: #c4e3cf; --cat-ink: #1a1a1a;
+  --cat-systems: var(--cat-red);
+
+  /* base */
   & *, & *::before, & *::after { box-sizing: border-box; }
   & body {
     margin: 0;
     background: var(--ground);
     color: var(--ink);
+    --mut: var(--muted);
+    --rule: color-mix(in srgb, var(--ink) 24%, transparent);
     font: 400 16px/1.5 var(--grot);
     -webkit-font-smoothing: antialiased;
     overflow-x: clip;
   }
+  & img { display: block; max-width: 100%; height: auto; }
+  & a { color: inherit; }
+  & button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  & :is(h1, h2, h3, p, ul, ol, dl, dd, figure, blockquote) { margin: 0; padding: 0; }
+  & :is(ul, ol) { list-style: none; }
+  /* The focus ring is the element's own text colour. A control that inverts when focused or current sets the
+     ring's colour itself (the bar's links, the chips). */
+  & :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+  & main:focus { outline: none; } /* the skip link's target: it takes the focus, it is not a control */
+  & .mono { font: 400 11px/1.45 var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+  & .muted { color: var(--mut); }
+
   /* the skip link (GalleryLayout): off screen until focused */
   & .gl-skip { position: absolute; left: -9999px; top: 12px; z-index: 100; padding: 8px 12px; background: var(--ink); color: var(--ground); }
   & .gl-skip:focus { left: var(--pad); }
+
+  /* The line drawings: every stroke has pathLength 1 and is one dash, drawn by moving the dash. --dash is the
+     drawing's size on screen over 400 (a page's script keeps it up to date), 3 until it has. */
+  & .motif { display: block; overflow: visible; }
+  & .motif * { fill: none; stroke: currentColor; stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-dasharray: var(--dash, 3); stroke-dashoffset: var(--dash, 3); }
+  & .sizing .motif * { transition: none !important; }
+  & .motif .firm { stroke-width: 3.5; }
+  & .motif .faint { opacity: .5; }
+
+  /* A painting, whole, and its plate: a small label on the bare paper under the paint, in the card ink.
+     GalleryPicture renders the picture (.ph) and the plate; the caller's .painting wraps them. */
+  & .painting { position: relative; display: block; color: var(--card-ink); text-decoration: none; }
+  & .painting img { width: 100%; }
+  & .plate { position: absolute; inset: auto 0 0 0; padding: 0 5.2% 3.2%; font: 500 17px/1.15 var(--grot); letter-spacing: -.03em; text-align: center; }
+  /* a picture's box: its blurred 24px preview until the picture itself has decoded over it */
+  & .ph { display: block; background: var(--ph) center / 100% 100% no-repeat; }
+  & .ph > img { display: block; width: 100%; height: auto; }
+
+  @media (prefers-reduced-motion: reduce) {
+    scroll-behavior: auto;
+    & *, & *::before, & *::after { transition-duration: .01s !important; transition-delay: 0s !important; }
+  }
+}
+
+/* ---------- the panel pages (projects, a write-up, about) ---------- */
+@keyframes pg-draw { to { stroke-dashoffset: 0; } }
+html.theme-gallery {
+  & [data-cat="agents"] { --c: var(--cat-blue); }
+  & [data-cat="products"] { --c: var(--cat-lavender); }
+  & [data-cat="systems"] { --c: var(--cat-systems); }
+  & [data-cat="audio"] { --c: var(--cat-mint); }
+  & [data-cat="ends"] { --c: var(--cat-red); }
+  & [data-cat="wall"] { --c: var(--cat-blue); } /* the projects page: blue, so it and the pink about page differ */
+
+  /* Stacked by default (phones, short windows); side by side in the same windows as the home page (the media
+     block at the end). The menu bar is over the top, hence the top padding. */
+  & .pg {
+    --m: var(--pad); --gap: 12px; --t: .6s; --ease: var(--drop); --rule: var(--hair);
+    --note: var(--t-note); --small: var(--t-small); --read: var(--t-read);
+    padding: var(--bar-h) var(--m) var(--m); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap);
+  }
+  /* a colour panel: text is always ink, in every palette (dusk's own ink is light) */
+  & .pn { background: var(--c, var(--cat-red)); color: var(--cat-ink); container-type: inline-size; padding: 24px; min-width: 0; }
+  & .pg a { text-decoration: none; }
+
+  /* a dotted list: a dot never starts a line */
+  & .pg-dots > span { white-space: nowrap; }
+  /* a drawn arrow in a line of small text */
+  & .pg-arrow { flex: none; width: 9px; height: 9px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.2; }
+
+  /* A painting: the file is the whole 4:5 sheet, paint and bare paper, so the box only shows its own paper
+     colour (--paper, set per painting) where it is larger than the picture. The title's size follows the
+     painting's width, in the home page's proportion (17px on a painting about 560px wide). */
+  & .pg-art { container-type: inline-size; background: var(--paper); }
+  & .pg-art .plate { font-size: clamp(11.5px, 3.6cqw, 17px); }
+  & .pg-pic { display: grid; min-width: 0; }
+
+  /* The line drawings are drawn once as the page arrives, stroke after stroke (--k of --n), as on the home
+     page. The first stroke waits .05s: the page's blocks start rising in at once, the drawing just after. */
+  & .pg .motif * { animation: pg-draw var(--t) var(--ease) calc(.05s + var(--k) * .5s / (var(--n) - 1)) forwards; }
+  @media (prefers-reduced-motion: reduce) { & .pg .motif * { animation: none; stroke-dashoffset: 0; } }
+  /* placed without being seen (a page's script) */
+  & .pg .still { transition: none !important; }
+
+  /* type, sized by the panel (cqw: hundredths of the panel's width) */
+  & .pg-word { font: 300 clamp(27px, 12.4cqw, 72px)/.98 var(--grot); letter-spacing: -.03em; text-wrap: balance; }
+  & .pg-name { font: 300 clamp(30px, 12cqw, 68px)/1 var(--grot); letter-spacing: -.03em; padding-right: .045em; text-wrap: balance; overflow-wrap: anywhere; }
+  /* a name set as large as its panel allows: --n is the number of letters that must fit on a line */
+  & .pg-big { font: 300 min(23cqw, 225cqw / var(--n))/.9 var(--grot); letter-spacing: -.05em; margin-left: -.04em; }
+  & .pg-title { font: 300 clamp(var(--read), 5.6cqw, 27px)/1.12 var(--grot); letter-spacing: -.02em; max-width: 24em; text-wrap: balance; }
+  & .pg-line { font-size: var(--note); line-height: 1.4; letter-spacing: -.005em; max-width: 36em; text-wrap: pretty; }
+
+  /* A link as a button: the home page's "read more" pill (keep the two alike). .is-fill: filled with ink, a
+     page's main action. Hover and focus: an outlined pill fills with ink; the filled one lightens a step. */
+  & .pg-btn {
+    display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border: 1px solid currentColor; border-radius: 99px;
+    font: 500 var(--t-pill)/1 var(--grot); letter-spacing: -.01em; white-space: nowrap;
+    transition: background-color .15s linear, color .15s linear, border-color .15s linear;
+  }
+  & .pg-btn svg { flex: none; width: 9px; height: 9px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.2; transition: translate .25s var(--out); }
+  & .pg-btn.is-fill { background: var(--cat-ink); border-color: var(--cat-ink); color: #fff; }
+  & .pg-btn:focus-visible svg { translate: 2px -2px; }
+  & .pg-btn:not(.is-fill):focus-visible { background: var(--cat-ink); color: #fff; }
+  @media (hover: hover) {
+    & .pg-btn:hover svg { translate: 2px -2px; }
+    & .pg-btn:not(.is-fill):hover { background: var(--cat-ink); border-color: var(--cat-ink); color: #fff; }
+    & .pg-btn.is-fill:hover { background: #3a3a3a; border-color: #3a3a3a; }
+  }
+
+  /* three panels (a colour cover, the painting, a colour panel with the words), or the painting and one wide panel */
+  & .pg-trio { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
+  /* the cover: nav, a line drawing, the words at the foot. Stacked: the drawing small beside the words. */
+  & .pg-cover { display: grid; grid-template-columns: minmax(0, 1fr) 96px; align-items: end; gap: 22px 16px; }
+  & .pg-cover .motif { grid-area: 2 / 2; width: 100%; }
+  & .pg-cover-text { grid-area: 2 / 1; display: grid; gap: 12px; min-width: 0; }
+  & .pg-cover .pg-big { font-size: min(21cqw, 150cqw / var(--n)); } /* stacked: the drawing takes 112px of the width */
+
+  @media (min-width: 700px) {
+    /* stacked, but wide enough for two columns: the painting beside its panels, as on the home page */
+    & .pg-trio { grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); align-items: start; }
+    & .pg-trio > .pg-pic { grid-area: 1 / 1 / span 2 / 2; }
+    & .pg-trio > :not(.pg-pic) { grid-column: 2; }
+  }
+  @media (min-width: 1101px) and (min-height: 600px) {
+    /* The home page's outer measure (shell.css), so the panels do not change size from page to page. --h is
+       the panels' height, the painting --h * .8 wide, --side a side panel's width. 100% and not 100vw (which
+       counts a classic scrollbar), so use --side only as a column width in a grid as wide as the page's
+       content. Where the width limits --h, --top centres the first row in the window as home does. */
+    & .pg {
+      --m: var(--page-m); --ms: var(--page-ms); --gap: var(--page-gap); --h: var(--panel-h);
+      --side: calc((100% - var(--h) * .8 - 2 * var(--gap)) / 2);
+      --top: max(var(--m), (100svh - var(--h)) / 2);
+      --note: clamp(13px, var(--h) * .0192, 17px); --small: clamp(14px, var(--h) * .0215, 19px); --read: clamp(15.5px, var(--h) * .0242, 21px);
+      padding: var(--top) var(--ms) var(--m);
+    }
+    & .pn { padding: var(--pn-pad); }
+    & .pg .mono { font-size: max(11px, var(--h) * .013); }
+    & .pg-pic .plate { font-size: max(17px, var(--h) * .02); }
+    & .pg-trio { grid-template-columns: var(--side) calc(var(--h) * .8) var(--side); grid-template-rows: minmax(var(--h), auto); align-items: stretch; }
+    & .pg-trio > .pg-pic, & .pg-trio > :not(.pg-pic) { grid-area: auto; }
+    & .pg-cover { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+    & .pg-cover .motif { flex: 1 1 0; min-height: 0; margin: 22px 0; }
+    & .pg-cover .pg-big { font-size: min(23cqw, 225cqw / var(--n)); }
+  }
 }
 
 /* Only the ClientRouter's same-document transitions run (AGENTS.md: native cross-document transitions stalled
