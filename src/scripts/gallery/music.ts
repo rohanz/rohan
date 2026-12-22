@@ -10,6 +10,7 @@
 import { SONGS } from '../../data/music';
 import restData from '../../data/music-rest.json';
 import galleryMusic from '../../data/gallery-music.json';
+import { inGallery } from './here';
 import { SPECTRUM, bandHeight, bandsFor, decodeEnvelope, type Band } from '../../lib/audio/gallery-spectrum';
 import { sharedAudioContext } from '../../lib/audio/shared-context';
 import { VU_CALIBRATION_GAIN, VU_LAMP_FROM, vuAverage } from '../../lib/visuals/vu-face';
@@ -70,7 +71,7 @@ type Playing = { i: number; audio: HTMLAudioElement; from: number; sounding: boo
 function init() {
   const main = document.querySelector<HTMLElement>('.mu');
   const track = document.querySelector<HTMLElement>('.m-track');
-  if (!main || !track) return;
+  if (!main || !track || !inGallery()) return;
   const teardown: (() => void)[] = [];
   const on = (target: EventTarget, type: string, fn: (e: Event) => void, opts?: AddEventListenerOptions) => {
     target.addEventListener(type, fn, opts);

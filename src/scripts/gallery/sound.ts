@@ -22,9 +22,18 @@
 // (`[gallery-sound] filter click {"off":true}`) and soundfeel logs every sound it played or skipped, and why
 // (e2e/gallery-sound.spec.ts reads both).
 import type { PlayOptions } from 'soundfeel/core'; // types only: soundfeel itself is imported below, when needed
+import { inGallery } from './here';
 import { CHORDS, DEFINED, HOVER_TIERS, KEY, MATERIAL, NO_PRESS, PLAYING, TABLE, TIMING, type Go, type Sound } from '../../data/gallery-sound';
 
 type Soundfeel = typeof import('soundfeel/core');
+
+// Every listener here is on document or window and lives for the visit, so each one first asks whether the page
+// shown is a gallery page: should the router ever swap in another theme's page, nothing of this follows it there.
+function listen<K extends keyof DocumentEventMap>(target: Document | Window, type: K, fn: (e: DocumentEventMap[K]) => void, options?: AddEventListenerOptions | boolean): void;
+function listen(target: Document | Window, type: string, fn: (e: Event) => void, options?: AddEventListenerOptions | boolean): void;
+function listen(target: Document | Window, type: string, fn: (e: Event) => void, options?: AddEventListenerOptions | boolean) {
+  target.addEventListener(type, (e) => { if (inGallery()) fn(e); }, options);
+}
 
 const STORE = 'sw-sound';
 const root = document.documentElement;
@@ -49,7 +58,7 @@ let greet = false;
 let started = false;
 
 const load = () => (loading ??= import('soundfeel/core').then((m) => {
-  m.init({ enabled: wanted, remember: false, key: KEY, material: MATERIAL, allow: () => capable, debug });
+  m.init({ enabled: wanted, remember: false, key: KEY, material: MATERIAL, allow: () => capable && inGallery(), debug });
   for (const [name, { from, ...over }] of Object.entries(DEFINED)) {
     const { recipe, defaults } = m.recipeOf(from)!;
     m.define(name, { ...recipe, ...over }, defaults);
@@ -73,12 +82,12 @@ if (wanted) void load();
 const intent = (e: Event) => {
   if (!lib && !loading && capable && e.target instanceof Element && e.target.closest('[data-sound-toggle]')) void load();
 };
-for (const type of ['pointerover', 'focusin']) document.addEventListener(type, intent, { passive: true });
+for (const type of ['pointerover', 'focusin']) listen(document, type, intent, { passive: true });
 
 /** Plays one entry of the table, unless sound is off or a song or the BQST player is playing (`always`: even then).
  *  False when it was not asked for. soundfeel can still skip it (audio not started, the visitor away) and logs so. */
 function play(event: string, sound: Sound | null, { always = false } = {}): boolean {
-  if (!sound || !lib || !lib.isEnabled() || (!always && root.querySelector(PLAYING))) return false;
+  if (!sound || !lib || !lib.isEnabled() || !inGallery() || (!always && root.querySelector(PLAYING))) return false;
   const [name, options] = sound;
   if (debug) console.info('[gallery-sound]', event, name, JSON.stringify(options));
   lib.play(name, options as PlayOptions);
@@ -98,14 +107,14 @@ const show = () => {
 if (wanted) show();
 let written = wanted; // what was last stored: only a real change is written, so an untouched choice stays unset
 new MutationObserver((records) => {
-  if (!lib || !records.some((r) => (r.target as Element).matches('[data-sound-toggle]'))) return;
+  if (!lib || !inGallery() || !records.some((r) => (r.target as Element).matches('[data-sound-toggle]'))) return;
   const now = lib.isEnabled();
   if (now === written) return;
   written = now;
   remember(now ? 'on' : 'off');
 }).observe(root, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
 // Window, capture: before soundfeel's own handler (on document) turns sound off, while the off sound can still play.
-window.addEventListener('click', (e) => {
+listen(window, 'click', (e) => {
   if (!capable || !(e.target instanceof Element) || !e.target.closest('[data-sound-toggle]')) return;
   if (!lib) {
     if (!wanted) greet = true;
@@ -125,7 +134,7 @@ window.addEventListener('click', (e) => {
   });
 }, true);
 for (const type of ['pointerdown', 'keydown', 'click']) {
-  window.addEventListener(type, (e) => {
+  listen(window, type, (e) => {
     if (lib?.isEnabled() && !(e.target instanceof Element && e.target.closest('[data-sound-toggle]'))) started = true;
   }, true);
 }
@@ -151,8 +160,8 @@ const hoverOf = (target: Element): [Element | null, boolean | null] => {
   return [null, null];
 };
 if (capable) {
-  document.addEventListener('pointermove', moved, { capture: true, passive: true });
-  document.addEventListener('pointerover', (e) => {
+  listen(document, 'pointermove', moved, { capture: true, passive: true });
+  listen(document, 'pointerover', (e) => {
     const known = !Number.isNaN(at.x);
     const fresh = moved(e) && known; // boundary events come before the pointermove of the same movement
     const [now, small] = e.target instanceof Element ? hoverOf(e.target) : [null, null];
@@ -169,7 +178,7 @@ if (capable) {
 // sound; music's last stop is a song chosen, not an end).
 let ended = false;
 const left = () => root.scrollHeight - innerHeight - scrollY;
-window.addEventListener('scroll', (e) => {
+listen(window, 'scroll', (e) => {
   scrolled = e.timeStamp;
   if (e.target !== document || root.dataset.page === 'home' || root.dataset.page === 'music') return;
   const rest = left();
@@ -238,12 +247,12 @@ const feel = (t: Element | null) => {
 const modified = (e: MouseEvent | KeyboardEvent) => e.ctrlKey || e.metaKey || e.shiftKey || e.altKey;
 if (capable) {
   // Touch is left to the click: a finger going down is also how a scroll begins (and touch devices have no sound).
-  document.addEventListener('pointerdown', (e) => {
+  listen(document, 'pointerdown', (e) => {
     felt = null;
     if (e.button !== 0 || e.pointerType === 'touch' || modified(e) || !(e.target instanceof Element)) return;
     feel(e.target.closest(CONTROL));
   }, true);
-  document.addEventListener('keydown', (e) => {
+  listen(document, 'keydown', (e) => {
     if (e.repeat) return;
     felt = null;
     if ((e.key !== 'Enter' && e.key !== ' ') || modified(e) || !(e.target instanceof Element)) return;
@@ -251,7 +260,7 @@ if (capable) {
     if (t && !(e.key === ' ' && t.matches('a'))) feel(t); // Space does not follow a link
   }, true);
   // In the capture phase, so a control still shows the state it had before this press (the palette's pressed cell).
-  document.addEventListener('click', (e) => {
+  listen(document, 'click', (e) => {
     if (modified(e) || !(e.target instanceof Element)) return;
     const t = e.target.closest(CONTROL);
     const hit = pressOf(t);
@@ -263,7 +272,7 @@ if (capable) {
 // The router sends this inside the link's click (the release; for Enter, the key). Only for a link pressed: not
 // Back or Forward, and not a modified or middle click (the router leaves those to the browser). It plays even if a
 // song was playing on the page left (the song stops with that page).
-document.addEventListener('astro:before-preparation', (e) => {
+listen(document, 'astro:before-preparation', (e) => {
   const { sourceElement, navigationType } = e as Event & { sourceElement?: Element; navigationType?: string };
   const a = sourceElement?.closest<HTMLAnchorElement>('a[href]');
   const go = navigationType !== 'traverse' && a ? leads(a) : null;
@@ -274,7 +283,7 @@ document.addEventListener('astro:before-preparation', (e) => {
 // A pair once begun always finishes, and there is one in 250 ms at most (held keys, a long flick). The gap is a
 // timer: soundfeel's play() takes no start time.
 let paired = -1e9;
-document.addEventListener('gl:stop', (e) => {
+listen(document, 'gl:stop', (e) => {
   const { forward, opens } = (e as CustomEvent<{ forward: boolean; opens: boolean }>).detail;
   const now = performance.now();
   if (!isOn() || now - paired < TIMING.pairEvery) return;
@@ -284,13 +293,13 @@ document.addEventListener('gl:stop', (e) => {
 });
 
 // ---- results ----
-document.addEventListener('sw-copied', (e) => play('copied', TABLE.copied((e as CustomEvent<{ ok: boolean }>).detail.ok)));
+listen(document, 'sw-copied', (e) => play('copied', TABLE.copied((e as CustomEvent<{ ok: boolean }>).detail.ok)));
 // gl:error comes from the page: the write-up's widgets send it when the BQST player's takes fail to load
 // (scripts/article-widgets.ts, initGalleryWidgets), once per failure.
-document.addEventListener('gl:error', () => play('error', TABLE.error()));
+listen(document, 'gl:error', () => play('error', TABLE.error()));
 // A widget's slider: one tick in 90 ms at most, however fast it is dragged.
 let slid = -1e9;
-document.addEventListener('input', (e) => {
+listen(document, 'input', (e) => {
   const r = e.target;
   if (!(r instanceof HTMLInputElement) || !r.matches('.pp-prose input[type="range"]') || e.timeStamp - slid < TIMING.slideEvery) return;
   const low = Number(r.min) || 0;
@@ -303,7 +312,7 @@ document.addEventListener('input', (e) => {
 const zoomed = () => !!document.querySelector('.gl-lightbox.is-visible');
 const noted = () => !!document.querySelector('#gloss-tooltip.is-visible');
 for (const type of ['click', 'keydown']) {
-  window.addEventListener(type, (e) => {
+  listen(window, type, (e) => {
     const picture = zoomed();
     const note = noted();
     const escape = (e as KeyboardEvent).key === 'Escape';
@@ -315,4 +324,4 @@ for (const type of ['click', 'keydown']) {
 }
 
 // ---- per page: a fresh page has not reached its end yet (or already has, if it is short) ----
-document.addEventListener('astro:page-load', () => { ended = left() < 2; });
+listen(document, 'astro:page-load', () => { ended = left() < 2; });

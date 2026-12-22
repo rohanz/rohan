@@ -5,6 +5,7 @@
 // visit (src/lib/chrome/copy-lines.ts, idempotent).
 import { createGlossaryTooltip } from '../../lib/chrome/glossary';
 import { sizeDashes } from './motif';
+import { inGallery } from './here';
 import { createLightbox, wrapZoomableImages } from '../../lib/chrome/lightbox';
 import { installCopyLines } from '../../lib/chrome/copy-lines';
 import { computeActiveHeadingId } from '../../lib/chrome/toc-scrollspy';
@@ -173,6 +174,7 @@ function tables(prose: HTMLElement) {
 
 function init() {
   cleanup();
+  if (!inGallery()) return;
   const page = document.querySelector<HTMLElement>('.pg.pp');
   const sheet = page?.querySelector<HTMLElement>('.pp-sheet');
   const prose = sheet?.querySelector<HTMLElement>('[data-prose]');

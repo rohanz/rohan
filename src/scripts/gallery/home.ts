@@ -8,7 +8,7 @@
 // Lifecycle (AGENTS.md, "Gallery theme"): attached on astro:page-load when the page is home, taken off on
 // astro:before-swap. A change of stop is announced as `gl:stop` on document for the sound script.
 
-export {}; // a module, so its names stay its own (a script without import/export is global and clashed)
+import { inGallery } from './here';
 
 interface Stop {
   id: string;
@@ -39,7 +39,7 @@ function on<T extends EventTarget>(target: T, type: string, fn: (e: Event) => vo
 
 function init() {
   const home = document.querySelector<HTMLElement>('.home');
-  if (!home) return; // another page
+  if (!home || !inGallery()) return; // another page (transit's home has a .home too)
   const stage = home.querySelector<HTMLElement>('.stage')!;
 
   const stopEls = [...home.querySelectorAll<HTMLElement>('.stop')];

@@ -316,6 +316,40 @@ test('a modified or middle click on a page link is silent', async ({ page, conte
   expect(await asked(page, from, { hovers: false })).toEqual([]);
 });
 
+// Gallery links nothing on this site outside gallery except by full page loads (gallery-site.spec.ts), but its
+// scripts live for the visit: should the router ever swap in another theme's page, none of them may act there.
+test('swapped by the router into classic, gallery\'s scripts do nothing there', async ({ page }) => {
+  await setUp(page, { sound: 'on' });
+  await page.goto('/gallery/projects');
+  await wake(page);
+  await page.evaluate(() => {
+    (window as unknown as { kept: boolean }).kept = true;
+    const a = Object.assign(document.createElement('a'), { id: 'out', href: '/projects', textContent: 'out' });
+    document.querySelector('main')!.prepend(a);
+  });
+  await page.locator('#out').focus();
+  await page.keyboard.press('Enter');
+  await page.waitForURL(/\/projects\/?$/);
+  expect(await page.evaluate(() => (window as unknown as { kept?: boolean }).kept), 'the same document: a router swap').toBe(true);
+  await expect(page.locator('html')).not.toHaveClass(/theme-gallery/);
+  await page.waitForTimeout(600);
+  const from = await mark(page);
+  // a hover, presses on a link and on bare ground, a key, a scroll to the end
+  await hover(page, 'a.swiss-card');
+  await page.mouse.down();
+  await page.mouse.up({ button: 'left' }).catch(() => {});
+  await page.waitForTimeout(400);
+  if (!/\/projects\/?$/.test(page.url())) await page.goBack();
+  const ground = await bare(page);
+  await page.mouse.click(ground.x, ground.y);
+  await page.keyboard.press('PageDown');
+  await page.mouse.wheel(0, 20000);
+  await page.waitForTimeout(800);
+  expect(await asked(page, from), 'nothing asked for by gallery').toEqual([]);
+  // and the shell did not dress the page as gallery's (its arrival class)
+  await expect(page.locator('html')).not.toHaveClass(/\barrive\b/);
+});
+
 // ---------------------------------------------------------------- presses on button-down
 test('the feel of a press plays as the button goes down; a result waits for the change', async ({ page }) => {
   await setUp(page, { sound: 'on' });

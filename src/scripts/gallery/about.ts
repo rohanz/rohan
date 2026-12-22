@@ -8,6 +8,7 @@
 // Attached on astro:page-load, everything taken off again on astro:before-swap (AGENTS.md, "Gallery theme").
 
 import { sizeDashes } from './motif';
+import { inGallery } from './here';
 
 const DESKTOP = '(min-width: 1101px) and (min-height: 600px)';
 const TURN_MS = 7000;
@@ -114,6 +115,7 @@ function fitter(words: HTMLElement) {
 }
 
 function init() {
+  if (!inGallery()) return;
   const page = document.querySelector<HTMLElement>('.pg.ab');
   if (!page) return;
   const box = page.querySelector<HTMLElement>('[data-quotes]');

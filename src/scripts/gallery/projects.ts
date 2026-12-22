@@ -5,12 +5,13 @@
 // off on astro:before-swap.
 
 import { sizeDashes } from './motif';
+import { inGallery } from './here';
 
 /** Everything to undo when the page goes. */
 let teardown: (() => void)[] = [];
 
 function init() {
-  if (document.documentElement.dataset.page !== 'projects') return;
+  if (!inGallery() || document.documentElement.dataset.page !== 'projects') return;
   const page = document.querySelector<HTMLElement>('.pj');
   const row = page?.querySelector<HTMLElement>('.pj-filters');
   const grid = page?.querySelector<HTMLElement>('.pj-grid');

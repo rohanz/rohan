@@ -5,6 +5,7 @@
 // on astro:before-swap. The few router listeners below are registered once, for the visit (this module runs
 // once). Imported by Bar.astro, which is on every gallery page.
 import '../../lib/theme-switch'; // stores the theme preference when a theme link (data-theme-pref) is chosen
+import { inGallery } from './here';
 
 const PALETTE_KEY = 'site:galleryPalette';
 const root = document.documentElement;
@@ -75,6 +76,7 @@ function skipToMain(e: Event) {
 }
 
 function initPage() {
+  if (!inGallery()) return;
   markCurrent();
   const skip = document.querySelector('.gl-skip');
   if (skip) on(skip, 'click', skipToMain);
@@ -160,12 +162,14 @@ document.addEventListener('astro:before-swap', cleanPage);
 // page jumps instead: an inline `auto` on the new <html> (the swap copies its attributes over), taken off once
 // the scroll is in place. In-page links (a home stop, a projects filter) are not swaps and still glide.
 document.addEventListener('astro:before-swap', (e) => {
-  (e as Event & { newDocument: Document }).newDocument.documentElement.style.scrollBehavior = 'auto';
+  const next = (e as Event & { newDocument: Document }).newDocument.documentElement;
+  if (next.classList.contains('theme-gallery')) next.style.scrollBehavior = 'auto';
 });
 
 // Runs in the swap, before the new page's first frame: <html> has just been given the new page's attributes
 // (which drops arrive and plain) and the scroll is already where the new page starts.
 document.addEventListener('astro:after-swap', () => {
+  if (!inGallery()) return;
   root.style.removeProperty('scroll-behavior'); // the scroll is restored by now (see astro:before-swap above)
   if (!root.getAttribute('style')) root.removeAttribute('style');
   // Arrival: the new page's blocks rise in (shell.css "page change"). Its elements are new, so their animation
@@ -187,7 +191,7 @@ document.addEventListener('astro:after-swap', () => {
 // A page restored from the back/forward cache is as it was left; the palette may have been switched on another
 // page since (GalleryLayout's head script, registered first, has just chosen it again).
 addEventListener('pageshow', (e) => {
-  if (!e.persisted) return;
+  if (!e.persisted || !inGallery()) return;
   showPalette();
   placeBar();
 });
