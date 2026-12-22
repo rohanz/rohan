@@ -1,9 +1,12 @@
 ---
-// A write-up's rendered Markdown with its same-site links made gallery's (lib/gallery/prose-links.ts).
+// A write-up's rendered Markdown with its same-site links made gallery's (lib/gallery/prose-links.ts), and each
+// table in the box it scrolls sideways in (article.css .pp-table). The box is in the served page, not added by
+// article.ts: a table wider than a phone made the page overflow until the script ran, and Chromium abandoned
+// the router's view transition into the page ("Transition was aborted because of invalid state").
 import { getCollection } from 'astro:content';
 import { galleryPages, galleryProseLinks } from '../../lib/gallery/prose-links';
 
 const pages = galleryPages((await getCollection('projects')).map((p) => p.id));
 const html = await Astro.slots.render('default');
 ---
-<Fragment set:html={galleryProseLinks(html, pages)} />
+<Fragment set:html={galleryProseLinks(html, pages).replace(/<table\b/g, '<div class="pp-table"><table').replace(/<\/table>/g, '</table></div>')} />

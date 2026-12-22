@@ -171,6 +171,28 @@ test('glossary notes stay inside the column on a phone, opened by a tap', async 
   await context.close();
 });
 
+test('on a phone a table scrolls in its own box from the first paint: the page never overflows sideways', async ({ browser }) => {
+  // The table used to be put in its box by article.ts, after the page had arrived: during the router's view
+  // transition the page overflowed, and Chromium on a phone abandoned the transition ("Transition was aborted
+  // because of invalid state", uncaught).
+  const context = await browser.newContext({ ...PHONE });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/gallery/about/');
+  await page.evaluate(() => { const a = Object.assign(document.createElement('a'), { href: '/gallery/projects/bqst', textContent: 'bqst', id: 'go' }); a.style.cssText = 'position:fixed;inset:40% 0 auto;z-index:9;padding:2rem;background:#fff'; document.body.append(a); });
+  await page.locator('#go').tap();
+  await page.waitForURL(/\/gallery\/projects\/bqst\/?$/);
+  await page.waitForTimeout(800);
+  expect(errors).toEqual([]);
+  // and before any script: every table in the served page is already in its box
+  await page.route('**/*.js', (r) => r.abort());
+  await page.goto(url('bqst'), { waitUntil: 'domcontentloaded' });
+  expect(await page.evaluate(() => [...document.querySelectorAll('[data-prose] table')].every((t) => t.parentElement!.matches('.pp-table')))).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await context.close();
+});
+
 test('no code box scrolls sideways at 1280 x 640 or wider, in any built article', async ({ page }) => {
   for (const viewport of [VIEWPORTS.laptop, VIEWPORTS.wide]) {
     await page.setViewportSize(viewport);

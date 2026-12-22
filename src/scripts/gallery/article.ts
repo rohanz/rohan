@@ -149,14 +149,8 @@ function pictures(prose: HTMLElement) {
 /** A table scrolls sideways in its own box where it cannot fit (a phone), not the page; and a box that scrolls
  *  can be reached from the keyboard while it does. (Shiki's code boxes carry their own tabindex.) */
 function tables(prose: HTMLElement) {
-  const wrapped = [...prose.querySelectorAll('table')].map((t) => {
-    const box = document.createElement('div');
-    box.className = 'pp-table';
-    t.replaceWith(box);
-    box.append(t);
-    return box;
-  });
-  const boxes = [...wrapped, ...prose.querySelectorAll<HTMLElement>('.copy-line pre')];
+  // each table's box is in the served page (components/gallery/Prose.astro)
+  const boxes = [...prose.querySelectorAll<HTMLElement>('.pp-table, .copy-line pre')];
   if (!boxes.length) return;
   const label = (box: HTMLElement) => (box.matches('pre') ? 'Command, scrolls sideways' : 'Table, scrolls sideways');
   const check = new ResizeObserver(() => {
