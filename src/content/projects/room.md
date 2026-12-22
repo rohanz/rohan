@@ -97,12 +97,27 @@ So room now also reads contract changes from the diff. For each person, it compa
 ```ts
 for (const [symbol, oldLines] of before) {
   const newLines = after.get(symbol)
-  if (!newLines) changes.push({ symbol, kind: 'delete', detail: `was ${displaySet(oldLines)}` })
+  if (!newLines)
+    changes.push({
+      symbol,
+      kind: 'delete',
+      detail: `was ${displaySet(oldLines)}`
+    })
   else if (signatureSet(oldLines) !== signatureSet(newLines))
-    changes.push({ symbol, kind: 'signature', detail: `was ${displaySet(oldLines)} now ${displaySet(newLines)}` })
+    changes.push({
+      symbol,
+      kind: 'signature',
+      detail:
+        `was ${displaySet(oldLines)} now ${displaySet(newLines)}`
+    })
 }
 for (const [symbol, newLines] of after)
-  if (!before.has(symbol)) changes.push({ symbol, kind: 'add', detail: `now ${displaySet(newLines)}` })
+  if (!before.has(symbol))
+    changes.push({
+      symbol,
+      kind: 'add',
+      detail: `now ${displaySet(newLines)}`
+    })
 ```
 
 Comparing sets of signatures per symbol, rather than single lines, is what handles <span class="gloss-term" data-gloss="Several declarations of the same function name with different parameter lists, as in TypeScript, Java or C#.">overloads</span>. A declared plan still wins over an observed one for the same symbol, because it arrives before the edit.

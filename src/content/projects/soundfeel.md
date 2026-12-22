@@ -123,7 +123,10 @@ import { define, play } from 'soundfeel';
 define('cabinet', {
   about: 'a cabinet door catch',
   level: 0.4,
-  parts: [{ at: 0, contactMs: 0.3, g: 1, modes: [{ f: 1800, ms: 10, g: 1 }, { f: 300, ms: 20, g: 0.5 }] }],
+  parts: [{
+    at: 0, contactMs: 0.3, g: 1,
+    modes: [{ f: 1800, ms: 10, g: 1 }, { f: 300, ms: 20, g: 0.5 }]
+  }],
 });
 play('cabinet');
 ```

@@ -47,14 +47,21 @@ A handful of pressed keys is just a set of <span class="gloss-term" data-gloss="
 Plenty of candidates can fit at once. A busy voicing might match a dozen names, so each one gets a score and the highest wins:
 
 ```ts
-// Try every active note as a possible root; score how well each template fits.
+// Try every active note as a possible root; score how well each
+// template fits.
 const score = 100
-  - missing.length * 11            // a missing tone (usually the fifth) costs a little
-  - additions.length * 14          // a note the name doesn't mention costs more
-  - contradictions * 12            // two thirds, two fifths or two sevenths cost more still
-  + template.priority              // extensions outrank plain triads
-  + (bass === root ? 8 : 0)        // reward the name whose root is actually in the bass
-  + matchedTones * 3;              // and the name that accounts for more sounding notes
+  // a missing tone (usually the fifth) costs a little
+  - missing.length * 11
+  // a note the name doesn't mention costs more
+  - additions.length * 14
+  // two thirds, two fifths or two sevenths cost more still
+  - contradictions * 12
+  // extensions outrank plain triads
+  + template.priority
+  // reward the name whose root is actually in the bass
+  + (bass === root ? 8 : 0)
+  // and the name that accounts for more sounding notes
+  + matchedTones * 3;
 ```
 
 That scoring encodes a few decisions. Incomplete or cluttered matches lose points, and a stray note costs more than a missing one, so a clean triad beats a triad with two notes hanging off it. The priority term lets a true `Cmaj9` outrank the plain `Cmaj7` sitting inside it. And the same scoring produces <span class="gloss-term" data-gloss="A slash chord names the chord and then the bass note after a slash, like C/E for a C chord with E in the bass.">slash chords</span>: play C-E-G with E at the bottom and the C major reading still scores highest, so the name becomes `C/E`.
@@ -68,11 +75,16 @@ Getting the name right is only half the job. The notes have to be spelled correc
 So the engine keeps no table of spellings. It steps through the chord's notes by <span class="gloss-term" data-gloss="The seven letter names A through G. Each chord tone should use a different letter so the chord reads correctly, e.g. C-E-G-Bb, not C-E-G-A#.">diatonic letter steps</span> from the root letter, then works out each <span class="gloss-term" data-gloss="A sharp, flat, double-sharp, or double-flat sign that raises or lowers a letter note. Bb is B-flat; Bbb is B-double-flat.">accidental</span> from the distance between where the note actually lands and that letter's natural pitch:
 
 ```ts
-// Spell each tone by stepping diatonic LETTERS from the root, then pick the accidental
-// from the gap to that letter's natural pitch. So C7's seventh is Bb, and a diminished
-// seventh chord's is a double-flat (Cdim7 -> Bbb), never A# or A.
-const letter = LETTERS[(rootLetterIndex + degreeForInterval(interval)) % 7];
-const accidental = accidentalFor(targetPitch - naturalPitchOf(letter));
+// Spell each tone by stepping diatonic LETTERS from the root, then
+// pick the accidental from the gap to that letter's natural pitch.
+// So C7's seventh is Bb, and a diminished seventh chord's is a
+// double-flat (Cdim7 -> Bbb), never A# or A.
+const letter = LETTERS[
+  (rootLetterIndex + degreeForInterval(interval)) % 7
+];
+const accidental = accidentalFor(
+  targetPitch - naturalPitchOf(letter)
+);
 spelling[targetPitch] = `${letter}${accidental}`;
 ```
 
