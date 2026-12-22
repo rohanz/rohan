@@ -1,12 +1,129 @@
 ---
-// gallery home: a stub from the scaffold (G0). The home slice replaces the body.
+// The gallery home page: three tall panels (a colour cover with the category's line drawing, one painting, and
+// a colour panel that lists like a menu) and one project per scroll stop. Content and order are the classic
+// home's (src/data/home.ts): ten stops, the first screen, the eight projects (two per category, in data order),
+// the closing screen.
+//
+// Two layouts of the same pieces, one shown at a time (styles/gallery/home.css):
+//  - Side by side (desktop, 1101x600 and up): the ten <section class="stop"> are empty snap targets and one
+//    sticky .stage in front of them holds the three panel frames, which never move. Each frame holds every
+//    group's or stop's contents on top of each other; home.ts marks which is in the frame (data-at) and CSS
+//    moves the rest out. Rendered at the first stop, so the page is right before the script runs.
+//  - Stacked (anything smaller): the stage is hidden and each section shows its own panels; plain scrolling.
+// A GROUP is what the two colour panels show (the first screen, one per category, the closing screen); a STOP
+// is one snap position and one middle panel. A category's two stops share its group, so its cover holds still.
+// The stage comes after the sections: after a same-page link the browser's focus starting point is the target
+// section, so the next Tab goes into the stage's links.
 import GalleryLayout from '../../layouts/GalleryLayout.astro';
+import HomeCard from '../../components/gallery/HomeCard.astro';
+import HomeCover from '../../components/gallery/HomeCover.astro';
+import HomeMenu from '../../components/gallery/HomeMenu.astro';
+import HomePainting from '../../components/gallery/HomePainting.astro';
+import HomePill from '../../components/gallery/HomePill.astro';
 import { getCollection } from 'astro:content';
 import { HOME_SECTIONS } from '../../data/home';
 import { HOME_DESCRIPTION } from '../../data/page-meta';
+import { TAGLINE } from '../../data/bio';
+import { STREAMS_STAT } from '../../data/stats';
+import { cardTextFor } from '../../lib/swiss/card-text';
+import '../../styles/gallery/home.css';
+
 const listed = (await getCollection('projects')).filter((p) => !p.data.unlisted);
+const projectHref = (slug: string) => `/gallery/projects/${slug}`;
+const sections = HOME_SECTIONS.map((s) => ({
+  ...s,
+  rows: s.rows.map((r) => {
+    const p = listed.find((x) => x.id === r.slug);
+    // An unlisted or missing project must never be linked from the home page (as on classic).
+    if (!p) throw new Error(`src/data/home.ts: "${r.slug}" is not a listed project`);
+    return { slug: r.slug, name: cardTextFor(r.slug) ?? p.data.barTitle ?? p.data.title, line: r.text, href: projectHref(r.slug), award: p.data.award, awardEvent: p.data.awardEvent };
+  }),
+}));
+
+// The three ways in, on the first screen and the last, each with its own figures, counted from the collection
+// but for the streams.
+const ways = [
+  { name: 'projects', line: `${listed.length}+ projects, ${listed.filter((p) => p.data.award).length} hackathon placings`, href: '/gallery/projects' },
+  { name: 'music', line: `${STREAMS_STAT.value} ${STREAMS_STAT.label}`, href: '/gallery/music' },
+  { name: 'about', line: TAGLINE, href: '/gallery/about' },
+];
+
+const stops = [
+  { id: 'home-top', name: 'top', group: 0 },
+  ...sections.flatMap((s, g) => s.rows.map((row, k) => ({ id: `home-${s.id}${k ? `-${k + 1}` : ''}`, name: row.name, group: g + 1, k, row }))),
+  { id: 'home-end', name: 'end', group: sections.length + 1 },
+].map((s, i) => ({ ...s, i }));
+const last = stops.length - 1;
+const groups = [0, ...sections.map((_, g) => g + 1), sections.length + 1];
+const entriesOf = (g: number) => stops.flatMap((s) => (s.group === g && 'row' in s ? [{ i: s.i, id: s.id, row: s.row }] : []));
+
+// The width a painting is shown at: on the stage the middle panel (--panel-h * .8, at most about 63% of the
+// window's height); stacked from 700px, the wider of two columns; else the page less its margins. One string
+// for every copy, so the stage and the stacked copy of a painting choose the same file.
+const SIZES = '(min-width: 1101px) and (min-height: 600px) min(63vh, 40vw), (min-width: 700px) 52vw, calc(100vw - 36px)';
+const at = (n: number, shown: number) => Math.sign(n - shown);
+/** A stop's painting: the project's, or on the closing screen "curtain call", which leads to all the projects. */
+const painting = (s: (typeof stops)[number]) =>
+  'row' in s ? { art: s.row.slug, href: s.row.href, label: s.row.name } : { art: 'kites-home', href: '/gallery/projects', label: 'projects' };
 ---
 <GalleryLayout title="rohan.jk" description={HOME_DESCRIPTION} page="home">
-  <h1>rohan.jk</h1>
-  <p>{HOME_SECTIONS.length} categories, {listed.length} projects</p>
+  <div class="home">
+    {stops.map((s) => {
+      const section = sections[s.group - 1];
+      const of = s.group === 0 ? 'first' : s.i === last ? 'end' : section;
+      // a category's cover comes once, with its first project
+      const cover = !('k' in s) || s.k === 0;
+      return (
+        <section class="stop" id={s.id} data-group={s.group} data-k={'k' in s ? s.k : undefined}>
+          <div class="trio">
+            {s.i === 0 && (
+              <div class="pic frame" data-arrive style="--i:0"><HomeCard sizes={SIZES} /></div>
+            )}
+            {cover && <div class="leaf frame" data-cat={section?.id ?? 'ends'} data-arrive={s.i === 0 ? '' : undefined} style={s.i === 0 ? '--i:1' : undefined}><HomeCover of={of} /></div>}
+            {s.i > 0 && (
+              <div class="pic frame">
+                <div class="slide"><HomePainting {...painting(s)} sizes={SIZES} /></div>
+              </div>
+            )}
+            <div class="leaf frame" data-cat={section?.id ?? 'ends'} data-arrive={s.i === 0 ? '' : undefined} style={s.i === 0 ? '--i:2' : undefined}>
+              {'k' in s ? <HomeMenu cat={section.id} entries={entriesOf(s.group)} only={s.k} /> : <HomeMenu ways={ways} />}
+            </div>
+          </div>
+        </section>
+      );
+    })}
+
+    {/* tabindex -1: home.ts gives the stage the focus when what had it leaves its frame (no ring: not a control) */}
+    <div class="stage at-top" tabindex="-1">
+      <div class="trio">
+        <div class="leaf frame" data-frame="left" data-arrive style="--i:0">
+          {groups.map((g) => <HomeCover of={g === 0 ? 'first' : g > sections.length ? 'end' : sections[g - 1]} at={at(g, 0)} />)}
+        </div>
+        <div class="pic frame" data-frame="centre" data-arrive style="--i:1">
+          {stops.map((s) => (s.i === 0
+            ? <HomeCard sizes={SIZES} eager at={0} />
+            : <div class="slide" data-at={at(s.i, 0)} inert><HomePainting {...painting(s)} sizes={SIZES} /></div>))}
+        </div>
+        <div class="leaf frame" data-frame="right" data-arrive style="--i:2">
+          {groups.map((g) => (g === 0 || g > sections.length
+            ? <HomeMenu ways={ways} at={at(g, 0)} />
+            : <HomeMenu cat={sections[g - 1].id} entries={entriesOf(g)} at={at(g, 0)} />))}
+        </div>
+        {/* The rail: a hairline in the left margin drawn down to the stop shown, a tick per stop (longer where a
+            category begins), each a plain link to its stop. Last in the stage, so Tab reaches the panels first. */}
+        <nav class="rail" aria-label="Stops">
+          <i aria-hidden="true"></i>
+          {stops.map((s) => <a href={`#${s.id}`} aria-label={s.name} class:list={{ long: 'k' in s && s.k === 0 }} style={`--i:${+(s.i / last).toFixed(4)}`}></a>)}
+        </nav>
+      </div>
+      {/* "see work": on the first stop only, a link to the next stop. "next": after the first screen, once the
+          visitor has been still a moment (home.ts), a link to the stop after the one shown. */}
+      <a class="chip" href={`#${stops[1].id}`}><HomePill text="see work" down /></a>
+      <a class="chip hint" href={`#${stops[2].id}`}><HomePill text="next" down /></a>
+    </div>
+  </div>
 </GalleryLayout>
+
+<script>
+  import '../../scripts/gallery/home';
+</script>

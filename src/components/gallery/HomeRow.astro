@@ -1,0 +1,33 @@
+---
+// One row of a menu panel on the gallery home page (home.css ".dish"): a placing if the project has one, the
+// name, its one line, and for a project a "read more" pill to its page. The whole row is the name's link.
+//
+// On the stage a category's menu lists both its projects; `stop` (the stop that opens the row) makes it one of
+// those: home.ts opens and closes it, and points a closed row's name at its own stop. `open` is how it is
+// rendered (the first screen's state), so the page is right before the script runs. Without `stop` the row is
+// always open (the ways in, and the stacked layout's one row per stop).
+import HomePill from './HomePill.astro';
+
+interface Props {
+  name: string;
+  line: string;
+  href: string;
+  heading: 'h3' | 'p';
+  stop?: { i: number; id: string };
+  open?: boolean;
+  award?: string;
+  awardEvent?: string;
+  more?: boolean;
+}
+const { name, line, href, heading: Heading, stop, open = stop === undefined, award, awardEvent, more = false } = Astro.props;
+---
+<li class:list={['dish', { 'is-open': open }]} data-row={stop?.i}>
+  {/* The placing: "1st place, hackathon" (the award with a comma) on a slip, the event's name as its tooltip. It
+      opens and closes with its row, by the same means as the row's text. */}
+  {award && <div class="dish-more" inert={!open}><div><p class="place" title={awardEvent ? `${award}, ${awardEvent}` : undefined}>{award.replace(' · ', ', ')}</p></div></div>}
+  <Heading class="dish-name"><a href={open || !stop ? href : `#${stop.id}`}>{name}</a></Heading>
+  <div class="dish-more" inert={!open}><div>
+    <p class="dish-line">{line}</p>
+    {more && <a class="more" href={href}><HomePill text="read more" /></a>}
+  </div></div>
+</li>

@@ -1,0 +1,19 @@
+---
+// A painting on the gallery home page, whole, as the link to what it shows, with its plate (the painting's own
+// title on the bare paper under the paint). The picture has no text of its own (alt=""; the plate is the
+// painting's title, not the project's), so the link is named by `label`. Always lazy: the first screen's
+// picture (the kite on the card) is the page's main one, and every painting here is in a layout that CSS hides
+// in some window (the stage below 1101x600, the stacked copies above it).
+import GalleryPicture from './GalleryPicture.astro';
+
+interface Props {
+  art: string;
+  href: string;
+  label: string;
+  sizes: string;
+}
+const { art, href, label, sizes } = Astro.props;
+---
+<a class="painting" href={href} aria-label={label}>
+  <GalleryPicture name={art} alt="" sizes={sizes} plate />
+</a>

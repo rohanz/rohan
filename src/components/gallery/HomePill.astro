@@ -1,0 +1,11 @@
+---
+// The inside of a pill on the gallery home page ("read more", the "see work" and "next" chips): its words and a
+// drawn arrow, right or down. The words are their own element so home.css can centre them by eye (.pill-t);
+// the arrow's ink (mitred tip included) is centred in its 10x10 box.
+interface Props {
+  text: string;
+  down?: boolean;
+}
+const { text, down = false } = Astro.props;
+---
+<span class="pill-t">{text}</span><svg viewBox="0 0 10 10" aria-hidden="true"><path d={down ? 'M5 .6v8.4M1.5 5.1 5 8.6 8.5 5.1' : 'M.6 5h8.4M5.1 1.5 8.6 5 5.1 8.5'} /></svg>

@@ -1,0 +1,44 @@
+---
+// The right colour panel's contents on the gallery home page (home.css, "menu"): one per group. The first and
+// closing screens: the three ways in (projects, music, about) as three blocks. A category: its projects as a
+// menu, with "1 / 2" at the foot.
+//
+// On the stage (`at` set, as for HomeCover) a category's menu lists both its projects, the one of the stop
+// shown open; home.ts opens and closes them. The count's first figure is then a column of figures moved up one
+// line per row (--row). In the stacked layout each stop lists only its own project (`only`), open.
+import HomeRow from './HomeRow.astro';
+import type { HomeSectionId } from '../../data/home';
+
+interface Way { name: string; line: string; href: string }
+interface Project { name: string; line: string; href: string; award?: string; awardEvent?: string }
+interface Entry { i: number; id: string; row: Project }
+
+interface Props {
+  ways?: Way[];
+  cat?: HomeSectionId;
+  entries?: Entry[];
+  /** the stacked layout: only this entry */
+  only?: number;
+  at?: number;
+}
+const { ways, cat, entries = [], only, at } = Astro.props;
+const shown = only === undefined ? entries : [entries[only]];
+---
+{ways ? (
+  <nav class="layer list ways" data-cat="ends" aria-label="Sections" data-at={at} inert={!!at}>
+    <ul class="dishes">
+      {ways.map((w) => <HomeRow heading="p" {...w} />)}
+    </ul>
+  </nav>
+) : (
+  <div class="layer list" data-cat={cat} data-at={at} inert={!!at}>
+    <ol class="dishes">
+      {shown.map((e, k) => <HomeRow heading="h3" {...e.row} more stop={only === undefined ? e : undefined} open={only !== undefined || k === 0} />)}
+    </ol>
+    <p class="mono tally" aria-hidden="true">
+      {only === undefined
+        ? <Fragment><span class="tally-n">{entries.map((_, k) => <i>{k + 1}</i>)}</span> / {entries.length}</Fragment>
+        : `${only + 1} / ${entries.length}`}
+    </p>
+  </div>
+)}

@@ -1,0 +1,290 @@
+/* gallery: the home page (pages/gallery/index.astro, components/gallery/Home*.astro; behaviour in
+   scripts/gallery/home.ts). Ported from the design prototype's site.css (the home block, with its chosen trials
+   made the page: a pastel per category, the ways in as three blocks, the panels in the window with an even
+   margin, the "see work" chip, the plate medium and centred).
+
+   Three tall panels on the ground: a colour panel (the cover), a picture panel that is one painting edge to edge,
+   and a colour panel that lists like a menu. A panel is a .frame; what it shows is a .layer (the colour panels)
+   or a .slide (the middle one). The page is ten .stop sections, in two layouts:
+   - stacked (narrow or short windows): each stop shows its own panels; plain scrolling;
+   - side by side (desktop, the media block below): the stops are empty snap targets behind one sticky .stage
+     whose three frames stay put while their contents change.
+   Scrolling is the browser's in both (home.ts only starts one, to a stop, for a chip or a closed row).
+   Reads from shell.css: --page-m, --page-ms, --page-gap, --panel-h; from shared.css: .motif, .painting, .plate,
+   [data-cat] (--c), --cat-ink.
+   Layers: the stage is z-index 1 (the chips 2 inside it), under the fixed bottom bar (5) and the menu bar (40). */
+html.theme-gallery {
+  @media (min-width: 1101px) and (min-height: 600px) {
+    &[data-page="home"] { scroll-snap-type: y mandatory; }
+  }
+}
+
+html.theme-gallery .home {
+  .stage { display: none; }
+  .stop { padding: 6px var(--pad); }
+  .stop:first-of-type { padding-top: var(--pad); }
+  .stop:last-of-type { padding-bottom: 28px; }
+  .trio { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  /* a colour panel: the panel, the line drawings and small text on it (--leaf-ink), the large words (--word).
+     Each category takes its pastel (--c, shared.css), the first and closing screens the red; text is always
+     ink, in every palette (dusk's own ink is light). */
+  [data-cat] { --leaf: var(--c); --leaf-ink: var(--cat-ink); --leaf-word: var(--cat-ink); --word: var(--cat-ink); color: var(--cat-ink); }
+  .leaf { background: var(--leaf); color: var(--leaf-ink); --word: var(--leaf-word); container-type: inline-size; padding: 24px; min-width: 0; }
+  .leaf a { text-decoration: none; }
+
+  /* Stacked: a line drawing is drawn once, when its stop reaches the middle of the window (.in, home.ts). */
+  .in .motif * { stroke-dashoffset: 0; transition: stroke-dashoffset 1.1s var(--out) calc(.15s + var(--k) * .08s); }
+
+  /* ---------- cover: drawing, "selected work", statement ---------- */
+  .cover-of { display: grid; grid-template-columns: minmax(0, 1fr) 104px; grid-template-rows: auto 1fr; gap: 18px 16px; min-height: 120px; }
+  .cover-of .motif { grid-area: 1 / 2 / 3 / 3; width: 100%; align-self: center; }
+  .kicker { font: 300 16px/1.2 var(--grot); letter-spacing: -.015em; }
+  .statement { align-self: end; font: 300 clamp(27px, 12.4cqw, 50px)/.98 var(--grot); letter-spacing: -.03em; color: var(--word); text-wrap: balance; }
+  /* the first screen's cover: the four drawings, each a way down to its category */
+  .cover-index { display: flex; flex-direction: column; gap: 18px; }
+  .cover-drawings { display: flex; gap: 14px; }
+  .cover-drawings a { flex: 1 1 0; min-width: 0; min-height: 0; }
+  .cover-drawings .motif { width: 100%; height: 100%; }
+  /* the last screen's cover: the four drawings together */
+  .cover-end { display: flex; flex-direction: column; gap: 22px; }
+  .cover-end .motif { width: 100%; max-height: 180px; flex: 1 1 0; min-height: 0; }
+
+  .chip { display: none; }
+  .rail { display: none; }
+
+  /* ---------- menu ----------
+     Over the name a placing if the project has one, the name, its one line small beneath, "read more". A
+     category's menu on the stage lists both its projects: the current one open, the other closed to its name
+     (dimmer, smaller) and linking to its own stop. .dish-more is what closes: a grid row going from 1fr to 0fr,
+     which animates height without measuring. The closed name is scaled, not set smaller, so it cannot re-wrap
+     while it moves. */
+  .list { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .dishes { flex: 1; width: 100%; display: flex; flex-direction: column; justify-content: space-evenly; gap: 34px; margin: 30px 0; }
+  .dish { position: relative; }
+  /* padding-right: optical centring. Negative tracking also pulls in the space after a line's last letter, so
+     centred lines sat about 1.5px right of centre (measured from the glyphs); the padding gives it back. */
+  .dish-name { font: 300 clamp(30px, 12cqw, 48px)/1 var(--grot); letter-spacing: -.03em; color: var(--word); text-wrap: balance; padding-right: .045em; }
+  .dish-name a::after { content: ""; position: absolute; inset: -12px 0; } /* the whole row is the link */
+  .dish-more { display: grid; grid-template-rows: 0fr; opacity: 0; }
+  .dish-more > div { min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .dish.is-open .dish-more { grid-template-rows: 1fr; opacity: 1; }
+  /* A closed name is a link and can be under 24px (18px in the smallest panels), so it must reach 4.5:1: ink at
+     .7 is 4.6:1 on the red panel, the least of the four. */
+  .dish:not(.is-open) .dish-name { scale: .6; opacity: .7; }
+  .dish-line { margin: 11px auto 0; max-width: 31ch; font-size: clamp(13.5px, 4.2cqw, 15.5px); line-height: 1.36; letter-spacing: -.005em; text-wrap: balance; }
+  /* A hackathon placing: a small label over the name, close to it so it reads as the name's own, on a dark slip
+     with square corners, the same in every palette and on every panel colour. */
+  .place { align-self: center; margin-bottom: 11px; } /* the slip itself: shared.css */
+  /* The pills, "read more" and the chips: words and a drawn arrow in a row, the line box exactly the type's
+     size so the padding is the only space. Centred by eye, from measuring the ink: letter-spacing also adds
+     space after the last letter, which .pill-t takes back; and lowercase does not sit in the middle of its line
+     box, so the words go up .07em to put the middle of the x-height on the pill's middle, where the arrow's is
+     (measured at these sizes: measure again if they change).
+     "read more": a small outlined pill under the project's line, to its page; above the row-wide link so it is
+     its own target; out of reach while its row is closed. */
+  .more, .chip { font: 500 var(--t-pill)/1 var(--grot); letter-spacing: -.01em; white-space: nowrap; text-decoration: none; }
+  .more svg, .chip svg { flex: none; width: 9px; height: 9px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.2; }
+  .more { align-self: center; position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 8px; margin-top: 15px; padding: 10px 14px; border: 1px solid currentColor; border-radius: 99px; }
+  .more svg { transition: translate .25s var(--out); }
+  .more:focus-visible { outline-offset: -1px; } /* inside: the row's box clips anything outside it */
+  .more:focus-visible svg { translate: 3px 0; }
+  /* an outlined pill fills with its own ink on hover and focus, its words taking the colour behind it */
+  .more, .chip { transition: background-color .15s linear, color .15s linear; }
+  .more:focus-visible { background: var(--leaf-ink, var(--ink)); color: var(--leaf, var(--ground)); }
+  @media (hover: hover) {
+    .more:hover svg { translate: 3px 0; }
+    .more:hover, .chip:hover { background: var(--leaf-ink, var(--ink)); color: var(--leaf, var(--ground)); border-color: var(--leaf-ink, var(--ink)); }
+  }
+  /* A closed row's pill is hidden only once the row's text has finished fading (--t): flipped at once, it
+     vanished while the words round it still faded. home.ts makes a closing row's folded parts inert at once, so
+     it is out of reach from the first frame. Outside the stage --t is not set and nothing closes. */
+  .dish:not(.is-open) .more { visibility: hidden; transition: visibility 0s linear var(--t, .3s); }
+  /* "1 / 2": which of the category's projects this is. On the stage the first figure is a column of them, moved
+     up one line per row (--row, home.ts). */
+  .tally-n { display: inline-flex; flex-direction: column; height: 1.45em; overflow: hidden; vertical-align: top; }
+  .tally-n i { font-style: normal; translate: 0 calc(var(--row, 0) * -100%); }
+
+  /* ---------- the ways in: projects / music / about as three blocks ----------
+     A gap of ground between them, each one whole link; the panel gives up its own colour and padding to them.
+     Pointed at, a block darkens and its arrow moves; keyboard focus draws an ink outline inside. */
+  /* (the stage's right frame keeps its padding: its content box is what the blocks' cqw sizes measure) */
+  .stop .leaf:has(> .ways), .leaf > .ways { background: none; padding: 0; }
+  .ways .dishes { gap: 12px; margin: 0; }
+  .ways .dish { flex: 1; display: grid; place-content: center; padding: 38px 24px; background: var(--leaf); color: var(--leaf-ink); --word: var(--leaf-word); transition: background-color .2s linear; }
+  .ways .dish-name { font-size: clamp(44px, 17cqw, 74px); line-height: .9; }
+  /* the line 8px under the name's box, clear of the descenders of "projects" */
+  .ways .dish-line { margin-top: 8px; font-size: 13.5px; }
+  .ways .dish-name a::after { inset: 0; }
+  .ways .dish::after { content: "\2192"; position: absolute; right: 18px; top: 14px; font: 300 22px/1 var(--grot); pointer-events: none; transition: translate .25s var(--out); }
+  .ways .dish-name a:focus-visible { outline: none; }
+  .ways .dish:has(a:focus-visible) { outline: 2px solid currentColor; outline-offset: -7px; }
+  .ways .dish:has(a:focus-visible)::after { translate: 5px 0; }
+  @media (hover: hover) {
+    .ways .dish:hover { background: color-mix(in srgb, var(--leaf) 91%, #000); }
+    .ways .dish:hover::after { translate: 5px 0; }
+  }
+
+  /* ---------- first screen: the card ----------
+     The centre as one card, the same box as the other stops' picture panel. Those are a painting edge to edge,
+     so their ground is the painting's own paper; this card's ground is the kite painting's paper (#fbe4c4, the
+     median of kite.jpg's outer 8px: sample again if the file changes), and its text the card ink in every
+     palette. The painting is whole (fitted, never cropped) and its edges fade over a few percent, because the
+     paper in the file is not perfectly even; the view reaches past the card's padding, the painting bringing
+     its own margin. Its picture has no .ph box of its own (display: contents): the preview is the image's own
+     background until it decodes. */
+  .bare { container-type: inline-size; min-width: 0; display: flex; flex-direction: column; gap: 26px; padding: 6px 0 22px; }
+  .name { font: 300 21.6cqw/.84 var(--grot); letter-spacing: -.05em; margin: 14px 0 0 -.05em; }
+  .bio { font: 300 clamp(20px, 4.5cqw, 27px)/1.16 var(--grot); letter-spacing: -.02em; max-width: 21em; }
+  .view { position: relative; aspect-ratio: 3 / 2; overflow: hidden; }
+  .view .ph { display: contents; }
+  .card { background: #fbe4c4; color: var(--card-ink); --mut: var(--card-soft); padding: 22px; gap: 0; }
+  .card .view { container-type: size; overflow: visible; display: grid; place-items: center; margin: -12px -12px 0; }
+  .card .view img { grid-area: 1 / 1; width: min(100cqw, 150cqh); height: auto; aspect-ratio: 3 / 2; object-fit: fill;
+    background: var(--ph) center / 100% 100% no-repeat;
+    mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent), linear-gradient(transparent, #000 3%, #000 97%, transparent); mask-composite: intersect; }
+  .card .name { font-size: 23cqw; margin-top: 14px; }
+  .card .bio { margin-top: 18px; }
+
+  /* stacked, but wide enough for two columns: the painting beside its colour panels, not above them */
+  @media (min-width: 700px) {
+    .stop > .trio:has(> .pic > .slide > .painting) { grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); grid-auto-flow: dense; align-items: start; }
+    .stop > .trio:has(> .pic > .slide > .painting) > .pic { grid-area: 1 / 1 / span 2 / 2; }
+    .stop > .trio:has(> .pic > .slide > .painting) > .leaf { grid-column: 2; }
+  }
+  @media (max-width: 620px) {
+    .cover-drawings { height: 56px; }
+  }
+
+  /* ================= side by side ================= */
+  @media (min-width: 1101px) and (min-height: 600px) {
+    /* scroll-snap-stop: one flick moves one stop, so no project is flown past (delete it to let a hard flick
+       travel further) */
+    .stop, .stop:first-of-type, .stop:last-of-type { height: 100svh; padding: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+    .stop > .trio { display: none; }
+    /* The stage sticks to the window for the whole page and takes no room of its own (the negative margin). It
+       comes after the stops, so it is stuck by its bottom edge. The panels sit in the window with an even
+       margin (shell.css's measure). --t and --ease time every change on it; --beat (home.ts) is the gap between
+       the three panels starting, 0 inside a category. overflow: a slide waiting below its frame must not
+       lengthen the page. */
+    .stage {
+      --t: .6s; --ease: var(--drop); --beat: 0ms; --gap: var(--page-gap); --h: var(--panel-h);
+      position: sticky; bottom: 0; z-index: 1; height: 100svh; margin-top: -100svh; padding: var(--page-m) var(--page-ms);
+      display: grid; place-items: center; overflow: clip;
+    }
+    .stage:focus-visible { outline: none; }
+    .trio { position: relative; width: 100%; grid-template-columns: minmax(0, 1fr) calc(var(--h) * .8) minmax(0, 1fr); grid-template-rows: var(--h); gap: var(--gap); }
+    .leaf { padding: var(--pn-pad); min-height: 0; }
+    /* the frames' contents carry their own colour (and travel with it) */
+    .stage .leaf.frame { background: none; }
+    .stage [data-frame="right"] > .layer:not(.ways) { background: var(--leaf); }
+
+    /* The rail: a hairline down the middle of the left margin (never further than 27px from the panels), the
+       height of the panels. `i` is the faint track (2px), its ::after the ink line (3px), drawn to the stop
+       shown (--p, 0 to 1, home.ts) at the panels' own pace. It follows the stop shown and not the scroll
+       position: with a wheel mouse the scroll goes a notch forward and is pulled back by the snap, again and
+       again, before a stop changes; the panels ignore that, and a line tied to the scroll twitched with it. */
+    .rail { display: block; position: absolute; inset: 0 auto 0 calc(max(var(--page-ms) / -2, -24px) - 3px); width: 0; color: var(--ink); }
+    .rail i { position: absolute; inset: 0 auto 0 0; width: 2px; background: color-mix(in srgb, currentColor 22%, transparent); }
+    .rail i::after { content: ""; position: absolute; inset: 0 -1px 0 0; background: currentColor; scale: 1 var(--p, 0); transform-origin: 0 0; transition: scale var(--t) var(--ease); }
+    /* placed at once on load and resize (.still), and under reduced motion */
+    .stage.still .rail i::after { transition: none; }
+    @media (prefers-reduced-motion: reduce) { .rail i::after { transition: none; } }
+    /* A tick per stop at --i (0 to 1), 14px tall to be pressed, wholly inside the rail's height: the bars end
+       exactly at its edges, and a tick centred on an edge lost half its thickness under them. */
+    .rail a { position: absolute; left: 0; top: calc(var(--i) * (100% - 2px) - 6px); width: 14px; height: 14px; }
+    .rail a::before { content: ""; position: absolute; left: 0; top: 6px; width: 8px; height: 2px; background: currentColor; }
+    .rail a.long::before { width: 14px; }
+    .rail a::after { content: ""; position: absolute; inset: -5px; } /* a 24px target */
+
+    /* A frame's contents lie on top of each other, each filling it. data-at: 0 in the frame, -1 gone out of the
+       top, 1 waiting below (home.ts). The frame masks whatever is not at 0. */
+    .frame { position: relative; overflow: hidden; }
+    .frame > * { position: absolute; inset: 0; }
+    .leaf > .layer:not(.ways) { padding: inherit; } /* the frame keeps its padding too: the cqw sizes measure its content box */
+    /* the name on the first screen hangs a few px left of the column: mask top and bottom only */
+    .pic.frame { overflow: visible; clip-path: inset(0 -16px); }
+
+    /* the middle panel and the menu travel whole: out of the top, in from below */
+    .slide, [data-frame="right"] > .layer { transition: translate var(--t) var(--ease) var(--wait, 0ms); }
+    [data-frame="centre"] { --wait: var(--beat); }
+    [data-frame="right"] { --wait: calc(2 * var(--beat)); }
+    .slide[data-at="-1"], [data-frame="right"] > [data-at="-1"] { translate: 0 calc(-100% - 2px); }
+    .slide[data-at="1"], [data-frame="right"] > [data-at="1"] { translate: 0 calc(100% + 2px); }
+    /* The cover does not travel: its colour rises through the frame at the painting's pace (the leaving layer is
+       cut away from the bottom as the arriving one is uncovered: one edge, moving up; down going back), its
+       drawing un-draws and draws, its text rolls out of and into its own box. */
+    [data-frame="left"] > .layer { background: var(--leaf); transition: clip-path var(--t) var(--ease); clip-path: inset(0); }
+    [data-frame="left"] > [data-at="-1"] { clip-path: inset(0 0 100% 0); }
+    [data-frame="left"] > [data-at="1"] { clip-path: inset(100% 0 0 0); }
+    /* Leaving strokes go together and fast; arriving ones follow one after another: stroke k of n starts
+       .5s / (n - 1) after the one before, so every drawing is done 1.3s after the change, after the panels. */
+    .stage .motif * { transition: stroke-dashoffset .3s var(--ease); }
+    .layer[data-at="0"] .motif * { stroke-dashoffset: 0; transition: stroke-dashoffset var(--t) var(--ease) calc(.2s + var(--k) * .5s / (var(--n) - 1)); }
+    .layer .roll { clip-path: inset(-.2em -1em); } /* a little outside the box: tight line-heights let glyphs overhang it */
+    .layer .roll > * { display: block; transition: translate var(--t) var(--ease); }
+    .layer[data-at="-1"] .roll > * { translate: 0 -150%; }
+    .layer[data-at="1"] .roll > * { translate: 0 150%; }
+    /* menu rows open and close only in the menu in its frame; an arriving menu is already set */
+    .layer[data-at="0"] .dish-more { transition: grid-template-rows var(--t) var(--ease), opacity var(--t) var(--ease); }
+    .layer[data-at="0"] :is(.dish-name, .tally-n i) { transition: scale var(--t) var(--ease), opacity var(--t) var(--ease), translate var(--t) var(--ease); }
+    /* placed without being seen (home.ts): the first placing, and contents that only change sides */
+    .stage.still :not(.motif *), .frame > .still, .frame > .still * { transition: none !important; }
+
+    .stage .painting, .stage .painting img { height: 100%; }
+    .stage .painting:focus-visible { outline-offset: -6px; } /* inside: the frame clips anything outside it */
+    .stage .painting img { object-fit: cover; }
+    .cover-of { display: flex; flex-direction: column; gap: 0; }
+    .cover-of .motif { flex: 1 1 0; min-height: 0; width: 100%; margin: 22px 0; align-self: auto; }
+    .statement { align-self: auto; }
+    .kicker { margin-bottom: 10px; }
+    .cover-drawings { flex: 1 1 0; min-height: 0; flex-direction: column; gap: 18px; padding-block: 8px 4px; }
+    .cover-end { justify-content: space-between; }
+    .cover-end .motif { max-height: none; margin: 22px 0; }
+
+    .dishes { gap: 18px; margin: 0; }
+    .ways .dishes { gap: var(--gap); }
+    /* 5px under: the ink of name and line together sat 2 to 3px below the block's middle (measured) */
+    .ways .dish { padding: 0 20px 5px; }
+    /* "1 / 2" at the foot of the panel, out of the flow, so the rows are centred in the whole panel */
+    .tally { position: absolute; inset: auto 0 26px; }
+    .bare { justify-content: space-between; padding: 0; gap: 20px; }
+    .card { padding: 26px; gap: 0; }
+    .view { flex: 1 1 0; min-height: 0; aspect-ratio: auto; }
+    @media (hover: hover) { .dish:not(.is-open):hover .dish-name { opacity: .9; } }
+
+    /* The type grows with the panels: cqw sizes with upper limits for large screens, and the small fixed sizes
+       (labels 11px, "selected work" 16px, plate 17px) growing with the panels' height past about 850px. */
+    .stage .statement { font-size: clamp(27px, 12.4cqw, 72px); }
+    .stage .dish-name { font-size: clamp(30px, 12cqw, 68px); }
+    .stage .ways .dish-name { font-size: clamp(44px, 17cqw, 104px); }
+    .stage .dish-line { font-size: clamp(13.5px, 4.2cqw, 21px); }
+    .stage .kicker { font-size: max(16px, var(--h) * .019); }
+    .stage .bio { font-size: clamp(20px, 4.5cqw, 38px); }
+    .stage .mono { font-size: max(11px, var(--h) * .013); }
+    .stage .plate { font-size: max(17px, var(--h) * .02); }
+
+    /* "see work": a chip in the middle of the bottom margin while the first stop is shown (.at-top, home.ts), a
+       link to the next stop. A filled pill in the page's ink (dark in dawn, light in dusk); its arrow dips 3px
+       and comes back, slowly, for ever. Its place is rounded to a whole pixel, or its text blurs. */
+    .chip {
+      display: flex; align-items: center; gap: 9px; position: absolute; z-index: 2; left: 50%;
+      bottom: max(12px, round(down, (var(--page-m) - 40px) / 2, 1px)); translate: -50% 0; padding: 14px 22px; border-radius: 99px; font-size: 15px;
+      background: var(--ink); color: var(--ground);
+      opacity: 0; visibility: hidden; transition: opacity .2s linear, visibility 0s linear .2s, translate .25s var(--out);
+    }
+    .stage.at-top .chip:not(.hint) { opacity: 1; visibility: visible; transition-delay: 0s; }
+    .chip:focus-visible { outline-color: var(--ink); } /* its own colour is the ground's */
+    .chip svg { animation: gl-chip-arrow 2.4s ease-in-out infinite; }
+    @media (hover: hover) { .chip:hover { translate: -50% 2px; } }
+    /* "next": after the first screen, a smaller chip in the same place once the visitor has stopped scrolling;
+       never with the first screen's own, never on the last stop */
+    .chip.hint { padding: 10px 16px; font-size: var(--t-pill); transition: opacity .3s linear, visibility 0s linear .3s, translate .25s var(--out); }
+    .chip.hint.is-on { opacity: 1; visibility: visible; transition-delay: 0s; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .stage * { transition: none !important; }
+      .chip svg { animation: none; }
+    }
+  }
+}
+@keyframes gl-chip-arrow { 0%, 100% { translate: 0 0; } 50% { translate: 0 3px; } }
