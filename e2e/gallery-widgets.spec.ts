@@ -1,7 +1,8 @@
 // The gallery write-up's article widgets (src/lib/visuals/*, started by scripts/article-widgets.ts,
 // initGalleryWidgets; look: styles/gallery/widgets/*.css). For every article with widgets: each mount is filled,
 // in both palettes; switching the palette repaints every drawn canvas; all text in the widgets reaches WCAG AA, as
-// loaded and after every button has been pressed once; nothing overflows sideways at 1280x640, 2560x1300 and on an
+// loaded and in the state every button pressed once in turn leaves (one audit at the end, not one per press: a
+// state a later press undoes is not audited); nothing overflows sideways at 1280x640, 2560x1300 and on an
 // iPhone 13. And the BQST player's failed load is told to the sound script (`gl:error`, AGENTS.md "Events").
 // Not checked here: that a widget keeps its height while its data loads (gallery reserves none yet).
 import { readdirSync, readFileSync } from 'node:fs';
@@ -93,14 +94,14 @@ test.describe('every family, both palettes', () => {
   test.use({ viewport: VIEWPORTS.desktop });
   for (const [slug, ids] of ARTICLES) {
     for (const palette of PALETTES) {
-      test(`${slug} in ${palette}: mounted, AA as loaded and after every press`, async ({ page }) => {
+      test(`${slug} in ${palette}: mounted, AA as loaded and once every button has been pressed`, async ({ page }) => {
         test.setTimeout(120_000);
         await usePalette(page, palette);
         const errors = await open(page, slug, ids);
         for (const id of ids) expect((await page.locator(`[data-prose] #${id}`).boundingBox())!.height, `#${id}`).toBeGreaterThan(40);
         expect(await lowText(page, ids), 'as loaded').toEqual([]);
         await pressEverything(page, ids);
-        expect(await lowText(page, ids), 'after every press').toEqual([]);
+        expect(await lowText(page, ids), 'once every button has been pressed').toEqual([]);
         expect(errors).toEqual([]);
       });
     }
