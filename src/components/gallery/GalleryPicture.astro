@@ -1,0 +1,36 @@
+---
+// A painting as the gallery pages show it: AVIF and WebP at three widths, the paper colour and a
+// blurred 24px preview underneath until the picture decodes, and its intrinsic size so nothing
+// shifts. Same markup as the prototype's pic(): `<picture class="ph">` with the preview in --ph.
+// With `plate`, the painting's title follows as `<span class="plate" aria-hidden="true">`: the
+// caller's `.painting` wrapper sets --paper and places the plate under the paint. An unknown
+// `name` renders nothing, so the caller can draw its line drawing instead.
+import { art } from '../../lib/gallery/art';
+import { plateOf } from '../../data/gallery';
+
+interface Props {
+  /** File name of the painting in src/assets/gallery/art, without extension. */
+  name: string | undefined;
+  /** Required: pass '' for a painting that decorates a link that already has its own label. */
+  alt: string;
+  /** The width the picture is shown at, as for <img sizes>. Not 'auto' (Chromium-only). */
+  sizes: string;
+  /** eager (with fetchpriority high) for the page's main picture; lazy otherwise, and always in a layout
+   *  CSS hides (home's stacked build), so it is not fetched. */
+  loading?: 'eager' | 'lazy';
+  fetchpriority?: 'high' | 'low' | 'auto';
+  class?: string;
+  plate?: boolean;
+}
+const { name, alt, sizes, loading = 'lazy', fetchpriority = 'auto', class: cls = '', plate = false } = Astro.props;
+const a = await art(name);
+---
+{a && (
+  <picture class:list={['ph', cls]} style={`--ph:url(${a.preview})`}>
+    <source type="image/avif" srcset={a.avifSrcset} sizes={sizes} />
+    <source type="image/webp" srcset={a.webpSrcset} sizes={sizes} />
+    <img data-art={a.name} src={a.src} sizes={sizes} alt={alt}
+      width={a.width} height={a.height} decoding="async" loading={loading} fetchpriority={fetchpriority} />
+  </picture>
+)}
+{a && plate && <span class="plate" aria-hidden="true">{plateOf(a.name)}</span>}
