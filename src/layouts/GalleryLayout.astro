@@ -86,5 +86,10 @@ const ogAbs = new URL(ogImage ?? '/assets/images/og.png', Astro.site).href;
     <Bar page={page} />
     <main id="gl-main"><slot /></main>
     <Foot />
+    {/* The interface sound (scripts/gallery/sound.ts): one module for the visit; it fetches soundfeel only when
+        sound was left on or the visitor reaches for the switch. */}
+    <script>
+      import '../scripts/gallery/sound';
+    </script>
   </body>
 </html>
