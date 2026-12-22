@@ -233,21 +233,22 @@ test.describe('palette switch', () => {
   test('dawn/dusk: sets <html>, is stored, and holds across swaps and a reload', async ({ page }) => {
     await page.goto(PATH.about);
     const pressed = () => page.evaluate(() => [...document.querySelectorAll('.themes button')].map((b) => `${b.textContent}:${b.getAttribute('aria-pressed')}`).join(' '));
+    // the cells read light and dark (their words); the stored and attribute names stay dawn and dusk
     await expect(page.locator('html')).toHaveAttribute('data-palette', 'dawn');
-    expect(await pressed()).toBe('dawn:true dusk:false');
+    expect(await pressed()).toBe('light:true dark:false');
     await page.click('.themes [data-palette="dusk"]');
     await expect(page.locator('html')).toHaveAttribute('data-palette', 'dusk');
     expect(await page.evaluate((k) => localStorage.getItem(k), PALETTE_KEY)).toBe('dusk');
-    expect(await pressed()).toBe('dawn:false dusk:true');
+    expect(await pressed()).toBe('light:false dark:true');
     // the ground follows (tokens.css)
     expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(23, 23, 26)');
     await page.click(LINK.projects);
     await page.waitForURL(/\/gallery\/projects\/?$/);
     await expect(page.locator('html')).toHaveAttribute('data-palette', 'dusk');
-    await expect.poll(pressed).toBe('dawn:false dusk:true');
+    await expect.poll(pressed).toBe('light:false dark:true');
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-palette', 'dusk');
-    expect(await pressed()).toBe('dawn:false dusk:true');
+    expect(await pressed()).toBe('light:false dark:true');
     await page.click('.themes [data-palette="dawn"]');
     await expect(page.locator('html')).toHaveAttribute('data-palette', 'dawn');
     expect(await page.evaluate((k) => localStorage.getItem(k), PALETTE_KEY)).toBe('dawn');
