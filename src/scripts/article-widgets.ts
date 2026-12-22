@@ -146,7 +146,7 @@ function readGalleryPalette(sheet: HTMLElement): VisualPalette {
 /** Gallery's write-up: the widgets in `prose`, drawn in the colours of `sheet`
  *  (the .pp-sheet), and drawn again whenever the palette switch changes
  *  <html data-palette> or a late web font arrives. A BQST player whose takes do
- *  not load tells the sound script (`gl:error`, AGENTS.md "Events"). Returns
+ *  not load after a press tells the sound script (`gl:error`, AGENTS.md "Events"). Returns
  *  the clean-up for everything it started. */
 export function initGalleryWidgets(sheet: HTMLElement, prose: HTMLElement): () => void {
   let current = readGalleryPalette(sheet);
@@ -159,18 +159,30 @@ export function initGalleryWidgets(sheet: HTMLElement, prose: HTMLElement): () =
   };
   const swapped = new MutationObserver(() => { current = readGalleryPalette(sheet); redraws.forEach((cb) => cb()); });
   swapped.observe(document.documentElement, { attributes: true, attributeFilter: ['data-palette'] });
+  // The BQST player fetches its takes by itself as it nears the screen, and a press on play after a failure
+  // retries: each failure calls onLoadError. Only a failure the visitor asked for is heard (once per press); one
+  // while it loaded unasked shows only the player's badge.
+  let pressed = false;
+  const onPress = (e: Event) => { if (e.target instanceof Element && e.target.closest('.bqst-audio-demo button')) pressed = true; };
+  prose.addEventListener('click', onPress, true);
   const offs = startFamilies({
     root: prose,
     palette: () => current,
     onThemeChange,
     paletteSwitches: true,
-    onLoadError: () => document.dispatchEvent(new CustomEvent('gl:error', { detail: { source: 'bqst' } })),
+    onLoadError: () => {
+      if (!pressed) return;
+      pressed = false;
+      document.dispatchEvent(new CustomEvent('gl:error', { detail: { source: 'bqst' } }));
+    },
   });
   return () => {
     for (const off of offs.reverse()) {
-      try { off(); } catch { /* the page is going */ }
+      // the page is going: one family's failed clean-up must not stop the rest
+      try { off(); } catch (e) { console.error(e); }
     }
     swapped.disconnect();
+    prose.removeEventListener('click', onPress, true);
     redraws.clear();
     fonts.cleanup();
   };
