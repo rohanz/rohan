@@ -34,7 +34,9 @@ test('the palette is dawn by default and the stored one otherwise, also after a 
   await page.evaluate(() => { (window as unknown as { kept: boolean }).kept = true; });
   const link = page.locator('a[href^="/gallery/projects/"]').first();
   const to = (await link.getAttribute('href'))!;
-  await link.click();
+  // by keyboard: on the stub pages the fixed bar lies over this link (the article slice gives it room)
+  await link.focus();
+  await page.keyboard.press('Enter');
   await page.waitForURL(new RegExp(`${to}/?$`));
   expect(await page.evaluate(() => (window as unknown as { kept?: boolean }).kept), 'same document').toBe(true);
   await expect(page.locator('html')).toHaveAttribute('data-palette', 'dusk');
@@ -59,13 +61,20 @@ test('no gallery page links an unlisted write-up', async ({ page }) => {
   for (const path of [...GALLERY_SECTIONS, ...all.map((slug) => `/gallery/projects/${slug}/`)]) {
     await page.goto(path, { waitUntil: 'load' });
     // A write-up's own text may cross-link any article by URL, as in every theme: links inside [data-prose]
-    // (the article slice marks its prose with it) are the author's, not the theme's lists.
-    const hrefs = await page.locator('a[href]').evaluateAll((links) => links
-      .filter((a) => !a.closest('[data-prose]') && !a.getAttribute('href')!.startsWith('#')) // not in-page links (the skip link)
-      .map((a) => new URL((a as HTMLAnchorElement).href).pathname));
-    for (const href of hrefs) {
-      const slug = href.match(/^(?:\/[a-z]+)?\/projects\/([^/]+)\/?$/)?.[1];
-      expect(unlisted, `${path} links ${href}`).not.toContain(slug);
+    // (the article slice marks its prose with it) are the author's, not the theme's lists. In-page links (the
+    // skip link) are skipped. The theme menu links this same page in the other themes, which is allowed only
+    // for the page's own slug. Blueprint's entry links carry their path in ?p=.
+    const own = path.match(/\/projects\/([^/]+)\/$/)?.[1];
+    const links = await page.locator('a[href]').evaluateAll((as) => as
+      .filter((a) => !a.closest('[data-prose]') && !a.getAttribute('href')!.startsWith('#'))
+      .map((a) => {
+        const url = new URL((a as HTMLAnchorElement).href);
+        return { to: url.searchParams.get('p') ?? url.pathname, menu: Boolean(a.closest('.theme-menu')) };
+      }));
+    for (const { to, menu } of links) {
+      const slug = to.match(/^(?:\/[a-z]+)?\/projects\/([^/]+)\/?$/)?.[1];
+      if (menu && slug === own) continue;
+      expect(unlisted, `${path} links ${to}`).not.toContain(slug);
     }
   }
 });
