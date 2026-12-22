@@ -1,0 +1,166 @@
+/* gallery: the music page (pages/gallery/music.astro; behaviour scripts/gallery/music.ts). Three columns where
+   every gallery page is side by side (shell.css's desktop test): the titles with the player and details, the
+   chosen song's cover over its painting, the drawings. One scrolling column anywhere smaller. Reads the
+   shell's measure (--page-m, --page-ms, --page-gap, --music-col, --bar-h) and the tokens (--t-note, --t-small,
+   --t-pill-s, --pn-pad, --dim, --hair, --drop). */
+html.theme-gallery {
+  /* --dim-2: the titles that are not current; .5 is the least that gives large text 3:1 on the mint */
+  & .mu {
+    --m: 14px; --g: 10px; --ease: var(--drop); --note: var(--t-note); --small: var(--t-small); --dim-2: .5;
+    --mint: var(--cat-mint); --on-mint: var(--cat-ink);
+    display: grid; gap: var(--g); padding: var(--m);
+  }
+  /* The mint is the same in both palettes, so its text is a fixed ink (dusk's --ink is light), and the
+     drawings, which take the panel's text colour, need no redraw when the palette changes. */
+  & .m-panel { position: relative; min-width: 0; min-height: 0; overflow: clip; container-type: inline-size; background: var(--mint); color: var(--on-mint); }
+
+  /* The left panel, top to bottom: the page's title, the four titles, the player, the current song's details,
+     the streams line, the spare height shared out evenly between them. */
+  & .m-index { --pad: var(--pn-pad); display: flex; flex-direction: column; justify-content: space-between; gap: 8px; padding: var(--pad); }
+  & .m-word { font: 300 clamp(48px, 24cqw, 120px)/.85 var(--grot); letter-spacing: -.05em; margin-left: -.04em; }
+  /* The titles; the current one is white on a band of the panel's ink running the panel's full width (through
+     its padding). The band is one box (::before) that the script places on the current row (--by, --bh) and
+     that slides between rows; the rows touch, so the list is the same height wherever the band is. */
+  & .m-list { position: relative; display: grid; }
+  & .m-list::before {
+    content: ""; position: absolute; left: calc(-1 * var(--pad)); right: calc(-1 * var(--pad)); top: 0;
+    height: var(--bh, 0); translate: 0 var(--by, 0); background: currentColor; transition: translate .35s var(--ease);
+  }
+  & .m-list li { position: relative; }
+  & .m-list button {
+    display: block; width: 100%; text-align: left; font: 300 clamp(26px, 10.4cqw, 50px)/1.02 var(--grot); letter-spacing: -.03em;
+    text-transform: lowercase; text-wrap: balance; padding: .17em 0 .24em; opacity: var(--dim-2); transition: opacity .3s linear, color .3s linear;
+  }
+  & .m-list button[aria-current="true"] { opacity: 1; color: #fff; }
+  & .m-list button:focus-visible { outline-offset: -4px; } /* inside the row: on the band the white ring is on ink */
+  @media (hover: hover) { & .m-list button:hover { opacity: 1; } }
+
+  /* The player: play (the page's one filled shape), the progress line (a range input drawn as a hairline with a
+     heavier line as long as the time played, --p 0..1; its box is the click target, it has no thumb to see), the time. */
+  & .m-player { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; }
+  & .m-play { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: currentColor; }
+  & .m-play i { width: 0; height: 0; border-left: 15px solid var(--mint); border-top: 9.5px solid transparent; border-bottom: 9.5px solid transparent; margin-left: 4px; }
+  & .m-play[aria-pressed="true"] i { width: 14px; height: 18px; border: 0; border-left: 4.5px solid var(--mint); border-right: 4.5px solid var(--mint); margin: 0; }
+  & .m-progress {
+    -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0; height: 24px; margin: 0; color: inherit; cursor: pointer;
+    background: linear-gradient(currentColor, currentColor) 0 11px / calc(var(--p, 0) * 100%) 3px no-repeat, linear-gradient(var(--hair), var(--hair)) 0 12px / 100% 1px no-repeat;
+    transition: background-size .25s linear; /* the time arrives about four times a second */
+  }
+  & .m-progress:disabled { cursor: default; } /* a song not played yet */
+  & .m-progress::-webkit-slider-thumb { -webkit-appearance: none; width: 1px; height: 24px; background: none; }
+  & .m-progress::-moz-range-thumb { width: 1px; height: 24px; border: 0; background: none; }
+  & .m-progress::-moz-range-track { background: none; }
+  & .m-time { font: 300 var(--small)/1 var(--grot); letter-spacing: -.015em; opacity: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  /* All four songs' details lie in one cell, so the box is as tall as the tallest and never jumps; only the
+     current one shows. A change is two fades one after the other (old out .12s, then new in .18s), never at
+     once: sliding, the texts overlapped on a jump from the first song to the last. */
+  & .m-details { display: grid; }
+  & .m-song { grid-area: 1 / 1; min-width: 0; opacity: 0; visibility: hidden; transition: opacity .12s linear, visibility 0s .12s; }
+  & .m-song[data-at="0"] { opacity: 1; visibility: visible; transition: opacity .18s linear .12s, visibility 0s .12s; }
+  & .m-artist { font: 400 var(--small)/1.3 var(--grot); opacity: var(--dim); }
+  & .m-summary { margin-top: 3px; font: 400 var(--small)/1.32 var(--grot); }
+  /* The links: home's outlined pills at the small size, padding following the panel's width so the three stay on
+     one row in the narrowest panel. They leave the site: the out-arrow. Hover and focus fill with the panel's ink. */
+  & .m-links { margin-top: 18px; display: flex; gap: 6px; }
+  & .m-pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 8px clamp(8px, 3.4cqw, 13px); border: 1px solid currentColor; border-radius: 99px;
+    font: 500 var(--t-pill-s)/1 var(--grot); letter-spacing: -.01em; white-space: nowrap; text-decoration: none;
+    transition: background-color .15s linear, color .15s linear;
+  }
+  & .m-pill svg { flex: none; width: 9px; height: 9px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.2; transition: translate .25s var(--out); }
+  & .m-pill:focus-visible { outline-offset: -1px; background: var(--on-mint); color: var(--mint); }
+  & .m-pill:focus-visible svg { translate: 2px -2px; }
+  @media (hover: hover) {
+    & .m-pill:hover { background: var(--on-mint); color: var(--mint); }
+    & .m-pill:hover svg { translate: 2px -2px; }
+  }
+  & .m-facts { font: 300 var(--note)/1.3 var(--grot); letter-spacing: -.01em; opacity: var(--dim); text-wrap: balance; }
+  /* the live region: read, not seen */
+  & .m-say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* The middle column: the chosen cover alone in a square mint frame (an 8% border), and under it the chosen
+     song's painting whole on its paper (4:5), its title in the bare band under the paint. The covers lie on each
+     other, and so do the paintings; the chosen one fades in over the one showing, which is hidden only once it
+     is covered (.is-in: those still to be seen; the fade is the script's), so neither box is ever empty. The
+     boxes' sizes are the column's, never a picture's, so nothing moves when the song changes. */
+  & .m-song-col { display: grid; gap: var(--g); min-width: 0; min-height: 0; align-content: start; }
+  & .m-frame { position: relative; aspect-ratio: 1; overflow: clip; background: var(--mint); }
+  & .m-cover { position: absolute; inset: 8%; visibility: hidden; }
+  & .m-cover img { width: 100%; height: 100%; object-fit: cover; }
+  & .m-art { position: relative; aspect-ratio: 4 / 5; min-width: 0; overflow: clip; color: var(--card-ink); container-type: inline-size; }
+  & .m-paint { position: absolute; inset: 0; visibility: hidden; background: var(--card); }
+  & .m-cover.is-in, & .m-paint.is-in { visibility: visible; }
+  & .m-art .ph, & .m-art img { width: 100%; height: 100%; }
+  & .m-art img { object-fit: cover; }
+  /* home's plate, at this card's size */
+  & .m-art figcaption { position: absolute; inset: auto 0 0 0; padding: 0 5.2% 3.2%; font: 500 clamp(11px, 3.6cqw, 17px)/1.15 var(--grot); letter-spacing: -.03em; text-align: center; }
+
+  /* Nothing moves while the page is first laid out: the script adds .is-ready two frames after placing the first
+     song (without it the band and details slid in from their unset state on every load). */
+  & .mu:not(.is-ready) *, & .mu:not(.is-ready) *::before { transition: none !important; }
+  @media (prefers-reduced-motion: reduce) {
+    & .m-list::before, & .m-list button, & .m-progress, & .m-song { transition: none !important; }
+  }
+
+  /* A drawing: a small plain label in its own 24px, then a canvas filling the rest, drawn in the box's text colour. */
+  & .m-scopes { padding: var(--pn-pad); }
+  & .m-v { position: relative; min-width: 0; min-height: 0; }
+  & .m-tag { position: absolute; left: 0; top: 0; font: 300 var(--small)/1.2 var(--grot); letter-spacing: -.015em; opacity: var(--dim); white-space: nowrap; }
+  & .m-v canvas { position: absolute; inset: 24px 0 0 0; width: 100%; height: calc(100% - 24px); }
+
+  @media (min-width: 1101px) and (min-height: 600px) {
+    /* A stop per song, as home's stops: the page is four windows tall (.m-track) and snaps to each, one flick
+       one song (scroll-snap-stop). The panels stick to the window and take no room of their own (the negative
+       margin), so they never move. Keyed on the server-rendered data-page (AGENTS.md). Do not turn the
+       browser's end-of-page bounce off (overscroll-behavior): with a real scroll range it comes only past the
+       last song and before the first. */
+    &[data-page="music"] { scroll-snap-type: y mandatory; }
+    & .m-stop { height: 100vh; height: 100svh; scroll-snap-align: start; scroll-snap-stop: always; }
+    /* The home stage's outer box, except: where the width holds home's panels under 520px tall (windows under
+       about 1250px wide), these are up to 520px, the least the left panel needs, as far as the columns allow
+       (--w * 2.25: a 280px left column and 320px of drawings). At home's height the player and links were cut. */
+    & .mu {
+      --w: calc(100vw - 2 * var(--page-ms) - 2 * var(--page-gap) - 600px);
+      --h: min(100svh - 2 * var(--page-m), max(var(--w) * 1.25, min(520px, var(--w) * 2.25)));
+      --g: var(--page-gap);
+      --note: clamp(13px, var(--h) * .0192, 17px); --small: clamp(14px, var(--h) * .0215, 19px);
+      position: sticky; bottom: 0; margin-top: -100vh; margin-top: -100svh;
+      height: 100vh; height: 100svh; padding: calc((100svh - var(--h)) / 2) var(--page-ms);
+      /* the middle column is as wide as makes a square cover over a 4:5 painting exactly the panels' height */
+      grid-template: minmax(0, 1fr) / var(--music-col) calc((var(--h) - var(--g)) / 2.25) minmax(0, 1fr);
+    }
+    /* The large type follows the panel's width but is held by its height too, or a wide short window cut the
+       panel's foot off; where even that does not fit (panels under about 500px) the panel scrolls. */
+    & .m-word { font-size: clamp(48px, min(24cqw, var(--h) * .115), 120px); }
+    & .m-list button { font-size: clamp(26px, min(10.4cqw, var(--h) * .05), 50px); }
+    & .m-index { overflow-y: auto; scrollbar-width: thin; }
+    /* Two halves with a hairline between: scope | waveform, the spectrum across both, stereo and the levels |
+       the vu meters. The third column is exactly half, so the dividers line up; on a short window the
+       spectrum's row gives. */
+    & .m-scopes { display: grid; grid-template: minmax(0, 1fr) minmax(0, .8fr) minmax(0, 1.3fr) / minmax(0, 1fr) 40px calc(50% - 13px); gap: 14px 26px; }
+    & .m-v-wave { grid-area: 1 / 1 / 2 / 3; }
+    & .m-v-hist { grid-area: 1 / 3; }
+    & .m-v-freq { grid-area: 2 / 1 / 3 / 4; }
+    & .m-v-stereo { grid-area: 3 / 1; }
+    & .m-v-level { grid-area: 3 / 2; }
+    & .m-v-vu { grid-area: 3 / 3; }
+    & :is(.m-v-hist, .m-v-vu)::before { content: ""; position: absolute; left: -13px; top: 24px; bottom: 0; border-left: 1px solid var(--hair); }
+    & .m-v-vu canvas { left: 14px; width: calc(100% - 14px); }
+  }
+
+  /* Stacked (phones, narrow or short windows): the titles, the cover, the drawings, the painting. No stops. */
+  @media (max-width: 1100.98px), (max-height: 599.98px) {
+    & .m-track { display: none; }
+    & .mu { min-height: 100svh; grid-template-columns: minmax(0, 1fr); padding-top: var(--bar-h); }
+    & .m-index { --pad: 24px; gap: 22px; }
+    & .m-song-col { display: contents; } /* so the painting can go last, after the drawings */
+    & .m-scopes { order: 1; display: grid; gap: 18px; padding: 24px; }
+    & .m-art { order: 2; }
+    & .m-v-wave, & .m-v-hist { height: 130px; }
+    & .m-v-freq { height: 160px; }
+    & .m-v-stereo { height: 270px; }
+    & .m-v-level { height: 58px; }
+    & .m-v-vu { height: 150px; }
+  }
+}

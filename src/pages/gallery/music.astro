@@ -1,10 +1,95 @@
 ---
-// gallery music: a stub from the scaffold (G0). The music slice replaces the body.
+// gallery music: the four titles always in view; choosing one shows its cover, its painting and its details,
+// and six drawings of its sound fill the largest panel (at rest a stored moment of the snippet, live while it
+// plays). Side by side the page is one scroll stop per song. Layout: styles/gallery/music.css; behaviour:
+// scripts/gallery/music.ts (drawings: music-draw.ts).
 import GalleryLayout from '../../layouts/GalleryLayout.astro';
+import GalleryPicture from '../../components/gallery/GalleryPicture.astro';
 import { SONGS } from '../../data/music';
+import { STREAMS_STAT } from '../../data/stats';
 import { MUSIC_DESCRIPTION } from '../../data/page-meta';
+import { plateOf, songPainting } from '../../data/gallery';
+import { art } from '../../lib/gallery/art';
+import '../../styles/gallery/music.css';
+
+const songs = await Promise.all(SONGS.map(async (song) => {
+  const painting = songPainting(song.audio);
+  return { ...song, painting, paper: (await art(painting))?.paper };
+}));
+const links = (s: (typeof SONGS)[number]) => [['spotify', s.spotifyUrl], ['apple', s.appleMusicUrl], ['youtube', s.youtubeUrl]];
+// The drawings, by the key the script draws them by; [label, accessible name].
+const VIZ: [string, string, string][] = [
+  ['wave', 'scope', 'oscilloscope'],
+  ['hist', 'waveform', 'waveform of five seconds of the snippet'],
+  ['freq', 'spectrum', 'frequency spectrum'],
+  ['stereo', 'stereo', 'stereo scope'],
+  ['level', 'level', 'levels, left and right'],
+  ['vu', 'vu', 'VU meters, left and right'],
+];
 ---
 <GalleryLayout ogImage="/assets/images/og/section-music.png" title="music - rohan.jk" description={MUSIC_DESCRIPTION} page="music">
-  <h1>music</h1>
-  <p>{SONGS.length} songs</p>
+  {/* Side by side, one window-tall snap stop per song under the panels (music.css, "a stop per song"). */}
+  <div class="m-track" aria-hidden="true">{songs.map(() => <div class="m-stop" />)}</div>
+  <div class="mu">
+    <section class="m-panel m-index">
+      <h1 class="m-word">music</h1>
+      <ol class="m-list">
+        {songs.map((s, i) => <li><button type="button" data-go data-i={i} aria-current={i === 0 ? 'true' : 'false'}>{s.title}</button></li>)}
+      </ol>
+      <div class="m-player">
+        <button type="button" class="m-play" data-play aria-pressed="false" aria-label="Play preview"><i></i></button>
+        <input class="m-progress" type="range" min="0" max="1" step="any" value="0" aria-label="Position in the preview" aria-valuetext="not started" disabled />
+        <span class="m-time" aria-hidden="true">0:00</span>
+      </div>
+      <div class="m-details">
+        {songs.map((s, i) => (
+          <article class="m-song" data-i={i} data-at={Math.sign(i)} inert={i !== 0}>
+            <p class="m-artist">{s.artist}</p>
+            <p class="m-summary">{s.summary}</p>
+            <p class="m-links">
+              {links(s).map(([label, href]) => (
+                <a class="m-pill" href={href} target="_blank" rel="noopener noreferrer">
+                  <span class="pill-t">{label}</span>
+                  <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 8.5 8.5 1.5M3 1.5h5.5V7" /></svg>
+                </a>
+              ))}
+            </p>
+          </article>
+        ))}
+      </div>
+      <p class="m-facts">{STREAMS_STAT.value} {STREAMS_STAT.label}. Written, produced, recorded, mixed and mastered by me, at home.</p>
+      {/* the snippets: attached to the document so the site's analytics counts a play (Analytics.astro); not
+          fetched until played */}
+      {songs.map((s, i) => <audio data-i={i} src={s.audio} preload="none"></audio>)}
+      <p class="m-say" aria-live="polite"></p>
+    </section>
+    <div class="m-song-col">
+      <div class="m-frame" aria-hidden="true">
+        {songs.map((s, i) => (
+          <span class:list={['m-cover', { 'is-in': i === 0 }]} data-i={i}>
+            <img src={s.cover} alt="" draggable="false" decoding="async" fetchpriority={i ? 'low' : 'high'} />
+          </span>
+        ))}
+      </div>
+      {/* All four are fetched at once (the first first), so a chosen song's is decoded before it shows. Only the
+          visible figure's title is read: the others are visibility: hidden. */}
+      <div class="m-art">
+        {songs.map((s, i) => (
+          <figure class:list={['m-paint', { 'is-in': i === 0 }]} data-i={i} style={s.paper ? `--card:${s.paper}` : undefined}>
+            <GalleryPicture name={s.painting} alt="" sizes="(min-width: 1101px) 30vw, 100vw" loading="eager" fetchpriority={i ? 'low' : 'high'} />
+            <figcaption>{plateOf(s.painting)}</figcaption>
+          </figure>
+        ))}
+      </div>
+    </div>
+    <section class="m-panel m-scopes" aria-label="Visualisations">
+      {VIZ.map(([key, label, name]) => (
+        <div class={`m-v m-v-${key}`}><span class="m-tag">{label}</span><canvas data-viz={key} role="img" aria-label={name}></canvas></div>
+      ))}
+    </section>
+  </div>
 </GalleryLayout>
+
+<script>
+  import '../../scripts/gallery/music';
+</script>
