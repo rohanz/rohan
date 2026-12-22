@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blueprintEntryFor, blueprintPathFor, defaultPathFor, transitPathFor } from './theme-paths';
+import { blueprintEntryFor, blueprintPathFor, defaultPathFor, galleryPathFor, transitPathFor } from './theme-paths';
 
 describe('theme route mapping', () => {
   it.each([
@@ -58,5 +58,42 @@ describe('legacy Swiss route normalization', () => {
     expect(transitPathFor('/swiss/music')).toBe('/transit/music');
     expect(blueprintPathFor('/swiss/about')).toBe('/blueprint/about');
     expect(blueprintEntryFor('/swiss')).toBe('/blueprint/?p=%2Fblueprint');
+  });
+});
+
+describe('gallery route mapping', () => {
+  it.each([
+    ['/', '/gallery'],
+    ['/music', '/gallery/music'],
+    ['/projects', '/gallery/projects'],
+    ['/projects/careersphere/', '/gallery/projects/careersphere'],
+    ['/transit/about', '/gallery/about'],
+    ['/blueprint/projects/careersphere', '/gallery/projects/careersphere'],
+    ['/gallery/music', '/gallery/music'],
+    ['/swiss/projects', '/gallery/projects'],
+  ])('maps %s to gallery %s', (from, to) => {
+    expect(galleryPathFor(from)).toBe(to);
+  });
+
+  it.each([
+    ['/gallery', '/'],
+    ['/gallery/', '/'],
+    ['/gallery/music', '/music'],
+    ['/gallery/projects/careersphere', '/projects/careersphere'],
+    ['/gallery/about/', '/about'],
+  ])('maps gallery %s to default %s', (from, to) => {
+    expect(defaultPathFor(from)).toBe(to);
+  });
+
+  it('maps gallery paths to transit and blueprint', () => {
+    expect(transitPathFor('/gallery')).toBe('/transit');
+    expect(transitPathFor('/gallery/projects/careersphere')).toBe('/transit/projects/careersphere');
+    expect(blueprintPathFor('/gallery/about')).toBe('/blueprint/about');
+    expect(blueprintEntryFor('/gallery/music')).toBe('/blueprint/?p=%2Fblueprint%2Fmusic');
+  });
+
+  it('only strips a whole gallery segment', () => {
+    expect(defaultPathFor('/gallery-old/x')).toBe('/gallery-old/x');
+    expect(galleryPathFor('/galleryx')).toBe('/gallery/galleryx');
   });
 });

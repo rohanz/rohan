@@ -6,7 +6,8 @@ function cleanPath(pathname: string): string {
   return `/${path.replace(/^\/+|\/+$/g, '')}`;
 }
 
-const THEME_PREFIX = /^\/(?:transit|blueprint|swiss)(?=\/|$)/;
+// gallery (at /gallery) is reachable only by its own menu so far: the other themes' switches do not list it yet.
+const THEME_PREFIX = /^\/(?:transit|blueprint|gallery|swiss)(?=\/|$)/;
 
 function stripTheme(pathname: string): string {
   return cleanPath(pathname).replace(THEME_PREFIX, '') || '/';
@@ -15,6 +16,11 @@ function stripTheme(pathname: string): string {
 export function transitPathFor(pathname: string): string {
   const path = stripTheme(pathname);
   return path === '/' ? '/transit' : `/transit${path}`;
+}
+
+export function galleryPathFor(pathname: string): string {
+  const path = stripTheme(pathname);
+  return path === '/' ? '/gallery' : `/gallery${path}`;
 }
 
 export function blueprintPathFor(pathname: string): string {
