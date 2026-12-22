@@ -76,7 +76,7 @@ test('sitemap contains canonical routes only', async () => {
   const expected = ['/', '/music/', '/projects/', '/about/', ...listedPaths]
     .map((path) => `https://www.rohanjk.xyz${path}`).sort();
   expect([...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]).sort()).toEqual(expected);
-  for (const excluded of ['/swatches', '/swiss', '/transit', '/blueprint', '/og/']) {
+  for (const excluded of ['/swatches', '/swiss', '/transit', '/blueprint', '/gallery', '/og/']) {
     expect(xml).not.toContain(excluded);
   }
 });

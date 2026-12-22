@@ -1,0 +1,71 @@
+// Rules for the whole gallery theme (/gallery/*): its head, and that it publishes exactly what classic does.
+// Page behaviour lives in each page's own spec (gallery-home, gallery-nav, ...). AGENTS.md, "Gallery theme".
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { expect, test } from '@playwright/test';
+import { GALLERY_SECTIONS, projectSlugs, usePalette } from './gallery-helpers';
+
+test('gallery home loads hidden from search, with the classic canonical @smoke', async ({ page }) => {
+  const response = await page.goto('/gallery/');
+  expect(response?.status()).toBe(200);
+  await expect(page.locator('html')).toHaveClass(/\btheme-gallery\b/);
+  await expect(page.locator('html')).toHaveAttribute('data-page', 'home');
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex,nofollow');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /^https:\/\/www\.rohanjk\.xyz\/$/);
+});
+
+test('every gallery page is noindex and canonical to its classic page', async ({ page }) => {
+  const { all } = projectSlugs();
+  for (const path of [...GALLERY_SECTIONS, ...all.map((slug) => `/gallery/projects/${slug}/`)]) {
+    await page.goto(path, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('meta[name="robots"]'), path).toHaveAttribute('content', 'noindex,nofollow');
+    const classic = path.replace(/^\/gallery/, '').replace(/\/$/, '') || '/';
+    const href = await page.locator('link[rel="canonical"]').getAttribute('href');
+    expect(new URL(href!).pathname.replace(/(.)\/$/, '$1'), path).toBe(classic);
+  }
+});
+
+test('the palette is dawn by default and the stored one otherwise, also after a ClientRouter swap', async ({ page }) => {
+  await page.goto('/gallery/');
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'dawn');
+  await usePalette(page, 'dusk');
+  await page.goto(`/gallery/projects/${projectSlugs().listed[0]}/`);
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'dusk');
+  // A swap hands <html> the new page's attributes, which carry no palette: it must be applied again.
+  await page.evaluate(() => { (window as unknown as { kept: boolean }).kept = true; });
+  const link = page.locator('a[href^="/gallery/projects/"]').first();
+  const to = (await link.getAttribute('href'))!;
+  await link.click();
+  await page.waitForURL(new RegExp(`${to}/?$`));
+  expect(await page.evaluate(() => (window as unknown as { kept?: boolean }).kept), 'same document').toBe(true);
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'dusk');
+});
+
+// Privacy (gallery must never publish or link more than classic does).
+const pageDirs = (root: string) => readdirSync(root, { withFileTypes: true })
+  .filter((d) => d.isDirectory() && existsSync(`${root}/${d.name}/index.html`))
+  // a renamed article's old URL (RenameRedirect) is classic's alone: gallery never published the old name
+  .filter((d) => !readFileSync(`${root}/${d.name}/index.html`, 'utf8').includes('<title>Redirecting to:'))
+  .map((d) => d.name).sort();
+
+test('gallery builds exactly the write-ups classic builds', () => {
+  const gallery = pageDirs('dist/gallery/projects');
+  expect(gallery).toEqual(pageDirs('dist/projects'));
+  expect(gallery).toEqual([...projectSlugs().all].sort());
+});
+
+test('no gallery page links an unlisted write-up', async ({ page }) => {
+  const { all, listed } = projectSlugs();
+  const unlisted = all.filter((slug) => !listed.includes(slug));
+  for (const path of [...GALLERY_SECTIONS, ...all.map((slug) => `/gallery/projects/${slug}/`)]) {
+    await page.goto(path, { waitUntil: 'load' });
+    // A write-up's own text may cross-link any article by URL, as in every theme: links inside [data-prose]
+    // (the article slice marks its prose with it) are the author's, not the theme's lists.
+    const hrefs = await page.locator('a[href]').evaluateAll((links) => links
+      .filter((a) => !a.closest('[data-prose]') && !a.getAttribute('href')!.startsWith('#')) // not in-page links (the skip link)
+      .map((a) => new URL((a as HTMLAnchorElement).href).pathname));
+    for (const href of hrefs) {
+      const slug = href.match(/^(?:\/[a-z]+)?\/projects\/([^/]+)\/?$/)?.[1];
+      expect(unlisted, `${path} links ${href}`).not.toContain(slug);
+    }
+  }
+});
