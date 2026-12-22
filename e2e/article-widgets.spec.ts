@@ -27,7 +27,7 @@ test('transit Quantlab roster memo pane resizes by drag and keyboard', async ({ 
   await expect(grip).toHaveAttribute('aria-valuenow', String(Math.round(afterKey)));
 });
 
-for (const theme of ['', '/transit']) {
+for (const theme of ['', '/transit', '/gallery']) {
   test(`${theme || 'classic'} BQST charts grow back after a narrow viewport`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${theme}/projects/bqst`);
@@ -50,11 +50,11 @@ for (const theme of ['', '/transit']) {
   });
 }
 
-test('BQST defers WAVs on phones, then plays and switches versions', async ({ page }) => {
+for (const theme of ['', '/gallery']) test(`${theme || 'classic'} BQST defers WAVs on phones, then plays and switches versions`, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const wavRequests: string[] = [];
   page.on('request', (request) => { if (/\.wav(?:\?|$)/.test(request.url())) wavRequests.push(request.url()); });
-  await page.goto('/projects/bqst', { waitUntil: 'networkidle' });
+  await page.goto(`${theme}/projects/bqst`, { waitUntil: 'networkidle' });
   const demo = page.locator('#bqst-audio-demo');
   const play = demo.locator('.bqst-audio-play');
   await expect(play).toBeAttached();
@@ -98,8 +98,8 @@ test('BQST defers WAVs on phones, then plays and switches versions', async ({ pa
   await expect(play).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('piano letter shortcuts play while the piano is on screen, without focus', async ({ page }) => {
-  await page.goto('/projects/live-chord-monitor');
+for (const theme of ['', '/gallery']) test(`${theme || 'classic'} piano letter shortcuts play while the piano is on screen, without focus`, async ({ page }) => {
+  await page.goto(`${theme}/projects/live-chord-monitor`);
   const piano = page.getByRole('region', { name: /^Playable piano/ });
   await piano.scrollIntoViewIfNeeded();
   await expect(piano).not.toBeFocused();
@@ -168,16 +168,19 @@ for (const theme of ['classic', 'transit']) {
   });
 }
 
-test('late web fonts redraw mounted charts without resetting their controls', async ({ page }) => {
-  for (const route of ['/projects/bqst', '/projects/quantlab-research', '/projects/quantlab-agentic', '/projects/quantlab-systems']) {
+// gallery's article is `[data-prose]`, not `.article`
+for (const [theme, article] of [['', '.article'], ['/gallery', '[data-prose]']]) test(`${theme || 'classic'} late web fonts redraw mounted charts without resetting their controls`, async ({ page }) => {
+  for (const route of ['/projects/bqst', '/projects/quantlab-research', '/projects/quantlab-agentic', '/projects/quantlab-systems'].map((r) => theme + r)) {
     await page.goto(route, { waitUntil: 'networkidle' });
-    await expect(page.locator('.article canvas').first()).toBeAttached();
+    await expect(page.locator(`${article} canvas`).first()).toBeAttached();
+    // BQST paints a chart only once it comes near the window, and gallery's article starts below the first screen
+    await page.locator(`${article} canvas`).first().scrollIntoViewIfNeeded();
     if (route.endsWith('/bqst')) {
       await page.locator('.bqst-knob-stage').first().focus();
       await page.keyboard.press('ArrowUp');
       await expect(page.locator('.bqst-knob-stage').first()).toHaveAttribute('aria-valuenow', '0.5');
     }
-    const result = await page.evaluate(async () => {
+    const result = await page.evaluate(async (article) => {
       await document.fonts.ready;
       await new Promise(requestAnimationFrame);
       await new Promise(requestAnimationFrame);
@@ -186,7 +189,7 @@ test('late web fonts redraw mounted charts without resetting their controls', as
       const original = CanvasRenderingContext2D.prototype.fillText;
       let paints = 0;
       CanvasRenderingContext2D.prototype.fillText = function (...args: Parameters<typeof original>) {
-        if (this.canvas.closest('.article')) paints++;
+        if (this.canvas.closest(article)) paints++;
         original.apply(this, args);
       };
       try {
@@ -197,7 +200,7 @@ test('late web fonts redraw mounted charts without resetting their controls', as
       } finally {
         CanvasRenderingContext2D.prototype.fillText = original;
       }
-    });
+    }, article);
     expect(result, route).toBeGreaterThan(0);
     if (route.endsWith('/bqst')) {
       await expect(page.locator('.bqst-knob-stage').first()).toHaveAttribute('aria-valuenow', '0.5');
@@ -205,7 +208,7 @@ test('late web fonts redraw mounted charts without resetting their controls', as
   }
 });
 
-for (const theme of ['', '/transit']) {
+for (const theme of ['', '/transit', '/gallery']) {
   test(`${theme || 'classic'} agentic episodes show every call, answer and score immediately`, async ({ page }) => {
     const data = await (await page.request.get('/assets/data/agentic-analyst-data.json')).json();
     await page.goto(`${theme}/projects/quantlab-agentic`);
@@ -293,10 +296,10 @@ for (const [theme, width] of [['', 390], ['', 1440], ['/transit', 1440]] as cons
 
 // The clickstream timeline takes a pointer to place an event; the minute field and the event buttons are the
 // same two actions from the keyboard.
-for (const width of [1280, 390]) {
-  test(`clickstream timeline adds and removes events from the keyboard at ${width}px`, async ({ page }) => {
+for (const [theme, width] of [['', 1280], ['', 390], ['/gallery', 1280], ['/gallery', 390]] as const) {
+  test(`${theme || 'classic'} clickstream timeline adds and removes events from the keyboard at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
-    await page.goto('/projects/clickstream-engine');
+    await page.goto(`${theme}/projects/clickstream-engine`);
     const widget = page.locator('#ss-bins');
     await widget.scrollIntoViewIfNeeded();
     const events = widget.locator('.ss-ev');
@@ -336,11 +339,11 @@ for (const width of [1280, 390]) {
 // The soundfeel article's widgets put pixels on every canvas on load, without a press. Audio output cannot be
 // asserted; what is checked is the drawing and the readouts: a strike redraws (no two hits are alike), switching an
 // ingredient off redraws the sum, and the fold's three stages read in the order the article says.
-test('soundfeel widgets: canvases painted, a strike and a layer switch redraw, fold stages read in order', async ({ page }) => {
+for (const theme of ['', '/gallery']) test(`${theme || 'classic'} soundfeel widgets: canvases painted, a strike and a layer switch redraw, fold stages read in order`, async ({ page }) => {
   const errors: string[] = [];
   page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
   page.on('pageerror', (error) => errors.push(String(error)));
-  await page.goto('/projects/soundfeel');
+  await page.goto(`${theme}/projects/soundfeel`);
   const sum = page.locator('#snd-strike .snd-plot canvas');
   const canvases = page.locator('#snd-strike canvas, #snd-fold canvas');
   // The detent: one row per ingredient (six), then the sum.

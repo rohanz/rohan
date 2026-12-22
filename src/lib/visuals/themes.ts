@@ -1,8 +1,9 @@
-// The three themes' concrete palettes, mapped onto the role tokens in
-// `palette.ts`. Every value here is the literal that fork already painted with
-// — this file exists to name them, not to change them.
+// The themes' concrete palettes, mapped onto the role tokens in `palette.ts`.
+// Every value in the forks' palettes is the literal that fork already painted
+// with — this file exists to name them, not to change them. Gallery's is built
+// from the page's own tokens (below).
 
-import type { VisualPalette } from './palette';
+import type { VisualPalette, VisualTones } from './palette';
 import { withOklchHue } from './color';
 
 // The A/B demo's Grit take: the red twin (OKLCH hue 25) of the Cream colour.
@@ -176,6 +177,79 @@ export const blueprintPalette: VisualPalette = (() => {
     },
   };
 })();
+
+// ------------------------------------------------------------
+// gallery — dawn and dusk, read from the page
+// ------------------------------------------------------------
+// Unlike the forks above, gallery names no colour here: its adapter
+// (`src/scripts/article-widgets.ts`) reads the reading sheet's tokens
+// (`styles/gallery/article.css`, .pp-sheet) into five tones and the page's two
+// faces, and this maps them onto the roles; it is rebuilt when the palette
+// switches. Five tones are all there is, so a second series is told from the
+// first by more than colour (a dash, a weight, a direct label): the sound
+// method of each pair is ink and solid, the flawed one the accent line.
+
+/** Hex `#rrggbb` to an `rgba()` at `a` (the tones arrive as hex). */
+const rgbaOf = (hex: string, a: number) =>
+  `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(',')},${a})`;
+/** Rough lightness of a hex tone (its red channel is enough to compare these greys). */
+const isDark = (hex: string) => parseInt(hex.slice(1, 3), 16) < 128;
+
+export function galleryPalette(t: VisualTones, faces: { ui: string; figures: string }): VisualPalette {
+  const ink = (a: number) => rgbaOf(t.ink, a);
+  // On the dark sheet (dusk) `line` mixes the pastel with light ink and is nearly
+  // the ink; the pastel itself is what reads as a second colour there.
+  const accent = isDark(t.sheet) ? t.fill : t.line;
+  return {
+    ink,
+    tones: t,
+    fonts: { ui: faces.ui, title: faces.ui, figures: faces.figures },
+    bqst: {
+      seriesPrimary: t.ink,
+      seriesComparison: accent,
+      seriesBloom: t.soft,
+      seriesReference: t.soft,
+      seriesReferenceAlpha: 0.85,
+      aliasAudible: t.ink,
+      // a harmonic above Nyquist and the alias it folds to are one harmonic, mirrored
+      aliasOversampled: accent,
+      aliasWarn: accent,
+      aliasBandHeadroom: ink(0.05),
+      waveProcessed: t.ink,
+      waveGrit: accent,
+    },
+    // compoundCurve is also the accent line of the DOM families (qls, room,
+    // mle, clickstream, soundfeel): keep it a strong line colour.
+    qla: {
+      compoundCurve: t.ink,
+      compoundModelMarker: t.line,
+      rosterSeries: t.ink,
+      quantImportant: t.ink,
+      quantDot: t.soft,
+      quantMarker: 'square',
+      agentComparison: t.line,
+      bar: t.fill,
+    },
+    qlf: {
+      cheat: t.line,
+      honest: t.ink,
+      hold: t.soft,
+      kalman: t.ink,
+      ols: t.line,
+      survivors: t.line,
+      rsp: t.ink,
+      wedgeFill: t.fill,
+      wedgeGapLabelPx: 11,
+      wedgeGapLabelDx: 12,
+      selectionWindow: ink(0.08),
+      bookBuy: t.fill,
+      bookSell: t.line,
+      // text on a `fill` block: the darker of ink and sheet (the category
+      // colours stay pastel in dusk, as --cat-ink does in CSS)
+      onFill: isDark(t.ink) ? t.ink : t.sheet,
+    },
+  };
+}
 
 // Swiss — live periwinkle accent, warm rust comparison, pine third series.
 // The DOM adapter reads --accent on each page load; renderers remain pure.

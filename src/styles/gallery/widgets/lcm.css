@@ -1,0 +1,34 @@
+/* gallery: the live-chord-monitor write-up's playable piano (src/lib/visuals/lcm-demo.ts), which names the chord
+   held. It has no title, so it is base.css's hairline box without the band. White keys are sheet-coloured blocks
+   between hairlines, black keys ink; a held key is filled with the category colour (--c, its letter in --cat-ink),
+   which reads on both. Every part has a fixed height. The keyboard always fits the column (no sideways scroll),
+   so on a phone its keys are narrower than on the other themes' touch layout. */
+html.theme-gallery .pp-prose {
+  & > #lcm-demo { margin-block: 2.2rem; }
+
+  & .lcm-demo { box-sizing: border-box; margin: 0; padding: 20px 16px 18px; border: 1px solid var(--rule); border-radius: 0; background: none; color: var(--sheet-ink); font-size: .83em; line-height: 1.45; }
+  & .lcm-readout { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 8.2em; margin-bottom: 16px; overflow: hidden; text-align: center; }
+  & .lcm-chord { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 300 2.6em/1.1 var(--grot); letter-spacing: -.045em; }
+  & .lcm-chord.lcm-empty { color: var(--soft); font-size: 2.6em; font-weight: 300; }
+  & .lcm-notes { min-height: 1.45em; margin-top: 8px; font-size: 1em; white-space: nowrap; letter-spacing: .02em; }
+  & .lcm-alts { max-width: 100%; min-height: 1.45em; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--soft); font-size: 1em; }
+
+  & .lcm-piano { position: relative; display: flex; height: 160px; max-width: 34em; margin: 0 auto; border: 0; border-right: 1px solid var(--rule); border-radius: 0; background: none; box-shadow: none; user-select: none; -webkit-user-select: none; touch-action: none; }
+  & .lcm-piano:focus-visible { outline: 2px solid var(--sheet-ink); outline-offset: 3px; }
+  & .lcm-piano .lcm-key { display: flex; align-items: flex-end; justify-content: center; box-sizing: border-box; margin: 0; padding: 0; border-radius: 0; box-shadow: none; font: inherit; cursor: pointer; }
+  & .lcm-key.white { min-width: 0; border: 1px solid var(--rule); border-right-width: 0; background: var(--sheet); color: var(--soft); }
+  & .lcm-key.black { position: absolute; top: 0; z-index: 2; width: min(2.1em, 7%); height: 62%; border: 1px solid var(--sheet-ink); background: var(--sheet-ink); color: var(--sheet); transform: translateX(-50%); }
+  & .lcm-piano .lcm-key.active { background: var(--c); color: var(--cat-ink); }
+  /* a ring inside the key, in the category's line colour: it shows on the light keys and the dark */
+  & .lcm-piano .lcm-key:focus-visible { outline: 2px solid var(--w-line); outline-offset: -5px; }
+  & .lcm-key-label { padding-bottom: 8px; font: 400 .9em var(--mono); pointer-events: none; }
+  & .lcm-key.black .lcm-key-label { padding-bottom: 6px; }
+  @media (pointer: coarse) { & .lcm-piano { height: 180px; } }
+}
+/* dusk: the ink is light there, which made the black keys the light ones. A piano keeps its lights and darks: the
+   white keys take the light ink, the black keys the dark sheet with a light edge. */
+html.theme-gallery[data-palette="dusk"] .pp-prose {
+  & .lcm-key.white { border-color: var(--sheet); background: var(--sheet-ink); color: var(--sheet); }
+  & .lcm-key.black { border-color: var(--sheet-ink); background: var(--sheet); color: var(--sheet-ink); }
+  & .lcm-piano .lcm-key.active { background: var(--c); color: var(--cat-ink); }
+}

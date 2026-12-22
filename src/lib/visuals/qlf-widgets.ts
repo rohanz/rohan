@@ -7,7 +7,7 @@
 import { lookaheadSeries, qlfNearestIndex, qlfMoney, createRiskEngine, DEFAULT_RISK_LIMITS, type RiskLogEntry } from './quant';
 import {
   drawLookahead, drawKalman, drawSurvivorship,
-  LOOKAHEAD_HEIGHT, LOOKAHEAD_PAD, KALMAN_HEIGHT, KALMAN_PAD, SURVIVORSHIP_HEIGHT, SURVIVORSHIP_PAD,
+  LOOKAHEAD_HEIGHT, KALMAN_HEIGHT, SURVIVORSHIP_HEIGHT, qlfPads,
 } from './qlf-render';
 import {
   el, button, shell, chartCanvas, legend, crosshairInput, readout, attachCrosshair,
@@ -83,7 +83,9 @@ function initLookahead(node: HTMLElement, la: LookaheadData, options: QlfWidgetO
 
   const requestDraw = rafDraw(() => {
     const { ctx, w } = sizeChart(canvas, options.sizeCanvas, LOOKAHEAD_HEIGHT);
-    drawLookahead(ctx, { w, palette: options.palette() }, series, cursor);
+    // a toned palette names the curves at their ends, in the legend's words
+    drawLookahead(ctx, { w, palette: options.palette() }, series, cursor,
+      { cheat: 'cheat', honest: 'next open', hold: 'buy & hold' });
   }, cleanups);
 
   function setCursor(i: number | null) {
@@ -97,7 +99,8 @@ function initLookahead(node: HTMLElement, la: LookaheadData, options: QlfWidgetO
     requestDraw();
   }
 
-  attachCrosshair(canvas, crossInput, n, LOOKAHEAD_PAD.l, LOOKAHEAD_PAD.r, setCursor);
+  const pad = qlfPads(palette).lookahead;
+  attachCrosshair(canvas, crossInput, n, pad.l, pad.r, setCursor);
   setCursor(null);
   redrawOnResize(requestDraw, cleanups);
   if (options.onThemeChange) cleanups.push(options.onThemeChange(requestDraw));
@@ -154,7 +157,8 @@ function initKalman(node: HTMLElement, km: KalmanData, options: QlfWidgetOptions
     requestDraw();
   }
 
-  attachCrosshair(canvas, crossInput, n, KALMAN_PAD.l, KALMAN_PAD.r, setCursor);
+  const pad = qlfPads(palette).kalman;
+  attachCrosshair(canvas, crossInput, n, pad.l, pad.r, setCursor);
   redrawOnResize(requestDraw, cleanups);
   if (options.onThemeChange) cleanups.push(options.onThemeChange(requestDraw));
   setCursor(null);
@@ -212,7 +216,8 @@ function initSurvivorship(node: HTMLElement, sv: SurvivorshipData, options: QlfW
     requestDraw();
   }
 
-  attachCrosshair(canvas, crossInput, n, SURVIVORSHIP_PAD.l, SURVIVORSHIP_PAD.r, setCursor);
+  const pad = qlfPads(palette).survivorship;
+  attachCrosshair(canvas, crossInput, n, pad.l, pad.r, setCursor);
   redrawOnResize(requestDraw, cleanups);
   if (options.onThemeChange) cleanups.push(options.onThemeChange(requestDraw));
   setCursor(null);

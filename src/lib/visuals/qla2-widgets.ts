@@ -81,8 +81,10 @@ function canvasFigure(body: HTMLElement, label: string) {
   return canvas;
 }
 
+// Gallery's charts fit the column of a 320px phone (its renderers re-lay their
+// labels there), so they floor lower; the other themes keep 280.
 const measuredWidth = (canvas: HTMLCanvasElement, options: WidgetOptions) =>
-  Math.max(280, options.canvasWidth?.(canvas) ?? canvas.parentElement?.getBoundingClientRect().width ?? 0);
+  Math.max(options.palette().tones ? 200 : 280, options.canvasWidth?.(canvas) ?? canvas.parentElement?.getBoundingClientRect().width ?? 0);
 
 function observeCanvas(canvas: HTMLCanvasElement, redraw: () => void, cleanups: Array<() => void>) {
   const observer = new ResizeObserver(redraw);

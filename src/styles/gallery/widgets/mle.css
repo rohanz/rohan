@@ -1,0 +1,94 @@
+/* gallery: the mle-agent write-up (src/lib/visuals/mle-replay.ts): the run (#mle-replay) and the acceptance gate
+   (#mle-gate), both in base.css's frame. See base.css for the rules.
+   Kept and rejected are told apart by shape and fill, not hue: a kept iteration is a filled mark, a rejected one
+   hollow, a failed one a cross; the verdict word sits on a filled --c block when accepted and in an outline
+   otherwise. Both charts are SVGs with a fixed 640-unit viewBox that scales with the card, so in a narrow card
+   their text is set larger in user units (the container query at the end) to stay readable. The modules' --mle-*
+   properties are left unused. */
+html.theme-gallery .pp-prose .mle-replay {
+  container-type: inline-size;
+
+  & .mle-chart { display: block; width: 100%; height: auto; margin: 0 0 4px; overflow: visible; }
+  & .mle-chart text { text-anchor: middle; }
+  & :is(.mle-tick, .mle-score, .mle-dot-label) { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  & .mle-axis { fill: none; stroke: var(--soft); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  & .mle-tick { fill: var(--soft); font-size: 12px; }
+  & .mle-zone-label { fill: var(--soft); font: 400 12.5px var(--grot); letter-spacing: -.01em; }
+  & .mle-score { fill: var(--sheet-ink); font-size: 12px; font-weight: 500; }
+
+  /* ---------- the run ---------- */
+  & .mle-champion { fill: none; stroke: var(--sheet-ink); stroke-width: 1.5; stroke-linejoin: round; }
+  & .mle-mark.is-accepted { fill: var(--c); stroke: var(--sheet-ink); stroke-width: 1.5; }
+  & .mle-mark.is-rejected { fill: var(--sheet); stroke: var(--soft); stroke-width: 1.5; }
+  & .mle-mark.is-void { fill: none; stroke: var(--soft); stroke-width: 1.5; }
+  & .mle-ring { fill: none; stroke: var(--sheet-ink); stroke-width: 1; pointer-events: none; transition: cx .2s ease, cy .2s ease; }
+  & .mle-pick { cursor: pointer; outline: none; }
+  & .mle-hit { fill: transparent; stroke: none; }
+  & .mle-pick.is-selected .mle-mark:not(.is-accepted) { stroke: var(--sheet-ink); }
+  @media (hover: hover) { & .mle-pick:hover .mle-mark:not(.is-accepted) { stroke: var(--sheet-ink); } }
+
+  /* The iteration slider: a hairline track, the travelled part in the category colour, a square ink thumb. It
+     spans exactly the chart's axis (34 of 640 units each side, less half the thumb), so notch n sits under
+     iteration n. The input stays 44px tall for touch; --fill (set by the module) is the selected fraction. */
+  & .mle-slider-row { margin: -4px 0 14px; }
+  & .mle-slider-row .mle-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  & .mle-slider {
+    -webkit-appearance: none; appearance: none; display: block; box-sizing: border-box; height: 44px; padding: 0; background: transparent; cursor: pointer;
+    width: calc(100% - 2 * (34 / 640 * 100%) + 16px); margin: 0 calc(34 / 640 * 100% - 8px);
+    --track: linear-gradient(to right, var(--w-line) 0 var(--fill, 100%), var(--rule) var(--fill, 100%) 100%);
+  }
+  & .mle-slider::-webkit-slider-runnable-track { height: 3px; background: var(--track); border: 0; }
+  & .mle-slider::-moz-range-track { height: 3px; background: var(--rule); border: 0; }
+  & .mle-slider::-moz-range-progress { height: 3px; background: var(--w-line); }
+  & .mle-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; margin-top: -6.5px; border: 0; border-radius: 0; background: var(--sheet-ink); }
+  & .mle-slider::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 0; background: var(--sheet-ink); }
+  /* the keyboard's focus rings the thumb rather than boxing the whole axis */
+  & .mle-slider:focus, & .mle-slider:focus-visible { outline: none; }
+  & .mle-slider:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--sheet-ink); outline-offset: 3px; }
+  & .mle-slider:focus-visible::-moz-range-thumb { outline: 2px solid var(--sheet-ink); outline-offset: 3px; }
+
+  /* the journal entry and the model under the chart; the entry keeps a floor so scrubbing moves the page less */
+  & .mle-entry { display: grid; gap: 6px; align-content: start; min-height: 9.5em; }
+  & .mle-verdict { justify-self: start; padding: 2px 8px 3px; border: 1px solid var(--rule); color: var(--soft); }
+  & .mle-verdict.is-accepted { background: var(--c); border-color: var(--c); color: var(--cat-ink); }
+  & .mle-headline { font-size: 1.12em; line-height: 1.4; letter-spacing: -.01em; }
+  & .mle-label { margin-top: 6px; color: var(--soft); }
+  & :is(.mle-why, .mle-alts) { color: var(--soft); }
+  & :is(.mle-label, .mle-why, .mle-alts):empty { display: none; }
+
+  & .mle-model { display: grid; gap: 8px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--rule); }
+  & .mle-model .mle-label { margin-top: 0; }
+  & .mle-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  & .mle-chip { display: inline-flex; align-items: baseline; gap: 8px; padding: 4px 9px 5px; border: 1px solid var(--rule); }
+  & .mle-chip i { font: normal 400 .86em var(--mono); color: var(--soft); font-variant-numeric: tabular-nums; }
+  & .mle-chip.is-add { border-color: var(--sheet-ink); }
+  /* a piece tried and dropped at the selected iteration: struck through, dashed, soft */
+  & .mle-chip:is(.is-rej, .is-void) { border-style: dashed; color: var(--soft); text-decoration: line-through; }
+
+  /* ---------- the gate: rejected is the bare line, the grey zone a faint wash, accepted the category colour ---------- */
+  & .mle-gate { margin-bottom: 14px; }
+  /* the axis's name is the gate's last direct text (the module gives it the tick class): words, not figures */
+  & .mle-gate > text:last-of-type { font: 400 12.5px var(--grot); letter-spacing: -.01em; }
+  & .mle-zone.is-reject { fill: none; stroke: var(--rule); stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+  & .mle-zone.is-grey { fill: var(--tint); }
+  & .mle-zone.is-accept { fill: var(--c); }
+  & .mle-dot { stroke-width: 1.5; }
+  & .mle-dot.is-accepted { fill: var(--sheet-ink); stroke: var(--sheet-ink); }
+  & .mle-dot.is-rejected { fill: var(--sheet); stroke: var(--soft); }
+  & .mle-dot-label { fill: var(--sheet-ink); font-size: 12px; font-weight: 500; pointer-events: none; }
+  & .mle-dot-label.is-accepted { fill: var(--sheet); }
+  & .mle-gate .mle-pick.is-selected .mle-dot { stroke: var(--sheet-ink); stroke-width: 3; }
+  & .mle-gate .mle-pick:focus-visible { outline: 2px solid var(--sheet-ink); outline-offset: 3px; }
+  & .mle-gate + .mle-headline { margin-bottom: 6px; }
+  & .mle-gate ~ .mle-why { color: var(--soft); }
+
+  /* A narrow card: the 640-unit charts are drawn at about half size, so their text is set larger in user units
+     (about 10 to 11px on screen in a 390px window). */
+  @container (max-width: 520px) {
+    & :is(.mle-tick, .mle-score) { font-size: 22px; }
+    & .mle-dot-label { font-size: 18px; }
+    & .mle-zone-label, & .mle-gate > text:last-of-type { font-size: 21px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) { & .mle-ring { transition: none; } }
+}

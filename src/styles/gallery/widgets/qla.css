@@ -1,0 +1,109 @@
+/* gallery: the quantlab-analyst widgets (src/lib/visuals/qla-widgets.ts, qla-render.ts): the compounding curve,
+   one real repair, the judge game, the quantization explainer and the roster. The frame, buttons, legend row,
+   readout and crosshair focus are base.css's; this file adds the family's own parts. See base.css for the rules.
+   - Memo text (the repair excerpts, the judge's memos, the roster's memo) is set in the mono face in boxes that
+     scroll inside. The judge's panel height is measured and set inline by the module.
+   - Marked numbers: "traced to evidence" is underlined in the category's line colour; "failed the gate" is a
+     block of the category colour, struck through. Neither leans on colour alone.
+   - Legend swatches: the module leaves them to this sheet in gallery (no inline colour), so each is drawn as the
+     mark it stands for (a line, a square, an underline) and follows a palette switch. */
+html.theme-gallery .pp-prose {
+  /* ---------- shared within the family ---------- */
+  & :is(#qla-compound-visual, #qla-gate-visual, #qla-judge-visual, #qla-quant-visual, #qla-roster-visual) {
+    & .qlf-legend { justify-content: flex-start; margin: 0 0 10px; }
+    & .qla-memo { box-sizing: border-box; overflow: auto; padding: 12px 14px; border: 1px solid var(--rule); background: var(--tint); color: var(--sheet-ink); font: 400 .86em/1.62 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; scrollbar-width: thin; scrollbar-color: var(--soft) transparent; }
+    & .qla-memo strong { font-weight: 500; }
+    & :is(.qla-memo, .qla-judge-panel-body):focus-visible { outline: 2px solid var(--sheet-ink); outline-offset: 2px; }
+    & mark { background: none; color: inherit; }
+    & .qla-mark-good { padding: 0; font-weight: inherit; text-decoration: underline 2px var(--w-line); text-underline-offset: .25em; text-decoration-skip-ink: none; }
+    & .qla-mark-bad { padding: 0 .2em; background: var(--c); color: var(--cat-ink); font-weight: inherit; text-decoration: line-through 1px var(--cat-ink); }
+    & .qlf-legend-swatch { box-sizing: border-box; background: none; }
+  }
+
+  /* legend swatches, shaped like their marks */
+  & #qla-compound-visual .qlf-sw-series { width: 18px; height: 2px; background: var(--sheet-ink); }
+  & #qla-compound-visual .qlf-sw-measured { width: 9px; height: 9px; background: var(--w-line); }
+  & #qla-quant-visual .qla-sw-weight { width: 8px; height: 8px; border: 1.5px solid var(--soft); }
+  & #qla-quant-visual .qlf-sw-series { width: 8px; height: 8px; background: var(--sheet-ink); }
+  & #qla-quant-visual .qlf-sw-rung { width: 2px; height: 13px; background: color-mix(in srgb, var(--sheet-ink) 45%, transparent); }
+  & #qla-roster-visual .qla-sw-good { width: 16px; height: 10px; border-bottom: 2px solid var(--w-line); }
+  & #qla-roster-visual .qla-sw-bad { position: relative; width: 16px; height: 11px; background: var(--c); }
+  & #qla-roster-visual .qla-sw-bad::after { content: ""; position: absolute; inset: 5px 2px auto; border-top: 1px solid var(--cat-ink); }
+  & #qla-roster-visual .qlf-sw-plain { width: 16px; height: 11px; border: 1px solid var(--rule); }
+
+  /* ---------- 1. the compounding curve ---------- */
+  & #qla-compound-visual .qlf-readout { margin: 12px 0 0; }
+
+  /* ---------- 2. one real repair ---------- */
+  & #qla-gate-visual {
+    & .qla-gate-report-strip { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 0 0 16px; padding: 0 0 14px; border-bottom: 1px solid var(--rule); }
+    & :is(.qla-gate-report-label, .qla-gate-report-tail) { color: var(--soft); font-size: 1em; font-weight: 400; letter-spacing: 0; text-transform: none; }
+    & .qla-gate-chip { padding: 0 .3em; background: var(--c); color: var(--cat-ink); font: 400 .95em var(--mono); font-variant-numeric: tabular-nums; text-decoration: line-through 1px; }
+    & .qla-fixer-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    & .qla-fixer-col { min-width: 0; }
+    & .qla-fixer-col-title { margin-bottom: 8px; font-size: 1em; font-weight: 500; }
+    & .qla-fixer-col .qla-memo { height: 20.5lh; }
+  }
+  /* side by side once each half is about 280px wide; the two titles share a row, so when one wraps the memos
+     still start level */
+  @media (min-width: 720px) {
+    & #qla-gate-visual .qla-fixer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 0; }
+    & #qla-gate-visual .qla-fixer-col { display: grid; grid-row: span 2; grid-template-rows: subgrid; }
+  }
+
+  /* ---------- 3. you be the judge ---------- */
+  & #qla-judge-visual {
+    & .qla-judge-status { margin: 0 0 12px; color: var(--soft); font-size: 1em; font-weight: 400; }
+    & .qla-judge-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    & .qla-judge-probe { visibility: hidden; }
+    & .qla-judge-col { display: flex; flex-direction: column; align-items: center; gap: 12px; min-width: 0; }
+    & .qla-judge-panel { align-self: stretch; border: 1px solid var(--rule); overflow: hidden; }
+    & .qla-judge-panel-label { padding: 7px 12px 8px; border-bottom: 1px solid var(--rule); font-size: 1em; font-weight: 500; }
+    & .qla-judge-panel-body { box-sizing: border-box; overflow: auto; padding: 12px; font: 400 .86em/1.62 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; scrollbar-width: thin; scrollbar-color: var(--soft) transparent; }
+    & .qla-judge-panel-body strong { font-weight: 500; }
+    /* the reader's pick, told by the outline's style as well as by the words under the memos */
+    & .qla-judge-panel:is(.is-pick-correct, .is-pick-wrong) { outline: 2px solid var(--sheet-ink); outline-offset: -1px; }
+    & .qla-judge-panel.is-pick-wrong { outline-style: dashed; }
+    & .qla-judge-panel.is-pick-correct .qla-judge-panel-label { background: var(--c); color: var(--cat-ink); }
+    /* the verdict and the next action, with their room held so a guess moves nothing */
+    & .qla-judge-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; min-height: 44px; margin-top: 16px; text-align: center; }
+    & .qla-judge-feedback { font-size: 1em; font-weight: 400; }
+    & .qla-judge-feedback.is-correct { font-weight: 500; }
+    & .qla-judge-actions { display: flex; gap: 8px; min-height: 34px; }
+  }
+  @media (pointer: coarse) { & #qla-judge-visual .qla-judge-actions { min-height: 44px; } }
+  /* side by side where each memo gets about 290px; stacked elsewhere */
+  @media (min-width: 720px) { & #qla-judge-visual .qla-judge-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 719px) { & #qla-judge-visual .qla-judge-controls { flex-direction: column; } }
+
+  /* ---------- 4. compression, calibrated ---------- */
+  & #qla-quant-visual {
+    & .qlf-mode-toggle { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    & .qlf-chip-note { margin: 10px 0 0; color: var(--soft); font-size: 1em; }
+  }
+
+  /* ---------- 5. the roster ---------- */
+  & #qla-roster-visual {
+    & .qla-roster-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 14px 0 10px; }
+    & .qla-roster-label { color: var(--soft); font-size: 1em; font-weight: 400; letter-spacing: 0; text-transform: none; }
+    /* a plain outlined box; its caret is the row's ::after, drawn over the select's right edge */
+    & .qla-roster-select { box-sizing: border-box; max-width: 100%; min-height: 34px; padding: 6px 34px 7px 12px; border: 1px solid var(--sheet-ink); border-radius: 0; background: var(--sheet); color: var(--sheet-ink); font: 400 1em/1.2 var(--grot); appearance: none; cursor: pointer; }
+    & .qla-roster-select:focus-visible { outline: 2px solid var(--sheet-ink); outline-offset: 2px; }
+    & .qla-roster-controls::after { content: ""; width: 6px; height: 6px; margin: -4px 0 0 -34px; border: solid var(--sheet-ink); border-width: 0 1px 1px 0; rotate: 45deg; pointer-events: none; }
+    & .qla-roster-desc { min-height: 2.9em; margin: 0 0 8px; font-size: 1em; line-height: 1.45; }
+    & .qla-roster-stats { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; margin-bottom: 12px; color: var(--soft); font: 400 .92em/1.45 var(--mono); font-variant-numeric: tabular-nums; }
+    & :is(.qla-roster-stat, .qla-roster-verdict) { font-size: 1em; }
+    & .qla-roster-verdict { padding: 0 .35em; background: var(--c); color: var(--cat-ink); font-weight: 500; }
+    & .qla-roster-verdict.is-pass { background: none; color: var(--sheet-ink); outline: 1px solid currentColor; outline-offset: -1px; }
+    & .qlf-legend { margin-bottom: 12px; }
+    /* qla-widgets.ts reads and writes this height (drag and arrow keys) */
+    & .qla-roster-memo { height: 300px; min-height: 160px; max-height: 75vh; }
+    /* the grip: a two-line handle on a strip under the memo; ink when held, hovered or focused */
+    & .qla-roster-grip { display: flex; align-items: center; justify-content: center; height: 16px; margin-top: 2px; cursor: ns-resize; touch-action: none; }
+    & .qla-roster-grip::before { content: ""; width: 36px; height: 3px; box-sizing: border-box; border-block: 1px solid var(--soft); }
+    & .qla-roster-grip:is(.is-dragging, :focus-visible)::before { width: 100%; border-color: var(--sheet-ink); }
+    & .qla-roster-grip:focus-visible { outline: none; }
+  }
+  @media (hover: hover) { & #qla-roster-visual .qla-roster-grip:hover::before { width: 100%; border-color: var(--sheet-ink); } }
+  @media (pointer: coarse) { & #qla-roster-visual .qla-roster-grip { height: 28px; } & #qla-roster-visual .qla-roster-select { min-height: 44px; } }
+}

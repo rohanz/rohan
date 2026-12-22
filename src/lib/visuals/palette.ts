@@ -27,6 +27,33 @@ export interface VisualFonts {
   ui: string;
   /** Chart headline captions — the display face. */
   title: string;
+  /**
+   * Optional (gallery): the face for figures on a canvas (ticks, values), a
+   * monospace to match the page's own figures. Absent: figures use `ui` at the
+   * weights and sizes each renderer always drew them with.
+   */
+  figures?: string;
+}
+
+/**
+ * Optional (gallery): a theme whose widgets read the page's own colour tokens
+ * hands the renderers its five tones, and a renderer that finds them draws in
+ * that theme's look (quiet text in `soft` rather than a translucent ink, a
+ * knockout on `sheet`, ...). Absent — classic, transit, blueprint, Swiss — every
+ * renderer draws exactly what it drew before these existed
+ * (`render-parity.test.ts` holds that).
+ */
+export interface VisualTones {
+  /** Text, axes, the main series. */
+  ink: string;
+  /** Secondary text and the reference series; text-strength (4.5:1 on `sheet`). */
+  soft: string;
+  /** The ground the widget is drawn on. */
+  sheet: string;
+  /** The page's accent for AREAS: bars, bands, blocks. Not strong enough for text. */
+  fill: string;
+  /** The same accent made strong enough for a thin line or small text. */
+  line: string;
 }
 
 export interface BqstPalette {
@@ -73,6 +100,8 @@ export interface QlaPalette {
   quantMarker?: 'circle' | 'square';
   /** Agentic widgets: comparison model / successful commit / secondary segment. */
   agentComparison: string;
+  /** Optional (gallery): a filled bar or block in the accent's area colour. */
+  bar?: string;
 }
 
 export interface QlfPalette {
@@ -96,6 +125,14 @@ export interface QlfPalette {
   wedgeGapLabelPx: number;
   /** Survivorship: x offset of the rotated end-gap label from the bracket. */
   wedgeGapLabelDx: number;
+  /** Optional (gallery): the wash over a chart's selected window. */
+  selectionWindow?: string;
+  /** Optional (gallery): order book, the buy side's filled depth. */
+  bookBuy?: string;
+  /** Optional (gallery): order book, the sell side's outlined depth. */
+  bookSell?: string;
+  /** Optional (gallery): text set on a `bookBuy`/area block. */
+  onFill?: string;
 }
 
 export interface VisualPalette {
@@ -106,6 +143,8 @@ export interface VisualPalette {
    */
   ink(alpha: number): string;
   fonts: VisualFonts;
+  /** Optional (gallery); see `VisualTones`. */
+  tones?: VisualTones;
   bqst: BqstPalette;
   qla: QlaPalette;
   qlf: QlfPalette;

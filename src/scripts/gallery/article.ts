@@ -1,27 +1,14 @@
 // gallery write-up page (src/pages/gallery/projects/[slug].astro): the cover's drawing, the contents with its
 // band and scrollspy, glossary notes, pictures that open large, copy buttons, tables that scroll in their own box,
-// and the article's widgets. Everything starts on astro:page-load and is taken off on astro:before-swap
-// (AGENTS.md, "Gallery theme"); the copy buttons' one delegated listener is the shared module's and lives for the
+// and the article's widgets (the shared adapter's initGalleryWidgets, scripts/article-widgets.ts). Everything
+// starts on astro:page-load and is taken off on astro:before-swap (AGENTS.md, "Gallery theme"); the copy buttons' one delegated listener is the shared module's and lives for the
 // visit (src/lib/chrome/copy-lines.ts, idempotent).
 import { createGlossaryTooltip } from '../../lib/chrome/glossary';
 import { sizeDashes } from './motif';
 import { createLightbox, wrapZoomableImages } from '../../lib/chrome/lightbox';
 import { installCopyLines } from '../../lib/chrome/copy-lines';
 import { computeActiveHeadingId } from '../../lib/chrome/toc-scrollspy';
-import { sizeCanvasWithDpr, deviceDpr } from '../../lib/visuals/canvas';
-import { swissPalette } from '../../lib/visuals/themes';
-import type { VisualPalette } from '../../lib/visuals/palette';
-import { createFontRedraw } from '../../lib/visuals/font-redraw';
-import { initBqstDspLab, initBqstAudioDemo } from '../../lib/visuals/bqst-widgets';
-import { initLcmDemo } from '../../lib/visuals/lcm-demo';
-import { initQlaWidgets } from '../../lib/visuals/qla-widgets';
-import { initQlfWidgets } from '../../lib/visuals/qlf-widgets';
-import { initQla2Widgets } from '../../lib/visuals/qla2-widgets';
-import { initQlsWidgets } from '../../lib/visuals/qls-widgets';
-import { initMleReplay } from '../../lib/visuals/mle-replay';
-import { initRoomRun } from '../../lib/visuals/room-run';
-import { initClickstreamEngine } from '../../lib/visuals/clickstream-engine';
-import { initSoundfeelDemos } from '../../lib/visuals/soundfeel';
+import { initGalleryWidgets } from '../article-widgets';
 
 type Cleanup = () => void;
 let cleanups: Cleanup[] = [];
@@ -184,56 +171,6 @@ function tables(prose: HTMLElement) {
   cleanups.push(() => check.disconnect());
 }
 
-/** Any CSS colour as #rrggbb (the renderers build alpha ramps from hex). */
-function hex(color: string): string {
-  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-  if (!ctx) return '#1a1a1a';
-  ctx.fillStyle = color;
-  ctx.fillRect(0, 0, 1, 1);
-  const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
-  return `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
-}
-
-/** The article's demos and charts, in their mounts (src/lib/visuals, shared with the other themes). Interim
- *  colours: classic's palette on the sheet's category line colour (--w-line), rebuilt and redrawn when the
- *  palette switch changes <html data-palette>. The gallery's own widget look reads the sheet's tokens
- *  (article.css, .pp-sheet) and replaces this. */
-function widgets(sheet: HTMLElement, prose: HTMLElement) {
-  const read = (): VisualPalette => swissPalette(hex(getComputedStyle(sheet).getPropertyValue('--w-line').trim() || '#1a1a1a'));
-  let PALETTE = read();
-  const palette = () => PALETTE;
-  const fonts = createFontRedraw();
-  const redraws = new Set<() => void>();
-  const onThemeChange = (cb: () => void) => {
-    const off = fonts.onThemeChange(cb);
-    redraws.add(cb);
-    return () => { off(); redraws.delete(cb); };
-  };
-  const swapped = new MutationObserver(() => { PALETTE = read(); redraws.forEach((cb) => cb()); });
-  swapped.observe(document.documentElement, { attributes: true, attributeFilter: ['data-palette'] });
-  cleanups.push(() => { swapped.disconnect(); redraws.clear(); fonts.cleanup(); });
-
-  const sizeCanvas = (canvas: HTMLCanvasElement, w: number, h: number) => sizeCanvasWithDpr(canvas, w, h, deviceDpr());
-  const canvasWidth = (canvas: HTMLCanvasElement) => canvas.parentElement?.getBoundingClientRect().width || canvas.getBoundingClientRect().width;
-  const root = prose;
-  for (const start of [
-    () => initClickstreamEngine({ root, palette, onThemeChange }),
-    () => initSoundfeelDemos({ root, palette, onThemeChange, sizeCanvas }),
-    () => initBqstDspLab({ root, palette, sizeCanvas, onThemeChange }),
-    () => initBqstAudioDemo({ root, palette, dpr: deviceDpr, playhead: true }),
-    () => initLcmDemo({ root }),
-    () => initQlaWidgets({ root, palette, sizeCanvas, dataUrl: '/assets/data/quantlab-visual-data.json' }),
-    () => initQlfWidgets({ root, palette, sizeCanvas, onThemeChange, dataUrl: '/assets/data/quantlab-fin-data.json' }),
-    () => initQla2Widgets({ root, palette, onThemeChange, sizeCanvas, canvasWidth, dataUrl: '/assets/data/agentic-analyst-data.json' }),
-    () => initQlsWidgets({ root, palette, onThemeChange, sizeCanvas, canvasWidth, dataUrl: '/assets/data/quantlab-systems-data.json' }),
-    () => initMleReplay({ root, palette, onThemeChange, dataUrl: '/assets/data/mle-agent-run.json' }),
-    () => initRoomRun({ root, palette, onThemeChange }),
-  ]) {
-    // one family that throws takes neither the text nor the others with it
-    try { cleanups.push(start()); } catch (e) { console.error(e); }
-  }
-}
-
 function init() {
   cleanup();
   const page = document.querySelector<HTMLElement>('.pg.pp');
@@ -241,7 +178,7 @@ function init() {
   const prose = sheet?.querySelector<HTMLElement>('[data-prose]');
   if (!page || !sheet || !prose) return;
   installCopyLines();
-  for (const start of [() => drawing(page), contents, () => glossary(prose), () => pictures(prose), () => tables(prose), () => widgets(sheet, prose)]) {
+  for (const start of [() => drawing(page), contents, () => glossary(prose), () => pictures(prose), () => tables(prose), () => cleanups.push(initGalleryWidgets(sheet, prose))]) {
     try { start(); } catch (e) { console.error(e); }
   }
 }

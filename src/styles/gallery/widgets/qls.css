@@ -1,0 +1,70 @@
+/* gallery: quantlab-systems' three widgets (lib/visuals/qls-widgets.ts): the order-book stepper (#qls-book), the
+   four books (#qls-books) and the audit log (#qls-audit). The card, buttons and legend row are base.css's; the ladder
+   is a canvas (qls-render.ts, drawLadderToned) whose four marks the legend swatches here copy. See base.css for the
+   rules.
+   - Data-dense parts (the op line, log rows, limits, holdings) are in the mono face with tabular numerals.
+   - Buy / sell and approved / rejected carry a word or a form besides colour: a filled --c block for the one that
+     matters (a resting buy, a rejection) against an outline.
+   - The widgets share some class names with the qla2 family (.qla2-verdict, .qla2-description, ...): every rule on
+     those is scoped to this family's mounts. The --qla2-* / --qls-* properties the module sets on its cards are
+     the other themes'; nothing here reads them. */
+html.theme-gallery .pp-prose {
+  /* the phone's tap flash is not this design's (base.css draws focus and hover) */
+  & :is(#qls-book, #qls-books, #qls-audit, #qlf-risk-visual) button { -webkit-tap-highlight-color: transparent; }
+  & :is(#qls-book, #qls-books, #qls-audit) .qlf-mode-toggle { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+  /* ---------- the order-book stepper ---------- */
+  & .qls-counter { margin-left: auto; color: var(--soft); font: 400 .95em var(--mono); font-variant-numeric: tabular-nums; }
+  & .qla-visual .qls-op { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-top: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
+  & .qls-op-rule { padding: 1px 7px 2px; background: var(--c); color: var(--cat-ink); white-space: nowrap; }
+  /* not the prose's inline code (tinted, rounded) */
+  & .qls-op-text { padding: 0; background: none; border-radius: 0; font: 400 1em var(--mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  & .qls-legend { margin: 10px 0 4px; }
+  & .qls-legend-buy .qlf-legend-swatch { background: var(--c); }
+  & .qls-legend-sell .qlf-legend-swatch { box-sizing: border-box; background: none; border: 1.25px solid var(--w-line); }
+  & .qlf-legend-swatch.qls-sw-filled { box-sizing: border-box; background: color-mix(in srgb, var(--sheet-ink) 5%, transparent); border: 1px dashed color-mix(in srgb, var(--sheet-ink) 55%, transparent); }
+  & .qlf-legend-swatch.qls-sw-incoming { box-sizing: border-box; background: none; border: 2px solid var(--sheet-ink); }
+  & #qls-book .qla2-canvas-wrap { position: relative; min-width: 0; }
+  & #qls-book .qla2-canvas { display: block; }
+  /* about as tall as the longest step's note at a desktop width, so stepping rarely moves the page */
+  & .qla-visual .qls-note { min-height: 4.35em; margin-top: 10px; color: var(--soft); }
+  @media (max-width: 560px) {
+    /* the rule's tag and the order each on its own line: two lines at every phone width */
+    & .qla-visual .qls-op { display: grid; justify-items: start; }
+  }
+
+  /* ---------- the audit log ---------- */
+  & .qls-audit { box-sizing: border-box; display: block; height: 26rem; margin: 14px 0 0; padding: 0 12px 0 0; overflow-y: auto; list-style: none; border-top: 1px solid var(--rule); scrollbar-width: thin; }
+  & .qls-audit > li { display: grid; gap: 3px; padding: 10px 0 11px; border-bottom: 1px solid var(--rule); }
+  & .qls-audit > li::before { content: none; }
+  & .qls-audit-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
+  & .qls-audit-ts { color: var(--soft); font: 400 .9em var(--mono); font-variant-numeric: tabular-nums; }
+  & .qls-audit-order { font: 400 1em var(--mono); font-variant-numeric: tabular-nums; }
+  & #qls-audit .qla2-verdict { margin-left: auto; padding: 0 6px 1px; color: var(--soft); }
+  & #qls-audit .qla2-verdict.is-fail { background: var(--c); color: var(--cat-ink); }
+  & .qls-audit-meta { color: var(--soft); }
+  & .qls-audit-reason { display: flex; gap: 10px; align-items: baseline; }
+  & #qls-audit .qla2-cascade-tag { flex: none; color: var(--soft); }
+  & .qla-visual .qls-audit-caption { margin-top: 12px; color: var(--soft); }
+
+  /* ---------- four books, one account ---------- */
+  & #qls-books .qla2-split-caption { margin-top: 16px; color: var(--soft); }
+  & .qls-books { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-content: start; margin-top: 16px; }
+  & .qls-book { display: grid; align-content: start; gap: 10px; min-width: 0; padding: 12px 14px 13px; border: 1px solid var(--rule); }
+  & .qls-book.qls-netted { grid-column: 1 / -1; }
+  & .qls-book-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+  & .qls-book-name { font-weight: 500; }
+  & .qls-book-cadence { margin-left: auto; color: var(--soft); }
+  & .qls-book-limits { display: grid; gap: 2px; }
+  & .qls-limit { display: flex; gap: 10px; color: var(--soft); }
+  & .qls-limit-v { margin-left: auto; color: var(--sheet-ink); font: 400 .95em var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+  & .qls-holdings { display: flex; flex-wrap: wrap; gap: 4px; }
+  & .qls-holding { display: inline-flex; align-items: baseline; gap: 5px; padding: 1px 6px 2px; border: 1px solid var(--rule); color: var(--soft); font: 400 .9em var(--mono); font-variant-numeric: tabular-nums; }
+  & .qls-holding strong { color: var(--sheet-ink); font-weight: 400; }
+  & .qls-book-foot { padding-top: 8px; border-top: 1px solid var(--rule); color: var(--soft); }
+  & .qls-netted-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 3px 20px; }
+  & .qls-netted-row { display: flex; align-items: baseline; gap: 8px; font: 400 .9em var(--mono); font-variant-numeric: tabular-nums; color: var(--soft); }
+  & .qls-netted-sym { color: var(--sheet-ink); font-weight: 400; }
+  & .qls-netted-qty { margin-left: auto; color: var(--sheet-ink); }
+  @media (max-width: 639px) { & .qls-books { grid-template-columns: minmax(0, 1fr); } }
+}

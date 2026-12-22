@@ -1,0 +1,46 @@
+/* gallery: what every article widget shares (the widgets: src/lib/visuals/*, started by scripts/article-widgets.ts,
+   initGalleryWidgets). One file per family sits beside this one; the write-up route imports them all. Gallery loads
+   none of the other themes' widget sheets, so each file carries its family's geometry as well as its look.
+   - Colours only from the reading sheet's tokens (article.css, .pp-sheet): --sheet, --sheet-ink, --soft, --soft-tint,
+     --rule, --tint, --c (the category colour, for blocks; text on it is --cat-ink), --w-line (the category colour
+     strong enough for a thin line or small text), --code-k/-s. Never a literal colour. Canvases get the same tones
+     through the palette (src/lib/visuals/themes.ts, galleryPalette). The modules also set their own custom
+     properties on a card (--mle-*, --ss-*, --snd-*, --room-accent) for the other themes; gallery's rules read the
+     sheet's tokens instead and leave those unused.
+   - Square corners, hairlines, no shadows, no gradients; the page's grotesque; figures in the mono face with
+     tabular numerals.
+   - A control is outlined and fills with ink under the pointer or the focus; the chosen one stays filled. */
+html.theme-gallery .pp-prose {
+  /* ---------- the frame: a hairline box under a band of the category colour ---------- */
+  & :is(.qla-visual, .bqst-lab, .bqst-audio-demo) { box-sizing: border-box; max-width: 100%; margin: 0; border: 1px solid var(--rule); border-radius: 0; background: none; color: var(--sheet-ink); overflow: hidden; font-size: .83em; line-height: 1.45; }
+  & > div[id]:has(> :is(.qla-visual, .bqst-lab, .bqst-audio-demo)) { margin-block: 2.2rem; }
+  & :is(.qla-visual-header, .bqst-lab-header, .bqst-audio-demo-header) { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 20px; padding: 10px 16px 11px; border: 0; background: var(--c); color: var(--cat-ink); letter-spacing: -.01em; }
+  & :is(.qla-visual-kicker, .bqst-lab-kicker) { font: 500 1em/1.3 var(--grot); color: inherit; }
+  & :is(.qla-visual-meta, .bqst-lab-meta) { font: 300 1em/1.3 var(--grot); color: inherit; }
+  & :is(.qla-visual-body, .bqst-audio-demo-body) { padding: 16px; }
+  & :is(.qla-visual, .bqst-lab, .bqst-audio-demo) p { margin: 0; max-width: none; }
+  & :is(.qla-visual, .bqst-lab, .bqst-audio-demo) canvas { display: block; max-width: 100%; border-radius: 0; }
+
+  /* ---------- controls ---------- */
+  & .qla-btn { box-sizing: border-box; min-height: 34px; padding: 8px 13px 9px; border: 1px solid currentColor; border-radius: 0; background: none; color: var(--sheet-ink); font: 500 var(--t-pill-s)/1 var(--grot); letter-spacing: -.01em; white-space: nowrap; cursor: pointer; transition: background-color .15s linear, color .15s linear; }
+  & .qla-btn:is(.is-active, [aria-pressed="true"], [aria-selected="true"]) { background: var(--sheet-ink); border-color: var(--sheet-ink); color: var(--sheet); }
+  & .qla-btn:focus-visible { background: var(--sheet-ink); border-color: var(--sheet-ink); color: var(--sheet); outline: 2px solid var(--sheet-ink); outline-offset: 2px; }
+  @media (hover: hover) { & .qla-btn:hover:not(:disabled) { background: var(--sheet-ink); border-color: var(--sheet-ink); color: var(--sheet); } }
+  & .qla-btn:disabled { opacity: .35; cursor: default; }
+  @media (pointer: coarse) { & .qla-btn { min-height: 44px; } }
+  @media (prefers-reduced-motion: reduce) { & .qla-btn { transition: none; } }
+
+  /* ---------- legend, crosshair, readout (quantlab-dom.ts) ---------- */
+  /* A legend's swatch is a small square of the series' colour (set inline from the palette). */
+  & .qlf-legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 6px 0; color: var(--soft); }
+  & .qlf-legend-item { display: inline-flex; align-items: center; gap: 7px; }
+  & .qlf-legend-swatch { flex: none; width: 10px; height: 10px; border-radius: 0; background: currentColor; }
+  & .qla-compound-canvas-wrap { position: relative; }
+  & .qla-compound-canvas { display: block; width: 100%; }
+  & .qlf-crosshair-canvas { touch-action: pan-y; cursor: crosshair; }
+  & .qla-compound-canvas-wrap.qlf-cross-focus { outline: 2px solid var(--sheet-ink); outline-offset: 3px; }
+  & .qlf-readout { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 8px 0; }
+  & .qlf-readout-field { display: inline-flex; align-items: baseline; gap: 8px; }
+  & .qlf-readout-label { color: var(--soft); }
+  & .qlf-readout-value { display: inline-block; min-height: 1.3em; border-bottom: 1px solid var(--rule); font: 400 .95em var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+}

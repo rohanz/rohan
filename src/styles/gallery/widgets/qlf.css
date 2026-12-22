@@ -1,0 +1,95 @@
+/* gallery: quantlab-research's three charts (#qlf-lookahead-visual, #qlf-kalman-visual, #qlf-survivorship-visual)
+   and quantlab-systems' risk-gate playground (#qlf-risk-visual); DOM from lib/visuals/qlf-widgets.ts, canvases from
+   qlf-render.ts (its "toned" versions). The card, legend row, readout and crosshair are base.css's; this file adds the
+   rest of those four. See base.css for the rules.
+   - Legend swatches are drawn here to match their marks on the canvas: a heavy solid ink line for the sound method,
+     a dashed or thin --w-line for the flawed one, a block for an area (the canvas's dashes: qlf-render.ts
+     DASH_FLAWED, DOTS). The widgets also paint each swatch's background inline from the palette, once, at mount: a
+     line swatch clips that away (background-clip), a block swatch overrides it (!important) so it follows a palette
+     switch.
+   - The lookahead chart names its curves at their right-hand ends, so its legend row is not shown.
+   - The kalman chart's selection window is an ink wash, not --c (see qlf-render.ts).
+   - The risk gate's "dangerous" states carry words and a filled --c block, never a new hue: the control that trips
+     the kill switch is the one filled button, and the tripped status strip is filled too.
+   - The readout is not dimmed while idle (.is-idle): dimmed, its labels fall under AA. */
+html.theme-gallery .pp-prose {
+  /* the crosshair's keyboard range: present for assistive technology, never seen */
+  & .qlf-sr-range { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+  /* ---------- swatches that match their marks ---------- */
+  & .qlf-legend-swatch:is(.qlf-sw-series, .qlf-sw-measured, .qlf-sw-warn, .qlf-sw-accent) { width: 22px; height: 0; background-clip: content-box; border-top: 2px solid var(--sheet-ink); }
+  & .qlf-legend-swatch.qlf-sw-measured { border-top: 1px solid var(--w-line); }
+  & .qlf-legend-swatch.qlf-sw-warn { border-top: 2px dashed var(--w-line); }
+  & .qlf-legend-swatch.qlf-sw-window { background: color-mix(in srgb, var(--sheet-ink) 8%, transparent) !important; outline: 1px solid var(--rule); outline-offset: -1px; }
+  & .qlf-legend-swatch.qlf-sw-gap { background: var(--c) !important; }
+
+  /* ---------- 1. the lookahead cheat: three totals, each keyed to its curve ---------- */
+  & #qlf-lookahead-visual .qlf-legend { display: none; }
+  & .qlf-la-readout { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 10px; }
+  & .qlf-la-stat { display: grid; align-content: start; gap: 4px; min-width: 0; padding-top: 10px; border-top: 1px solid var(--rule); }
+  & .qlf-la-big { font: 400 1.75em/1.1 var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
+  & .qlf-la-stat-label { color: var(--soft); }
+  /* the key: a short sample of the tile's curve, the same weight and dash as on the canvas */
+  & .qlf-la-stat::before { content: ""; width: 26px; height: 0; margin-bottom: 4px; border-top: 2px solid var(--sheet-ink); }
+  & .qlf-la-stat-cheat::before { border-top: 2px dashed var(--w-line); }
+  & .qlf-la-stat-hold::before { border-top: 2px dotted var(--soft); }
+  & .qla-visual .qlf-la-window-note { margin-bottom: 8px; color: var(--soft); }
+  @media (max-width: 560px) { & .qlf-la-big { font-size: 1.4em; } & .qlf-la-readout { gap: 12px; } }
+
+  /* ---------- 3. the survivorship wedge: what the headline is worth ---------- */
+  & .qlf-meter { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--rule); }
+  & .qlf-meter .qla-gate-report-title { color: var(--soft); }
+  & .qla-visual .qlf-meter-big { margin: 6px 0 8px; font: 300 1.45em/1.25 var(--grot); letter-spacing: -.025em; text-wrap: balance; }
+  & .qla-visual .qlf-meter .qla-compound-takeaway { color: var(--soft); }
+
+  /* ---------- the risk gate playground ---------- */
+  & #qlf-risk-visual .qla-visual-body { display: grid; gap: 18px; }
+  & #qlf-risk-visual .qla-visual-body > * { min-width: 0; }
+  & .qlf-btn-group-label { display: block; margin-bottom: 7px; color: var(--soft); }
+  & .qlf-status-strip { box-sizing: border-box; height: 38px; padding: 0 12px; border: 1px solid var(--rule); line-height: 36px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  & .qlf-status-strip.is-tripped { background: var(--c); border-color: var(--c); color: var(--cat-ink); font-weight: 500; }
+  & .qlf-limits-row { display: flex; flex-wrap: wrap; gap: 4px 26px; }
+  & .qlf-limits-value { font: 400 .95em var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  & .qlf-state-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  & .qlf-state-tile { display: grid; align-content: start; gap: 6px; min-width: 0; padding: 9px 12px 10px; border: 1px solid var(--rule); }
+  & .qlf-state-label { color: var(--soft); }
+  & .qlf-state-body { display: flex; flex-direction: column; justify-content: center; height: 4.4em; min-width: 0; }
+  & .qlf-state-value { font: 400 1.05em/1.4 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  & .qlf-state-sub { color: var(--soft); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  & .qlf-pos-line { display: flex; justify-content: space-between; align-items: baseline; height: 1.45em; font: 400 .95em/1.45 var(--mono); font-variant-numeric: tabular-nums; }
+  & .qlf-pos-amt { color: var(--soft); }
+  & .qlf-pos-amt.is-held { color: var(--sheet-ink); }
+  /* a tile that just changed: a wash of the category colour that fades (none under reduced motion) */
+  & .qlf-state-tile.qlf-pulse { animation: qlf-pulse .7s ease-out; }
+  @media (prefers-reduced-motion: reduce) { & .qlf-state-tile.qlf-pulse { animation: none; } }
+  @media (max-width: 560px) {
+    /* one column: every line in a tile is nowrap, so each tile's height is still fixed */
+    & .qlf-state-tiles { grid-template-columns: minmax(0, 1fr); }
+    & .qlf-state-body { height: auto; }
+  }
+
+  /* the log: a fixed window, so a long session never moves the page */
+  & .qlf-audit-log { box-sizing: border-box; height: 220px; overflow-y: auto; padding: 8px 12px; border: 1px solid var(--rule); background: var(--tint); font: 400 .9em/1.5 var(--mono); font-variant-numeric: tabular-nums; scrollbar-width: thin; }
+  & .qlf-audit-log:focus-visible { outline: 2px solid var(--sheet-ink); outline-offset: 2px; }
+  /* the text drops under the time and verdict where it would be squeezed into a narrow column (a phone) */
+  & .qlf-audit-line { display: flex; flex-wrap: wrap; gap: 0 10px; align-items: baseline; padding: 1px 0; }
+  & .qlf-audit-ts { flex: none; color: var(--soft-tint); } /* the log's ground is --tint */
+  & .qlf-audit-verdict { flex: none; padding: 0 5px; border: 1px solid currentColor; line-height: 1.35; }
+  & .qlf-audit-line.is-rejected .qlf-audit-verdict { background: var(--c); border-color: var(--c); color: var(--cat-ink); }
+  & .qlf-audit-text { flex: 1 1 16em; min-width: 0; overflow-wrap: anywhere; }
+
+  & .qlf-risk-bottom { display: grid; gap: 14px; }
+  & .qlf-risk-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+  /* the one control that can trip the kill switch: filled with the category colour among outlined ones.
+     :where() keeps it at the plain button's weight, so hover and focus (base.css) still fill it with ink. */
+  & .qlf-risk-btn-warn:where(.qla-btn) { background: var(--c); border-color: var(--c); color: var(--cat-ink); }
+  /* killed: buys still click (the gate logs the rejection), so they keep their full contrast and read as refused
+     by a struck label and a dashed outline (the other themes' opacity would put them under AA) */
+  & .qlf-is-killed [data-buy] { border-style: dashed; text-decoration: line-through; }
+  @media (max-width: 560px) {
+    /* a fixed grid, so the rows do not change with the phone's width */
+    & .qlf-risk-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    & .qlf-risk-buttons .qla-btn { padding-inline: 6px; }
+  }
+}
+@keyframes qlf-pulse { from { background: color-mix(in srgb, var(--c) 45%, var(--sheet)); } }

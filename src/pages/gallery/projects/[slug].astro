@@ -13,6 +13,18 @@ import Motif from '../../../components/gallery/Motif.astro';
 import { categoryOf, paintingOf } from '../../../data/gallery';
 import { paperOf } from '../../../lib/gallery/art';
 import '../../../styles/gallery/article.css';
+// the article widgets' look (base.css first: the frame and controls every family shares)
+import '../../../styles/gallery/widgets/base.css';
+import '../../../styles/gallery/widgets/bqst.css';
+import '../../../styles/gallery/widgets/lcm.css';
+import '../../../styles/gallery/widgets/qla.css';
+import '../../../styles/gallery/widgets/qla2.css';
+import '../../../styles/gallery/widgets/qlf.css';
+import '../../../styles/gallery/widgets/qls.css';
+import '../../../styles/gallery/widgets/mle.css';
+import '../../../styles/gallery/widgets/room.css';
+import '../../../styles/gallery/widgets/clickstream.css';
+import '../../../styles/gallery/widgets/soundfeel.css';
 
 // Copied exactly from classic's projects/[slug].astro: every entry gets a page (unlisted ones stay reachable by
 // URL), and `ordered`, which drives previous/next, holds listed entries only, so no listed page links an
