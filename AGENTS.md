@@ -653,6 +653,11 @@ never copy their data (`src/data/shared-data.test.ts` fails on a copied literal)
   URLs; `components/gallery/Prose.astro` rewrites them at build time to the
   gallery page (`lib/gallery/prose-links.ts`), and gives a link with no gallery
   page (a download, another theme) `data-astro-reload`.
+- Nothing in a served page may be wider than a phone until a script fixes it:
+  Chromium on a phone abandons the router's view transition into a page that
+  overflows sideways (uncaught "Transition was aborted because of invalid
+  state"). So Prose.astro, not article.ts, puts each table in its `.pp-table`
+  scroll box.
 - Page changes are the ClientRouter's; native cross-document transitions stay
   off (`@view-transition { navigation: none }` in `shared.css`). No
   `view-transition-name` on anything that animates itself across a swap.

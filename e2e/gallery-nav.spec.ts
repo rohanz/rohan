@@ -365,7 +365,9 @@ test.describe('where the bars sit', () => {
         await page.goto(path);
         const r = await page.evaluate(() => {
           const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
-          const W = innerWidth, H = innerHeight, cw = document.documentElement.clientWidth;
+          // cw: the width the page lays out in. Not clientWidth: with a classic scrollbar (macOS "Automatic" with a mouse
+          // attached) headless Chromium reports the full 1280 there while scrollbar-gutter: stable keeps 15px of it.
+          const W = innerWidth, H = innerHeight, cw = document.documentElement.getBoundingClientRect().width;
           const gap = Math.min(32, Math.max(20, W * 0.022));
           const m = Math.max(28, H * 0.11);
           const ms = Math.max(28, Math.min(m, (W - 2 * gap - 1000) / 2));
