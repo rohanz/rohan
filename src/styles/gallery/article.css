@@ -136,9 +136,12 @@ html.theme-gallery {
   &[data-palette="dusk"] .pp-prose .gloss-term:not(:hover, :focus-visible, [aria-describedby]) { color: var(--cat-ink); }
   /* The note (src/lib/chrome/glossary.ts places it, fixed, inside the term's column). Never wider than that
      column: article.ts keeps --col at a paragraph's width. The sheet's colours, inverted. */
+  /* The note grows with the window as the body text does (about 15px at 1280, 18px from 1700); it hangs from
+     <body>, outside the sheet, so it cannot read --fs and repeats the slope. Its width is in em to keep the
+     same line length at every size. */
   .gloss-tooltip {
-    position: fixed; z-index: 50; width: max-content; max-width: min(21rem, var(--col, 21rem)); padding: 12px 15px 13px;
-    background: #1a1a1a; color: #faf8f4; font: 400 14px/1.45 var(--grot); letter-spacing: -.005em; text-wrap: pretty;
+    position: fixed; z-index: 50; width: max-content; max-width: min(22.5em, var(--col, 22.5em)); padding: .8em 1em .87em;
+    background: #1a1a1a; color: #faf8f4; font: 400 clamp(15px, 3.5px + .9vw, 18px)/1.45 var(--grot); letter-spacing: -.005em; text-wrap: pretty;
     pointer-events: none; overflow: hidden; opacity: 0; visibility: hidden; transition: opacity .12s linear, visibility .12s;
   }
   &[data-palette="dusk"] .gloss-tooltip { background: var(--ink); color: var(--alt); }
