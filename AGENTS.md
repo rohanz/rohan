@@ -599,6 +599,27 @@ Reuse the site's modules (content collection, `projectNav`, `project-links`,
 `project-og`, `lib/chrome/*`, `lib/visuals/*`, `src/data/*`) by importing them;
 never copy their data (`src/data/shared-data.test.ts` fails on a copied literal).
 
+**What the shared files give a page.**
+- `styles/gallery/shell.css` starts with the contract for pages: the measure
+  (`--page-gap`, `--page-m`, `--page-ms`, `--panel-h`, `--music-col`, `--bar-m`,
+  `--bar-h`; read them, never redefine them), arrival (`html.arrive`, blocks
+  marked `[data-arrive]` with their order in `--i`), and where the bars sit by
+  `html[data-page]`. "Desktop" is `(min-width: 1101px) and (min-height: 600px)`.
+- `styles/gallery/shared.css`: base, focus ring, category colours (`--cat-*`,
+  `[data-cat]` sets `--c`), line drawings (`.motif`, drawn by `--dash`),
+  `.painting`/`.plate`/`.ph`, and the panel pages' box (`.pg`, `.pn`, `.pg-trio`,
+  `.pg-cover`, `.pg-btn`, type classes) for projects, write-ups and about.
+- Paintings: `components/gallery/GalleryPicture.astro` (`name`, `alt`, a real
+  `sizes`, `loading`, `fetchpriority`, `plate`) over `lib/gallery/art.ts`
+  (AVIF/WebP at 480, 800 and full width made by `astro:assets`, paper colour and
+  blurred preview sampled with sharp). Masters: `src/assets/gallery/art/<name>.jpg`.
+  A picture in a layout CSS hides must be `loading="lazy"`. Each painting costs
+  build time (about 27 s cold for all 24).
+- Data: `src/data/gallery.ts` (painting titles, project and song paintings,
+  categories, card lines), every lookup tolerant of a missing entry. It imports
+  `art.ts`, which imports sharp: use both in `.astro` frontmatter only, never from
+  a browser script.
+
 **Rules.**
 - Listing: `[slug].astro` uses classic's `getStaticPaths` unchanged (every entry
   built, `ordered` = listed only), and every list reads `unlisted` from the
@@ -640,8 +661,10 @@ on button-down (pointerdown; Enter strikes at the key) and the page's chord or a
 write-up's bloom starts 100 ms after the release, from the same audio context.
 
 **Ownership while it is built.** One integrator owns and commits the shared files:
-`GalleryLayout.astro`, `styles/gallery/{tokens,shared}.css`, `src/data/gallery.ts`,
-`e2e/gallery-helpers.ts`, `e2e/gallery-site.spec.ts`, `package.json`,
+`GalleryLayout.astro`, `styles/gallery/{tokens,shared,shell}.css`, the shell
+(`components/gallery/{Bar,Foot,ThemeMenu,GalleryPicture}.astro`,
+`scripts/gallery/shell.ts`), `src/data/gallery.ts`, `src/lib/gallery/*`,
+`e2e/gallery-helpers.ts`, `e2e/gallery-{site,nav}.spec.ts`, `package.json`,
 `playwright.config.ts`, `astro.config.mjs` and this file. A page slice owns its
 route, its components, its sheet, its script and its spec, and asks the
 integrator for changes to shared files. Only the integrator runs `npm run build`
