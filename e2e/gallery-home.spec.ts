@@ -430,6 +430,27 @@ test.describe('arrival', () => {
     await page.waitForTimeout(1200);
     expect(await stopsSent(page)).toEqual([{ forward: true, opens: true, group: 1 }]);
   });
+
+  // Was broken in WebKit: home measured its stops before the router's newly added stylesheet applied, and the
+  // stage then followed the scroll at a seventh of its pace; and in both engines the restored scroll glided from
+  // the top through every stop, each one announced.
+  test('back to home by the router: the page jumps to where it was, and the stage shows that stop and follows on', async ({ page }) => {
+    await recordStops(page);
+    await open(page);
+    await jumpTo(page, 3);
+    await page.click('.bar nav a[href="/gallery/about"]');
+    await page.waitForURL(/\/gallery\/about/);
+    await page.waitForTimeout(600);
+    await page.evaluate(() => { (window as unknown as { __stops: unknown[] }).__stops = []; });
+    await page.goBack();
+    await page.waitForURL((u) => u.pathname === '/gallery' || u.pathname === HOME);
+    await page.waitForTimeout(900);
+    expect(await at(page)).toMatchObject({ shown: 3, page: 3 });
+    expect(await stopsSent(page), 'no stop passed on the way').toEqual([]);
+    await page.keyboard.press('PageDown');
+    await page.waitForTimeout(1200);
+    expect(await at(page)).toMatchObject({ shown: 4, page: 4 });
+  });
 });
 
 test.describe("first screen's bottom bar and chip", () => {
@@ -558,6 +579,7 @@ test.describe('stacked', () => {
         stage: getComputedStyle(document.querySelector('.stage')!).display,
         snap: getComputedStyle(document.documentElement).scrollSnapType,
         wide: document.documentElement.scrollWidth > innerWidth,
+        endDrawing: document.querySelector('.stop:last-of-type .cover-end .motif')!.getBoundingClientRect().height,
         stops: [...document.querySelectorAll('.stop')].map((s) => ({
           panels: s.querySelectorAll(':scope > .trio > .frame').length,
           plate: !!s.querySelector('.plate')?.textContent?.trim(),
@@ -567,6 +589,7 @@ test.describe('stacked', () => {
       expect(r.stage).toBe('none');
       expect(r.snap).toMatch(/^none/);
       expect(r.wide, 'nothing wider than the window').toBe(false);
+      expect(r.endDrawing, 'the closing screen\'s drawings are not a strip of empty colour').toBeGreaterThan(100);
       // a category's first stop has its cover too; every project stop its plate and "k / 2"
       expect(r.stops.map((s) => s.panels).join()).toBe('3,3,2,3,2,3,2,3,2,3');
       expect(r.stops.slice(1, 9).every((s, k) => s.plate && s.count === `${(k % 2) + 1} / 2`)).toBe(true);
