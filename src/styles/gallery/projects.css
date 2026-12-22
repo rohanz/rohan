@@ -53,7 +53,10 @@ html.theme-gallery {
     background: var(--ground); color: var(--ink);
   }
   @media (max-width: 700px) { /* a phone: one line, scrolled sideways */
-    & .pj .pj-filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-top: 9px; margin-inline: calc(var(--m) * -1); padding-inline: var(--m); }
+    & .pj .pj-filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-block: 0; margin-inline: calc(var(--m) * -1); padding-inline: var(--m); }
+    /* each word a 40px tall target for a finger (it was 25px); the row's own padding moved into the links, so
+       the row is as tall as before */
+    & .pj .pj-filters a { padding-block: 10px; }
   }
   & .pj-cover { display: flex; flex-direction: column; gap: 22px; }
   & .pj-motifs { display: none; }

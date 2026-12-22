@@ -175,6 +175,8 @@ html.theme-gallery {
   /* 1.4: about 1.1px at 16px, the weight of the 400 text beside it */
   & .sitefoot nav svg { width: .5em; height: .5em; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.4; }
   @media (max-width: 600px) { & .sitefoot, & .sitefoot nav { justify-content: flex-start; } }
+  /* a finger: each link a 40px tall target (it was 18px), the rows touching instead of 6px apart */
+  @media (pointer: coarse) { & .sitefoot nav { row-gap: 0; } & .sitefoot nav a { padding-block: 11px; } }
 
   /* The palette switch: cells that touch inside one hairline, square. Each cell is painted in its own palette
      (it carries data-palette); the current one has the filled dot, the other a ring. The dot keys on <html>'s
