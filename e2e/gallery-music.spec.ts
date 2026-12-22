@@ -198,6 +198,41 @@ test.describe('gallery music, side by side', () => {
     await page.waitForFunction(() => [...document.querySelectorAll('audio')].map((a) => a.paused).join() === 'true,true,false,true');
   });
 
+  test('a snippet that failed to load plays at the next press once it can', async ({ page }) => {
+    let down = true; // the server away for the first press (a restart, a dropped connection)
+    await page.route('**/*.mp3', (r) => (down ? r.abort('connectionrefused') : r.continue()));
+    await open(page);
+    await page.locator('[data-play]').click();
+    await page.waitForFunction(() => document.querySelector('audio')!.error !== null);
+    await expect.poll(() => pressed(page)).toBe('false');
+    down = false;
+    await page.locator('[data-play]').click();
+    await page.waitForFunction(() => document.querySelector('audio')!.currentTime > 0.3, null, { timeout: 5000 });
+    expect(await pressed(page)).toBe('true');
+  });
+
+  test('a second choice while the page still glides to the first is kept', async ({ page }) => {
+    await open(page);
+    await page.locator('[data-play]').click();
+    await expect.poll(() => pressed(page)).toBe('true');
+    // two Down presses, the second while the glide to song 1 is under way (scroll-snap-stop stops that second
+    // glide at song 1's stop, and the page used to take song 1 back)
+    await page.locator('[data-go][data-i="0"]').focus();
+    await page.keyboard.press('ArrowDown');
+    await page.waitForFunction(() => scrollY > innerHeight * 0.3);
+    await page.keyboard.press('ArrowDown');
+    await at(page, 2, 'two quick presses of Down');
+    await page.waitForTimeout(400);
+    expect(await page.evaluate(() => [...document.querySelectorAll('audio')].map((a) => a.paused).join())).toBe('true,true,false,true');
+    // the same with the mouse: a title, then another before the page arrives
+    await page.locator('[data-go][data-i="0"]').click();
+    await at(page, 0, 'back to the first title');
+    await page.locator('[data-go][data-i="1"]').click();
+    await page.waitForFunction(() => scrollY > innerHeight * 0.3);
+    await page.locator('[data-go][data-i="3"]').click();
+    await at(page, 3, 'a second title clicked during the glide');
+  });
+
   test('reduced motion: the same stops, a chosen title at once, the drawings stay on the resting picture', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await steady(page);

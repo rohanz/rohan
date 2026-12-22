@@ -203,7 +203,10 @@ function init() {
     show(Math.round(p));
   }
   function rest() {
-    if (goal !== null) land();
+    // A second choice made while the page still glides to the first can stop short, on a stop between
+    // (scroll-snap-stop: always): soon after a choice its glide is started again, as on home.
+    if (goal !== null && performance.now() - chosen < CLICK_WINS && Math.abs((where() ?? goal) - goal) >= 0.01) (track!.children[goal] as HTMLElement).scrollIntoView();
+    else if (goal !== null) land();
     else if (playing && playing.i !== cur) start(cur);
   }
   function follow() {
@@ -324,6 +327,9 @@ function init() {
     const resume = !playing;
     pause();
     const audio = audios[i];
+    // An element whose file failed to load (a dropped connection, the server restarting) refuses every later
+    // play() until it is loaded again: without this the song stayed silent until the page was reloaded.
+    if (audio.error) audio.load();
     player(i);
     ctx?.resume().catch(() => {}); // refused: play() is refused too, and its catch puts the button back
     if (!resume || audio.ended) audio.currentTime = 0;
