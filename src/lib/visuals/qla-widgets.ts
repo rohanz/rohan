@@ -33,6 +33,26 @@ export interface QlaWidgetOptions extends QuantlabWidgetOptions {
    * it so the before/after captions sit on one line in its narrower column.
    */
   gateBeforeTitle?: (untraceable: number) => string;
+  /** Optional: subscribe a redraw to palette switches; returns its unsubscribe.
+   *  Absent: the charts redraw only on resize. */
+  onThemeChange?: (redraw: () => void) => () => void;
+}
+
+/** Legend swatches: a palette with tones (gallery) leaves them to its stylesheet,
+ *  which draws each as the mark it names and follows a palette switch. */
+const swatchesFor = (options: QlaWidgetOptions) =>
+  options.palette().tones ? 'stylesheet' as const : options.legendSwatches;
+
+/** The narrowest a chart is drawn. Gallery's charts fit the column of a 320px
+ *  phone (its renderers thin their labels there), so they floor lower; the other
+ *  themes keep the floor they always had (`sizeChart`'s 280, the roster's 300). */
+const minWidth = (options: QlaWidgetOptions, floor?: number) =>
+  options.palette().tones ? 200 : floor;
+
+/** Redraw on resize, and on a palette switch where the theme reports one. */
+function redrawOnChange(requestDraw: () => void, options: QlaWidgetOptions, cleanups: Cleanups, observe?: Element) {
+  redrawOnResize(requestDraw, cleanups, observe);
+  if (options.onThemeChange) cleanups.push(options.onThemeChange(requestDraw));
 }
 
 const defaultGateBeforeTitle = (n: number) => `before: rejected by the gate, ${n} untraceable numbers`;
@@ -46,7 +66,7 @@ function initCompound(node: HTMLElement, options: QlaWidgetOptions, cleanups: Cl
   body.appendChild(legend([
     { cls: 'qlf-sw-series', label: 'survival curve', color: palette.qla.compoundCurve },
     { cls: 'qlf-sw-measured', label: 'measured models', color: palette.qla.compoundModelMarker },
-  ], options.legendSwatches));
+  ], swatchesFor(options)));
   const crossInput = crosshairInput(COMPOUND_CROSS_N, 'Step along the accuracy axis to read the survival curve');
   wrap.appendChild(crossInput);
   body.appendChild(wrap);
@@ -59,7 +79,7 @@ function initCompound(node: HTMLElement, options: QlaWidgetOptions, cleanups: Cl
 
   let cursor: number | null = null;
   const requestDraw = rafDraw(() => {
-    const { ctx, w } = sizeChart(canvas, options.sizeCanvas, COMPOUND_HEIGHT);
+    const { ctx, w } = sizeChart(canvas, options.sizeCanvas, COMPOUND_HEIGHT, minWidth(options));
     drawCompound(ctx, { w, palette: options.palette() }, cursor);
   }, cleanups);
 
@@ -77,7 +97,7 @@ function initCompound(node: HTMLElement, options: QlaWidgetOptions, cleanups: Cl
   }
 
   attachCrosshair(canvas, crossInput, COMPOUND_CROSS_N, 44, 14, setCursor);
-  redrawOnResize(requestDraw, cleanups, wrap);
+  redrawOnChange(requestDraw, options, cleanups, wrap);
   setCursor(null);
 }
 
@@ -290,7 +310,7 @@ function initRoster(node: HTMLElement, roster: Roster, options: QlaWidgetOptions
     { cls: 'qla-sw-good', label: 'traced to evidence' },
     { cls: 'qla-sw-bad', label: 'failed the gate' },
     { cls: 'qlf-sw-plain', label: 'plain text: not a claim (years, ids)' },
-  ], options.legendSwatches));
+  ], swatchesFor(options)));
 
   const memoPane = el('div', 'qla-memo qla-roster-memo');
   memoPane.setAttribute('tabindex', '0');
@@ -366,7 +386,7 @@ function initRoster(node: HTMLElement, roster: Roster, options: QlaWidgetOptions
   }
 
   const requestDraw = rafDraw(() => {
-    const { ctx, w } = sizeChart(canvas, options.sizeCanvas, ROSTER_HEIGHT, 300);
+    const { ctx, w } = sizeChart(canvas, options.sizeCanvas, ROSTER_HEIGHT, minWidth(options, 300));
     drawRoster(ctx, { w, palette: options.palette() }, models, TEACHER, selected);
     canvas.setAttribute('aria-label',
       `Cited-pass rate by model in training order, teacher at ${TEACHER}% for reference. Selected: ${models[selected].name} at ${models[selected].passRate}.`);
@@ -400,6 +420,7 @@ function initRoster(node: HTMLElement, roster: Roster, options: QlaWidgetOptions
   };
   window.addEventListener('resize', onResize);
   cleanups.push(() => window.removeEventListener('resize', onResize));
+  if (options.onThemeChange) cleanups.push(options.onThemeChange(requestDraw));
   selectModel(selected);
 }
 
@@ -425,14 +446,14 @@ function initQuant(node: HTMLElement, options: QlaWidgetOptions, cleanups: Clean
     { cls: 'qla-sw-weight', label: 'weight', color: palette.qla.quantDot },
     { cls: 'qlf-sw-series', label: 'important weight', color: palette.qla.quantImportant },
     { cls: 'qlf-sw-rung', label: 'rung (quantization level)', color: palette.ink(0.4) },
-  ], options.legendSwatches));
+  ], swatchesFor(options)));
 
   const { wrap, canvas } = chartCanvas('Number line of weight values split into three blocks, each with its own evenly spaced ladder of three quantization rungs. In the naive state each ladder is fitted to minimize average error and the important weights sit visibly off-rung. In the calibrated state the same ladders are refitted with importance-weighted error, so blocks holding important weights shift their scale and offset to land those weights near rungs, at the cost of larger error on the same blocks’ unimportant weights.');
   body.appendChild(wrap);
   body.appendChild(el('p', 'qlf-chip-note', 'dashed lines divide the blocks · simplified; real blocks hold 32 weights'));
 
   const requestDraw = rafDraw(() => {
-    const { ctx, w } = sizeChart(canvas, options.sizeCanvas, QUANT_HEIGHT);
+    const { ctx, w } = sizeChart(canvas, options.sizeCanvas, QUANT_HEIGHT, minWidth(options));
     drawQuant(ctx, { w, palette: options.palette() }, blocks, LEVELS, LADDERS[mode]);
   }, cleanups);
 
@@ -448,7 +469,7 @@ function initQuant(node: HTMLElement, options: QlaWidgetOptions, cleanups: Clean
 
   naiveBtn.addEventListener('click', () => setMode('naive'));
   calBtn.addEventListener('click', () => setMode('calibrated'));
-  redrawOnResize(requestDraw, cleanups, wrap);
+  redrawOnChange(requestDraw, options, cleanups, wrap);
   setMode('naive');
 }
 

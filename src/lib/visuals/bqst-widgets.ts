@@ -31,6 +31,10 @@ export interface BqstAudioDemoOptions {
   dpr: () => number;
   /** Slide a separate playhead line over the progress fill (transit, classic). */
   playhead?: boolean;
+  /** Called when the takes fail to load (gallery sounds its error from it). */
+  onLoadError?: () => void;
+  /** Optional: subscribe a redraw to palette changes (the waveform is a canvas). Absent: drawn once per paint/resize as before. */
+  onThemeChange?: (redraw: () => void) => () => void;
 }
 
 type LabType = 'eq' | 'transfer' | 'harmonics' | 'aliasing' | 'match';
@@ -297,7 +301,14 @@ export function initBqstDspLab({ root, palette, sizeCanvas, onThemeChange }: Bqs
   }, { rootMargin: `${window.innerHeight}px 0px` });
   if (paintObserver) slots.forEach((slot) => paintObserver.observe(slot.node));
   else { slots.forEach((slot) => paintable.add(slot)); requestBqstDraw(); }
-  const unsubscribeRedraw = onThemeChange?.(() => { fullRedraw = true; requestBqstDraw(); });
+  // Gallery's legend keys carry palette colours (strokes, legendForBqstVisual), so
+  // a palette change rebuilds them; other themes keep the markup built at mount.
+  const legends = slots.map((slot) => ({ slot, node: slot.node.querySelector<HTMLElement>('.bqst-legend') }));
+  const unsubscribeRedraw = onThemeChange?.(() => {
+    if (palette().tones) legends.forEach(({ slot, node }) => { if (node) node.innerHTML = legendForBqstVisual(slot.type, palette()); });
+    fullRedraw = true;
+    requestBqstDraw();
+  });
   let resizeTimer: number | undefined;
   const onResize = () => { clearTimeout(resizeTimer); resizeTimer = window.setTimeout(() => { fullRedraw = true; requestBqstDraw(); }, 150); };
   window.addEventListener('resize', onResize);
@@ -635,6 +646,7 @@ export function initBqstAudioDemo(options: BqstAudioDemoOptions): () => void {
     onLoadError() {
       root.classList.add('is-error');
       playButton.removeAttribute('aria-busy');
+      options.onLoadError?.();
     },
     onPlayStateChange(isPlaying) {
       requestMeterFrame();
@@ -753,9 +765,11 @@ export function initBqstAudioDemo(options: BqstAudioDemoOptions): () => void {
   });
   const onResize = () => { drawWaveform(); requestMeterFrame(); };
   window.addEventListener('resize', onResize);
+  const unsubscribeRedraw = options.onThemeChange?.(() => drawWaveform());
 
   return () => {
     if (meterFrameId !== null) cancelAnimationFrame(meterFrameId);
+    unsubscribeRedraw?.();
     paintObserver?.disconnect();
     loadObserver?.disconnect();
     if (waveFadeId) cancelAnimationFrame(waveFadeId);

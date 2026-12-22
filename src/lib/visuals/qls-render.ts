@@ -1,7 +1,11 @@
 // Canvas renderer for the quantlab-systems article. Pure drawing: the caller
 // owns DOM, sizing, palette selection and animation state.
+//
+// A palette with `tones` (gallery) is drawn by `drawLadderToned` instead, so
+// the other themes' calls stay exactly as they were. A change to the ladder's
+// layout or what it shows must be made in both.
 
-import type { VisualPalette } from './palette';
+import type { VisualPalette, VisualTones } from './palette';
 import type { Book, LobOp, LobTrade } from './qls-lob';
 
 export interface QlsDrawOptions { w: number; palette: VisualPalette }
@@ -62,6 +66,7 @@ export function drawLadder(
   before: Book,
   op: LobOp,
 ): void {
+  if (palette.tones) { drawLadderToned(ctx, w, palette, palette.tones, book, trades, before, op); return; }
   const h = LADDER_HEIGHT;
   ctx.clearRect(0, 0, w, h);
   const rows = rowsFor(book, before);
@@ -185,4 +190,153 @@ export function drawLadder(
   ctx.fillStyle = palette.ink(0.45);
   const open = book.openOrders();
   ctx.fillText(`${open} order${open === 1 ? '' : 's'} resting`, w - 4, h - 10);
+}
+
+/**
+ * The ladder for a toned palette. Buy and sell are told apart by side, by the
+ * column headers and by form: a resting buy is a filled block of the accent's
+ * area colour, a resting sell an outline (the theme's legend draws the same
+ * four marks). Figures are in the figures face.
+ */
+function drawLadderToned(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  palette: VisualPalette,
+  t: VisualTones,
+  book: Book,
+  trades: LobTrade[],
+  before: Book,
+  op: LobOp,
+): void {
+  const c = palette.qlf;
+  const h = LADDER_HEIGHT;
+  ctx.clearRect(0, 0, w, h);
+  const rows = rowsFor(book, before);
+  const pad = { t: 46, b: 26 };
+  const midW = Math.min(58, Math.max(40, w * 0.13));
+  const cx = w / 2;
+  const half = cx - midW / 2 - 8;
+  const rowH = Math.min(26, (h - pad.t - pad.b) / Math.max(rows.length, 1));
+  const maxQty = Math.max(16, ...rows.map((r) => Math.max(r.bidQty + r.bidFilled, r.askQty + r.askFilled)));
+
+  const ui = palette.fonts.ui;
+  const mono = palette.fonts.figures ?? ui;
+  const buyFill = c.bookBuy ?? t.fill;
+  const sellLine = c.bookSell ?? t.line;
+  const onFill = c.onFill ?? t.ink;
+  ctx.textBaseline = 'middle';
+
+  // column headers
+  ctx.font = `400 11px ${ui}`;
+  ctx.fillStyle = t.soft;
+  ctx.textAlign = 'right';
+  ctx.fillText('BUYERS WAITING', cx - midW / 2 - 8, 16);
+  ctx.textAlign = 'left';
+  ctx.fillText('SELLERS WAITING', cx + midW / 2 + 8, 16);
+  ctx.textAlign = 'center';
+  ctx.fillText('PRICE', cx, 16);
+
+  const bestBid = book.bestBid();
+  const bestAsk = book.bestAsk();
+  const rowY = (i: number) => pad.t + i * rowH + rowH / 2;
+  const barH = Math.round(rowH * 0.7);
+
+  // the spread band, between best bid and best ask, under the prices; its size
+  // is in the footer (a label here collides with the price gutter)
+  if (bestBid !== null && bestAsk !== null) {
+    const bidRow = rows.findIndex((r) => r.price === bestBid);
+    const askRow = rows.findIndex((r) => r.price === bestAsk);
+    const y0 = pad.t + (askRow + 1) * rowH;
+    const y1 = pad.t + bidRow * rowH;
+    if (y1 > y0) {
+      ctx.fillStyle = palette.ink(0.06);
+      ctx.fillRect(cx - midW / 2, y0, midW, y1 - y0);
+    }
+  }
+
+  rows.forEach((row, i) => {
+    const y = rowY(i);
+    const top = Math.round(y - barH / 2);
+    const isBest = row.price === bestBid || row.price === bestAsk;
+
+    ctx.fillStyle = isBest ? t.ink : t.soft;
+    ctx.font = `${isBest ? 500 : 400} 12px ${mono}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(String(row.price), cx, y);
+
+    const bar = (qty: number, filled: number, ids: number[], dir: -1 | 1, buy: boolean) => {
+      const x0 = Math.round(cx + dir * (midW / 2 + 6));
+      const len = qty ? Math.round(Math.max(6, (qty / maxQty) * half)) : 0;
+      const left = dir < 0 ? x0 - len : x0;
+      if (qty) {
+        if (buy) {
+          ctx.fillStyle = buyFill;
+          ctx.fillRect(left, top, len, barH);
+        } else {
+          ctx.strokeStyle = sellLine;
+          ctx.lineWidth = 1.25;
+          ctx.strokeRect(left + 0.625, top + 0.625, len - 1.25, barH - 1.25);
+        }
+        // the order that arrived this step, if it rested, gets a heavy ink outline
+        const arrived = op.kind === 'limit' && ids.includes(op.id);
+        if (arrived) {
+          ctx.strokeStyle = t.ink;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(left + 1, top + 1, len - 2, barH - 2);
+          ctx.fillStyle = t.ink;
+          ctx.font = `500 11px ${ui}`;
+          ctx.textAlign = dir < 0 ? 'right' : 'left';
+          ctx.fillText('new', dir < 0 ? left - 6 : left + len + 6, y);
+        }
+        ctx.fillStyle = buy ? onFill : t.ink;
+        ctx.font = `500 11px ${mono}`;
+        ctx.textAlign = dir < 0 ? 'right' : 'left';
+        ctx.fillText(String(qty), x0 + dir * 6, y);
+        const qtyW = ctx.measureText(String(qty)).width;
+        // queue, in the order they will be served, where it fits beside the quantity
+        const queue = ids.map((id) => `#${id}`).join(' ');
+        ctx.font = `400 11px ${mono}`;
+        ctx.globalAlpha = 0.7;
+        ctx.textAlign = dir < 0 ? 'left' : 'right';
+        if (len > qtyW + ctx.measureText(queue).width + 22) ctx.fillText(queue, dir < 0 ? left + 6 : left + len - 6, y);
+        ctx.globalAlpha = 1;
+      }
+      // the ghost: what rested here before the step and was eaten or cancelled,
+      // past the end of what survived
+      if (filled > 0) {
+        const gLen = Math.round(Math.max(6, (filled / maxQty) * half));
+        const gx = dir < 0 ? left - gLen : left + len;
+        ctx.save();
+        ctx.fillStyle = palette.ink(0.05);
+        ctx.fillRect(gx, top, gLen, barH);
+        ctx.setLineDash([3, 2]);
+        ctx.strokeStyle = palette.ink(0.55);
+        ctx.lineWidth = 1;
+        ctx.strokeRect(gx + 0.5, top + 0.5, gLen - 1, barH - 1);
+        ctx.restore();
+        ctx.fillStyle = t.soft;
+        ctx.font = `400 11px ${mono}`;
+        ctx.textAlign = 'center';
+        if (gLen > 22) ctx.fillText(`−${filled}`, gx + gLen / 2, y);
+      }
+    };
+
+    bar(row.bidQty, row.bidFilled, row.bidIds, -1, true);
+    bar(row.askQty, row.askFilled, row.askIds, 1, false);
+  });
+
+  // footer: what just happened; one line where both parts fit, else two
+  ctx.textAlign = 'left';
+  ctx.font = `400 12px ${ui}`;
+  ctx.fillStyle = t.soft;
+  const summary = trades.length
+    ? `${trades.length} trade${trades.length > 1 ? 's' : ''}: ${trades.map((tr) => `${tr.qty} at ${tr.price}`).join(' · ')}`
+    : 'no trades this step';
+  const spread = bestBid !== null && bestAsk !== null ? ` · spread ${bestAsk - bestBid}` : '';
+  const open = book.openOrders();
+  const resting = `${open} order${open === 1 ? '' : 's'} resting`;
+  const oneLine = ctx.measureText(summary + spread).width + ctx.measureText(resting).width + 24 <= w;
+  ctx.fillText(summary + spread, 0, oneLine ? h - 10 : h - 28);
+  ctx.textAlign = oneLine ? 'right' : 'left';
+  ctx.fillText(resting, oneLine ? w : 0, h - 10);
 }

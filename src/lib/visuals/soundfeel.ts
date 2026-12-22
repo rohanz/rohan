@@ -171,8 +171,9 @@ function canvasBox(label: string, height: (w: number) => number, draw: (ctx: Can
   return { wrap, canvas, redraw, measure };
 }
 
-function text(ctx: CanvasRenderingContext2D, p: VisualPalette, s: string, x: number, y: number, align: CanvasTextAlign = 'left', colour = p.ink(0.62)) {
-  ctx.font = `12px ${p.fonts.ui}`;
+/** `figure` marks a tick's number: set in the palette's figures face when it has one (gallery), else as any text. */
+function text(ctx: CanvasRenderingContext2D, p: VisualPalette, s: string, x: number, y: number, align: CanvasTextAlign = 'left', colour = p.tones?.soft ?? p.ink(0.62), figure = false) {
+  ctx.font = figure && p.fonts.figures ? `11px ${p.fonts.figures}` : `12px ${p.fonts.ui}`;
   ctx.fillStyle = colour;
   ctx.textAlign = align;
   ctx.textBaseline = 'alphabetic';
@@ -367,7 +368,7 @@ function mountStrike(node: HTMLElement, options: DemoOptions, player: Player, cl
     ctx.strokeStyle = p.qla.compoundCurve;
     ctx.stroke();
     const ms = seconds * 1000;
-    for (const t of msTicks(ms)) text(ctx, p, `${t}${t ? '' : ' ms'}`, (t / ms) * W, H - 3, t === 0 ? 'left' : t / ms > 0.95 ? 'right' : 'center');
+    for (const t of msTicks(ms)) text(ctx, p, `${t}${t ? '' : ' ms'}`, (t / ms) * W, H - 3, t === 0 ? 'left' : t / ms > 0.95 ? 'right' : 'center', undefined, true);
     drawRows(W, seconds);
   }
 
@@ -456,7 +457,8 @@ function mountFold(node: HTMLElement, options: DemoOptions, player: Player, clea
     ctx.stroke();
     // its own peak, and the loudest point in the first 5 ms
     const lines: Array<[number, string, string, number[]]> = [
-      [peakOf(s), p.ink(0.55), 'peak', [3, 3]],
+      // its label is text: gallery's quiet-text tone keeps it at AA, where ink(0.55) on its sheet is not
+      [peakOf(s), p.tones?.soft ?? p.ink(0.55), 'peak', [3, 3]],
       [peakOf(s, 0, Math.round((FIRST_MS / 1000) * SR)), p.ink(0.9), `first ${FIRST_MS} ms`, []],
     ];
     for (const [v, colour, label, dash] of lines) {
@@ -471,7 +473,7 @@ function mountFold(node: HTMLElement, options: DemoOptions, player: Player, clea
       text(ctx, p, label, W - r + 8, yy + 4, 'left', colour);
     }
     const ms = seconds * 1000;
-    for (const t of msTicks(ms)) text(ctx, p, `${t}${t ? '' : ' ms'}`, x(t / 1000), H - 3, t ? 'center' : 'left');
+    for (const t of msTicks(ms)) text(ctx, p, `${t}${t ? '' : ' ms'}`, x(t / 1000), H - 3, t ? 'center' : 'left', undefined, true);
   }
 
   pick.select(current);
