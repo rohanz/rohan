@@ -25,6 +25,10 @@ before — always confirm you're on the origin tip.
 - **blueprint** — a self-contained three.js Vite SPA in `themes/blueprint/`,
   built separately and served under `/blueprint/*`. Desktop-only by design
   (as is transit); classic serves mobile.
+- **gallery** (in progress, hidden) — Astro pages under `/gallery/*`
+  (`src/pages/gallery/`, `GalleryLayout.astro`). `noindex,nofollow`, canonical
+  to classic, out of the sitemap and `llms.txt`, and not yet in any other
+  theme's switch. See "Gallery theme" below.
 
 Theme switching is the theme-paths convention (`src/lib/theme-paths.ts`,
 pref key `site:themePref` via `src/lib/theme-switch.ts`). Classic rails/footer
@@ -566,3 +570,92 @@ statically with `PW_STATIC_BASE_URL`). If the working tree carries untracked
 WIP that breaks `astro check`, verify the build from a clean worktree of
 HEAD with `npm ci`, as the deploy will. Screenshot at 1440 and 2000+ plus
 iPhone 13 portrait and landscape before calling layout done.
+
+
+## Gallery theme
+
+A fourth theme at `/gallery/*`, being built in slices. Until it is linked from the
+other themes it is hidden: every page is `noindex,nofollow` with its canonical on
+the classic URL, the sitemap allowlist leaves it out, and nothing outside it
+links to it. It works on phones too (no phone redirect).
+
+**Namespace.** Everything gallery-only lives under these paths; nothing here is
+imported by another theme, and gallery imports no other theme's stylesheet.
+
+| What | Where |
+|---|---|
+| Routes | `src/pages/gallery/{index,about,music}.astro`, `src/pages/gallery/projects/{index,[slug]}.astro` |
+| Layout | `src/layouts/GalleryLayout.astro` (`<html class="theme-gallery" data-page>`) |
+| Components | `src/components/gallery/*.astro` |
+| Styles | `src/styles/gallery/*.css`, every rule under `html.theme-gallery` |
+| Scripts | `src/scripts/gallery/*.ts` |
+| Theme data | `src/data/gallery*.ts` (plus `gallery-music.json`) |
+| Build helpers | `src/lib/gallery/*.ts` |
+| Paintings | `src/assets/gallery/art/` |
+| Fonts | `public/fonts/gallery/` (Neue Montreal `.otf` as supplied, Geist Mono, Inter Tight) |
+| Browser tests | `e2e/gallery-*.spec.ts`, helpers in `e2e/gallery-helpers.ts` |
+
+Reuse the site's modules (content collection, `projectNav`, `project-links`,
+`project-og`, `lib/chrome/*`, `lib/visuals/*`, `src/data/*`) by importing them;
+never copy their data (`src/data/shared-data.test.ts` fails on a copied literal).
+
+**Rules.**
+- Listing: `[slug].astro` uses classic's `getStaticPaths` unchanged (every entry
+  built, `ordered` = listed only), and every list reads `unlisted` from the
+  collection. No theme-local allowlist. `e2e/gallery-site.spec.ts` checks the
+  built page set equals classic's and that no gallery page links an unlisted
+  write-up outside an article's own text (mark the prose container `data-prose`).
+- Palette: `data-palette="dawn|dusk"` on `<html>`, default dawn, stored in
+  localStorage `site:galleryPalette`. GalleryLayout's inline head script applies
+  it before paint, after every `astro:after-swap` and on a persisted `pageshow`.
+  The switch writes the key and sets `document.documentElement.dataset.palette`;
+  nothing else stores palette state. Tokens: `styles/gallery/tokens.css`.
+- Per-page root state (snap on home and music) keys on the server-rendered
+  `html[data-page]` (`home|projects|article|music|about`), never on a class a
+  script sets: `<html>` survives a swap with the new page's attributes.
+- Scripts: init on `astro:page-load`, clean up everything (listeners, observers,
+  timers, inline styles, classes) on `astro:before-swap`. The one exception is
+  the sound script, which lives for the visit.
+- Page changes are the ClientRouter's; native cross-document transitions stay
+  off (`@view-transition { navigation: none }` in `shared.css`). No
+  `view-transition-name` on anything that animates itself across a swap.
+- Theme menu links (to classic, transit, blueprint) are built with
+  `theme-paths.ts` (`defaultPathFor`, `transitPathFor`, `blueprintEntryFor`),
+  carry `data-astro-reload` and `data-theme-pref`, blueprint's also
+  `data-astro-prefetch="false"`; on a phone the menu offers classic only. They
+  make no sound.
+
+**Events.** Pages do not choose sounds. The sound script reads presses and
+hovers from the markup itself; a page dispatches an event on `document` only for
+what only it knows:
+
+| Event | Sent by | `detail` | Heard as |
+|---|---|---|---|
+| `gl:stop` | home, when a change of stop begins (not when placed without animation, on load or resize) | `{ forward: boolean, opens: boolean, group: number }`: stepping down the page; the stop is in another group than the one left; its group's index | a pair: a tick at once, the stop's strike 160 ms later |
+| `gl:error` | a widget whose audio failed to load (the BQST player) | `{ source: string }` | the error sound |
+| `sw-copied` | `lib/chrome/copy-lines.ts` (existing, shared with classic) | `{ ok: boolean }` | copy, or the error sound |
+
+Timing (by ear, to be confirmed on the router): a link to another page strikes
+on button-down (pointerdown; Enter strikes at the key) and the page's chord or a
+write-up's bloom starts 100 ms after the release, from the same audio context.
+
+**Ownership while it is built.** One integrator owns and commits the shared files:
+`GalleryLayout.astro`, `styles/gallery/{tokens,shared}.css`, `src/data/gallery.ts`,
+`e2e/gallery-helpers.ts`, `e2e/gallery-site.spec.ts`, `package.json`,
+`playwright.config.ts`, `astro.config.mjs` and this file. A page slice owns its
+route, its components, its sheet, its script and its spec, and asks the
+integrator for changes to shared files. Only the integrator runs `npm run build`
+(it rewrites `dist/`, which the privacy and sitemap tests read).
+
+**Running one gallery spec** against a dev server (pick a free port; 4321 is
+often taken by another checkout):
+
+```sh
+npx astro dev --port 4390
+PW_BASE_URL=http://localhost:4390 npx playwright test e2e/gallery-home.spec.ts
+```
+
+Specs that read `dist/` (`gallery-site.spec.ts`'s page-set test, the sitemap
+test) need a fresh build. Helpers: `VIEWPORTS` (1280×640, 1440×900, 2560×1300),
+`PHONE`/`PHONE_LANDSCAPE` (iPhone 13), `usePalette`/`setPalette`, `muteAudio`
+(WebKit/Firefox; Chromium is muted by the config).
