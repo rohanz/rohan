@@ -77,6 +77,31 @@ function init() {
   stopEls.forEach((el) => mid.observe(el));
   teardown.push(() => mid.disconnect());
 
+  // ---------- the stacked layout's progress line ----------
+  // Its fill is how far down the page the visitor is (--p, 0 to 1, one write per scroll event); its ticks sit
+  // where each stop comes under the menu bar (its scroll margin), as a share of the page's scroll, so they are
+  // as unevenly spaced as the stops are tall. Laid out again when the page changes height (paintings load).
+  // Nothing to do on the stage, which has the rail.
+  const track = home.querySelector<HTMLElement>('.track')!;
+  const marks = [...track.querySelectorAll<HTMLElement>('b')];
+  let span = 0;
+  const along = () => { if (span) track.style.setProperty('--p', Math.min(1, Math.max(0, scrollY / span)).toFixed(4)); };
+  const lay = () => {
+    span = track.offsetHeight ? Math.max(1, document.documentElement.scrollHeight - innerHeight) : 0;
+    if (!span) return;
+    marks.forEach((b, k) => {
+      const at = stopEls[k].offsetTop - parseFloat(getComputedStyle(stopEls[k]).scrollMarginTop);
+      b.style.setProperty('--i', Math.min(1, Math.max(0, at / span)).toFixed(4));
+    });
+    along();
+  };
+  lay();
+  on(window, 'scroll', along, { passive: true });
+  on(window, 'resize', lay);
+  const regrown = new ResizeObserver(lay);
+  regrown.observe(home);
+  teardown.push(() => regrown.disconnect());
+
   // ---------- the stop shown: the one mechanism everything on the stage hangs off ----------
   const frame = (name: string) => [...stage.querySelector(`[data-frame="${name}"]`)!.children] as HTMLElement[];
   const lefts = frame('left'), slides = frame('centre'), rights = frame('right');

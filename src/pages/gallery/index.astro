@@ -124,6 +124,10 @@ const painting = (s: (typeof stops)[number]) =>
       <a class="chip" href={`#${stops[1].id}`}><HomePill text="see work" down /></a>
       <a class="chip hint" href={`#${stops[2].id}`}><HomePill text="next" down /></a>
     </div>
+    {/* The stacked layout's progress line (home.css ".track", home.ts): the rail's idea, display only. Its fill
+        follows the scroll; a tick per stop where that stop comes under the menu bar. Hidden from assistive tech:
+        the menu bar and the page itself do the navigating. */}
+    <div class="track" aria-hidden="true"><i></i>{stops.map((s) => <b class:list={{ long: 'k' in s && s.k === 0 }}></b>)}</div>
   </div>
 </GalleryLayout>
 

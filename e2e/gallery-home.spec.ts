@@ -737,3 +737,42 @@ test.describe('stacked on a phone', () => {
     await context.close();
   });
 });
+
+test.describe('stacked progress line', () => {
+  for (const viewport of [{ width: 360, height: 740 }, { width: 768, height: 1024 }]) {
+    test(`${viewport.width}x${viewport.height}: hidden with the menu bar, follows the scroll, a faint tick until reached, clear of the panels, never pressed`, async ({ browser }) => {
+      const context = await browser.newContext({ ...PHONE, viewport });
+      const page = await context.newPage();
+      await open(page);
+      const track = page.locator('.home .track');
+      await expect(track).toHaveAttribute('aria-hidden', 'true');
+      expect(await track.evaluate((t) => getComputedStyle(t).opacity)).toBe('0');
+      await page.evaluate(() => document.getElementById('home-agents-2')!.scrollIntoView({ behavior: 'instant' }));
+      await page.waitForTimeout(700);
+      const r = await track.evaluate((t) => {
+        const alpha = (c: string) => +(c.match(/\/\s*([\d.]+)\)$/)?.[1] ?? 1);
+        const marks = [...t.querySelectorAll('b')];
+        return {
+          opacity: getComputedStyle(t).opacity, events: getComputedStyle(t).pointerEvents,
+          p: +t.style.getPropertyValue('--p'), share: scrollY / (document.documentElement.scrollHeight - innerHeight),
+          inked: marks.map((b) => (alpha(getComputedStyle(b).backgroundColor) > .99 ? 1 : 0)).join(''),
+          right: Math.max(...marks.map((b) => b.getBoundingClientRect().right), t.getBoundingClientRect().right),
+          panel: document.querySelector('.stop .leaf')!.getBoundingClientRect().left,
+        };
+      });
+      expect(r.opacity).toBe('1');
+      expect(r.events).toBe('none');
+      expect(Math.abs(r.p - r.share)).toBeLessThan(.001);
+      expect(r.inked, 'the first three stops reached, the rest ahead').toBe('1110000000');
+      expect(r.panel - r.right, 'clear of the panels').toBeGreaterThanOrEqual(4);
+      await context.close();
+    });
+  }
+
+  test('not on the stage', async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await open(page);
+    await expect(page.locator('.home .track')).toBeHidden();
+  });
+});
+

@@ -53,6 +53,7 @@ html.theme-gallery .home {
 
   .chip { display: none; }
   .rail { display: none; }
+  .track { display: none; }
 
   /* ---------- menu ----------
      Over the name a placing if the project has one, the name, its one line small beneath, "read more". A
@@ -161,6 +162,27 @@ html.theme-gallery .home {
   @media (max-width: 1100px), (max-height: 599px) {
     .stop { scroll-margin-top: calc(var(--bar-h) + 6px); }
   }
+  /* ---------- the progress line, stacked ----------
+     The rail's idea for a page that scrolls: a hairline fixed in the left margin under the menu bar, its fill how
+     far down the page is (--p, home.ts), a tick where each stop comes under the bar (--i), longer where a
+     category begins; a tick is the track's faint colour until the fill reaches it, as on the rail. Display
+     only, never pressed (the left edge is the phone's back swipe, and 14px is no target). It comes and goes
+     with the menu bar, so the first screen has neither. */
+  @media (max-width: 1100px), (max-height: 599px) {
+    .track {
+      display: block; position: fixed; z-index: 30; left: calc(var(--pad) / 2 - 5px); top: calc(var(--bar-h) + 12px); bottom: 24px;
+      width: 2px; color: var(--ink); pointer-events: none; transition: opacity .3s linear;
+    }
+    .track i { position: absolute; inset: 0; background: color-mix(in srgb, currentColor 22%, transparent); }
+    .track i::after { content: ""; position: absolute; inset: 0; background: currentColor; scale: 1 var(--p, 0); transform-origin: 0 0; }
+    .track b {
+      --r: clamp(0, (var(--p, 0) - var(--i, 0) + .001) * 1e6, 1);
+      position: absolute; left: 0; top: calc(var(--i, 0) * (100% - 2px)); width: 5px; height: 2px;
+      background: color-mix(in srgb, currentColor calc(22% + 78% * var(--r)), transparent);
+    }
+    .track b.long { width: 8px; }
+  }
+
   /* ---------- the first screen, stacked ----------
      As on the stage, the first screen is a cover with its contents: the card (painting, name, line) and the three
      ways in, all in the window without scrolling. On a tablet (700px wide and 600 tall, or more) the ways in are
@@ -394,3 +416,5 @@ html.theme-gallery .home {
   }
 }
 @keyframes gl-chip-arrow { 0%, 100% { translate: 0 0; } 50% { translate: 0 3px; } }
+/* the progress line comes and goes with the menu bar (shell.ts hides the bar on home's first screen) */
+html.theme-gallery .bar.is-off ~ main .home .track { opacity: 0; }
