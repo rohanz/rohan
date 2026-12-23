@@ -265,7 +265,7 @@ test('a page link strikes on button-down and the chord or bloom starts 100ms aft
     const from = await press('.bar nav a', nth);
     expect(await asked(page, from, { hovers: false }), `${path}, held: the strike only`).toEqual([STRIKE]);
     expect(playedIn(await heard(page), from)).toContain('notch-go');
-    gaps.push(await release(new RegExp(`${path}$`), arrive(path)));
+    gaps.push(await release(new RegExp(`${path}/$`), arrive(path)));
   }
   // a card: the write-up's note on the press, the bloom after the release
   let from = await press('.pj-card', 0);

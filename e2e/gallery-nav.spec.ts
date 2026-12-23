@@ -165,7 +165,7 @@ test.describe('menu bar', () => {
         const at = await press(page, to, on.at, delay);
         const got = await arrived(page, to, at, 2000);
         const down = page.log.find((e) => e.k === 'down' && e.at >= at - 5);
-        if (!got || down?.target !== new URL(PATH[to], 'http://x').pathname) {
+        if (!got || trim(down?.target ?? '') !== PATH[to]) {
           misses.push(`${from} -> ${to} at ${delay}ms (pressed at ${at - on.at}ms): navigated ${!!got}, pointerdown on ${down?.target}`);
         }
       }

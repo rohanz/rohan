@@ -893,7 +893,7 @@ test.describe('paintings while they load', () => {
     await expect.poll(async () => (await state(page)).opacity).toBe('1');
     await page.goto(HOME, { waitUntil: 'load' });
     expect((await state(page)).cls).toBe('');
-    await page.locator('a[href="/gallery/projects"]:visible').first().click();
+    await page.locator('a[href="/gallery/projects/"]:visible').first().click();
     await page.waitForURL(/\/gallery\/projects\/?$/);
     await page.goBack();
     await page.waitForURL(/\/gallery\/?$/);
