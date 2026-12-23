@@ -187,6 +187,19 @@ test.describe('desktop', () => {
     expect(await page.evaluate(() => !!document.activeElement!.closest('.stage') && !document.activeElement!.closest('[inert]'))).toBe(true);
   });
 
+  test('hovering the filled chip leaves its words the ground colour, in both palettes', async ({ page }) => {
+    for (const palette of ['dawn', 'dusk'] as Palette[]) {
+      await usePalette(page, palette);
+      await open(page);
+      const chip = page.locator('.stage .chip:not(.hint)');
+      const colour = () => chip.evaluate((el) => getComputedStyle(el).color);
+      const before = await colour();
+      await chip.hover();
+      await page.waitForTimeout(300); // past any colour transition
+      expect(await colour()).toBe(before);
+    }
+  });
+
   test('the chip\'s focus ring can be seen on the ground, in both palettes', async ({ page }) => {
     for (const palette of ['dawn', 'dusk'] as Palette[]) {
       await usePalette(page, palette);
