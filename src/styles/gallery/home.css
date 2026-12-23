@@ -156,6 +156,25 @@ html.theme-gallery .home {
   @media (max-width: 620px) {
     .cover-drawings { height: 56px; }
   }
+  /* Stacked, a stop reached by a link (a first-screen drawing, Back) lands under the fixed menu bar, not behind
+     it: the bar's height and the stop's 6px, so the panel sits 12px under the bar, the trio's own gap. */
+  @media (max-width: 1100px), (max-height: 599px) {
+    .stop { scroll-margin-top: calc(var(--bar-h) + 6px); }
+  }
+  /* Stacked in a short landscape window (a phone on its side): the card's painting, 3:2 across the whole width,
+     was taller than the window, so the first screen showed no name. Here the card fills the first screen with
+     the painting beside the name, in the columns the stops use from 700px (5fr / 4fr). The name keeps its width
+     to the text: 23cqw of the card on the stage, 10cqw here of a column about 4/9 as wide. (Not a tablet
+     across, 1024x768: there the card is far taller than the painting and the columns left a large blank.) */
+  @media (orientation: landscape) and (max-height: 599px) {
+    .card {
+      display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); grid-template-rows: 1fr auto; column-gap: 24px;
+      height: max(260px, 100svh - 2 * var(--pad));
+    }
+    .card .view { grid-area: 1 / 1 / 3 / 2; aspect-ratio: auto; margin: -12px 0 -12px -12px; }
+    .card .name { grid-area: 1 / 2; align-self: end; font-size: 10cqw; }
+    .card .bio { grid-area: 2 / 2; font-size: clamp(17px, 2.3cqw, 27px); }
+  }
 
   /* ================= side by side ================= */
   @media (min-width: 1101px) and (min-height: 600px) {

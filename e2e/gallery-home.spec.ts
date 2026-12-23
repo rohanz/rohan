@@ -4,7 +4,7 @@
 // Ported from the design prototype's tools/check-home.mjs; each check there guards something that was once
 // broken. Chromium is muted by playwright.config.ts.
 import { expect, test, type Page } from '@playwright/test';
-import { PHONE, VIEWPORTS, usePalette, setPalette, type Palette, contrastAudit } from './gallery-helpers';
+import { PHONE, PHONE_LANDSCAPE, VIEWPORTS, usePalette, setPalette, type Palette, contrastAudit } from './gallery-helpers';
 
 const HOME = '/gallery/';
 const LAPTOP = VIEWPORTS.laptop;
@@ -607,4 +607,39 @@ test.describe('stacked', () => {
       await expect(page.locator('.stop').nth(3)).toHaveClass(/\bin\b/);
     });
   }
+});
+
+test.describe('stacked on a phone', () => {
+  for (const [name, vp] of [['iPhone 13 landscape', PHONE_LANDSCAPE.viewport], ['667x375 (small, landscape)', { width: 667, height: 375 }], ['1280x560 (short)', { width: 1280, height: 560 }]] as const) {
+    test(`${name}: the first screen shows the name and the line under it, beside the painting`, async ({ page }) => {
+      await page.setViewportSize(vp);
+      await open(page);
+      const r = await page.evaluate(() => {
+        const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+        const card = box('.stop .card'), view = box('.stop .card .view'), name = box('.stop .card .name'), bio = box('.stop .card .bio');
+        return { h: innerHeight, card: card.right, cardBottom: card.bottom, view: view.right, name: [name.left, name.right], bio: bio.bottom };
+      });
+      expect(r.bio, 'the line ends inside the first screen').toBeLessThanOrEqual(r.h);
+      expect(r.cardBottom).toBeLessThanOrEqual(r.h);
+      expect(r.name[0], 'the name is beside the painting').toBeGreaterThanOrEqual(r.view);
+      expect(r.name[1], 'and inside the card').toBeLessThanOrEqual(r.card);
+    });
+  }
+
+  test('iPhone 13: a first-screen drawing scrolls its stop in under the menu bar, not behind it', async ({ browser }) => {
+    const context = await browser.newContext({ ...PHONE });
+    const page = await context.newPage();
+    await open(page);
+    await page.locator('.stop .cover-drawings a').first().tap();
+    await expect(page).toHaveURL(/#home-agents$/);
+    await expect.poll(() => page.evaluate(() => scrollY), { timeout: 3000 }).toBeGreaterThan(0);
+    await page.waitForTimeout(1200); // the smooth scroll
+    const r = await page.evaluate(() => ({
+      bar: document.querySelector('.bar')!.getBoundingClientRect().bottom,
+      panel: document.querySelector('#home-agents .leaf')!.getBoundingClientRect().top,
+    }));
+    expect(r.panel).toBeGreaterThanOrEqual(r.bar);
+    expect(r.panel - r.bar, 'about the trio\'s gap under the bar').toBeLessThanOrEqual(16);
+    await context.close();
+  });
 });
