@@ -29,6 +29,13 @@ const shots = (page: Page) => page.evaluate(() => Object.fromEntries([...documen
 const differ = (a: Record<string, string>, b: Record<string, string>, kinds: string[]) => kinds.filter((k) => a[k] !== b[k]);
 const ALL = ['wave', 'hist', 'freq', 'stereo', 'level', 'vu'], BUT_HIST = ALL.filter((k) => k !== 'hist'); // the waveform rests where the song was paused
 /** The spectrum is given a constant signal, so its live picture is one picture and "between" can be told. */
+/** The songs' output gains (music.ts, player()): the gain made just after each media element source. */
+const gains = (page: Page) => page.addInitScript(() => {
+  const A = AudioContext.prototype as any, B = BaseAudioContext.prototype as any, source = A.createMediaElementSource, gain = B.createGain;
+  let next = false; (window as any).__gains = [];
+  A.createMediaElementSource = function (...a: any[]) { next = true; return source.apply(this, a); };
+  B.createGain = function (...a: any[]) { const g = gain.apply(this, a); if (next) { next = false; (window as any).__gains.push(g); } return g; };
+});
 const steady = (page: Page) => page.addInitScript(() => { AnalyserNode.prototype.getFloatFrequencyData = function (out: Float32Array) { out.fill(-45); }; });
 
 test.describe('gallery music, side by side', () => {
@@ -123,13 +130,15 @@ test.describe('gallery music, side by side', () => {
     await expect.poll(() => pressed(page)).toBe('true');
     await expect.poll(() => current(page)).toBe(3);
 
-    // two songs chosen in one go while one plays: the first one's late `play` event must not stop the second
+    // two songs chosen in one go while one plays: the one playing stops, neither chosen starts
     await page.evaluate(() => { (document.querySelector('[data-go][data-i="0"]') as HTMLElement).click(); (document.querySelector('[data-go][data-i="1"]') as HTMLElement).click(); });
     await page.waitForTimeout(700);
     const quick = await page.evaluate(() => ({ sounding: [...document.querySelectorAll('audio')].filter((a) => !a.paused).map((a) => (a as HTMLElement).dataset.i), pressed: document.querySelector('[data-play]')!.getAttribute('aria-pressed') }));
-    expect(quick).toEqual({ sounding: ['1'], pressed: 'true' });
+    expect(quick).toEqual({ sounding: [], pressed: 'false' });
     expect(await current(page)).toBe(1);
-    expect(await drawing()).toBe(true);
+    expect(await drawing(), 'back at rest, the loop stops').toBe(false);
+    await page.locator('[data-play]').click();
+    await expect.poll(() => pressed(page)).toBe('true');
 
     // leaving the page stops the song and the loop
     await page.locator('.bar nav a[href$="/about/"], .bar nav a[href$="/about"]').first().click();
@@ -143,6 +152,7 @@ test.describe('gallery music, side by side', () => {
   test('a stop per song: one gesture one song, the ends, titles glide, a scroll stops what plays once at rest', async ({ page, browserName }) => {
     // Known engine difference (AGENTS.md, gallery "WebKit"): a single wheel event and End snap differently there.
     test.fail(browserName === 'webkit', 'WebKit snaps a single wheel event and End differently (scroll-snap-stop: always)');
+    await gains(page);
     await page.addInitScript(() => {
       (window as any).__started = [];
       document.addEventListener('play', (e) => (window as any).__started.push((e.target as HTMLElement).dataset.i), true);
@@ -196,23 +206,27 @@ test.describe('gallery music, side by side', () => {
     await expect.poll(paused).toBe('true,true,true,true');
     expect(await pressed(page)).toBe('false');
     expect(await page.evaluate(() => (window as any).__started), 'only the first was ever started').toEqual(['0']);
-    // a small scroll the snap pulls back leaves a song playing
+    // a small scroll the snap pulls back leaves a song playing, at full level once back
     await page.keyboard.press(' ');
     await expect.poll(paused).toBe('true,true,true,false');
     await wheel(page, -100);
     await at(page, 3, 'a notch up, pulled back');
     await page.waitForTimeout(400);
     expect(await paused()).toBe('true,true,true,false');
+    expect(await page.evaluate(() => (window as any).__gains.map((g: GainNode) => g.gain.value >= 0.99)), 'every song at full level').toEqual([true, true]);
     await wheel(page, -500);
     await at(page, 2, 'a scroll up while a song plays');
     await expect.poll(paused).toBe('true,true,true,true');
   });
 
-  test('a scroll to the next song stops the one playing and leaves the next one paused at its start', async ({ page }) => {
+  test('a scroll to the next song stops the one playing before it rests and leaves the next one paused at its start', async ({ page }) => {
     await open(page);
     await page.locator('[data-play]').click();
     await page.waitForFunction(() => document.querySelectorAll('audio')[0].currentTime > 0.3);
+    // when the button goes back to play, the page is still on its way to the next stop
+    const stoppedAt = page.evaluate(() => new Promise<number>((done) => new MutationObserver(() => done(scrollY / innerHeight)).observe(document.querySelector('[data-play]')!, { attributeFilter: ['aria-pressed'] })));
     await wheel(page, 500);
+    expect(await stoppedAt, 'stopped before the scroll comes to rest').toBeLessThan(0.99);
     await at(page, 1, 'a scroll while a song plays');
     // the first fades out (FADE, 150ms) and goes back to its start; the second was never started
     await page.waitForFunction(() => document.querySelectorAll('audio')[0].paused);
@@ -225,6 +239,21 @@ test.describe('gallery music, side by side', () => {
     await page.locator('[data-play]').click();
     await page.waitForFunction(() => document.querySelectorAll('audio')[1].currentTime > 0.2);
     expect(await page.evaluate(() => document.querySelectorAll('audio')[0].paused)).toBe(true);
+  });
+
+  test('a title chosen while a song plays stops it at once; play during the glide plays the chosen song', async ({ page }) => {
+    await open(page);
+    await page.locator('[data-play]').click();
+    await page.waitForFunction(() => document.querySelectorAll('audio')[0].currentTime > 0.3);
+    await page.locator('[data-go][data-i="2"]').click();
+    expect(await pressed(page), 'the button at once, not after the glide').toBe('false');
+    await page.waitForFunction(() => document.querySelectorAll('audio')[0].paused); // the 150ms fade
+    expect(await page.evaluate(() => scrollY < 2 * innerHeight), 'still gliding').toBe(true);
+    expect(await page.evaluate(() => { const a = document.querySelectorAll('audio'); return [a[0].currentTime, a[2].paused, a[2].currentTime]; })).toEqual([0, true, 0]);
+    await page.locator('[data-play]').click();
+    await at(page, 2, 'the glide to the chosen song');
+    await page.waitForFunction(() => document.querySelectorAll('audio')[2].currentTime > 0.2);
+    expect(await page.evaluate(() => [...document.querySelectorAll('audio')].map((a) => a.paused).join())).toBe('true,true,false,true');
   });
 
   test('a snippet that failed to load plays at the next press once it can', async ({ page }) => {
@@ -252,7 +281,9 @@ test.describe('gallery music, side by side', () => {
     await page.keyboard.press('ArrowDown');
     await at(page, 2, 'two quick presses of Down');
     await page.waitForTimeout(400);
-    expect(await page.evaluate(() => [...document.querySelectorAll('audio')].map((a) => a.paused).join())).toBe('true,true,false,true');
+    // a change of song stops the one playing and starts none
+    expect(await page.evaluate(() => [...document.querySelectorAll('audio')].map((a) => a.paused).join())).toBe('true,true,true,true');
+    expect(await pressed(page)).toBe('false');
     // the same with the mouse: a title, then another before the page arrives
     await page.locator('[data-go][data-i="0"]').click();
     await at(page, 0, 'back to the first title');
@@ -443,5 +474,19 @@ test('gallery music, on a phone: the links and the progress line reach 44px for 
   });
   expect(reach.pills).toEqual([true, true, true]);
   expect(reach.progress).toBeGreaterThanOrEqual(44);
+  await context.close();
+});
+
+test('gallery music, on a phone: a tapped title stops the song playing and waits, paused', async ({ browser }) => {
+  const context = await browser.newContext(phone);
+  const page = await context.newPage();
+  await open(page);
+  await page.locator('[data-play]').tap();
+  await page.waitForFunction(() => document.querySelectorAll('audio')[0].currentTime > 0.3);
+  await page.locator('[data-go][data-i="1"]').tap();
+  await page.waitForFunction(() => document.querySelectorAll('audio')[0].paused);
+  expect(await current(page)).toBe(1);
+  expect(await pressed(page)).toBe('false');
+  expect(await page.evaluate(() => { const a = document.querySelectorAll('audio'); return [a[0].currentTime, a[1].paused, a[1].currentTime]; })).toEqual([0, true, 0]);
   await context.close();
 });

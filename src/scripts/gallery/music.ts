@@ -1,8 +1,9 @@
 // The gallery music page (pages/gallery/music.astro, styles/gallery/music.css). The titles are a list; a press
-// on one makes it current (its cover, painting and details), and plays it if a song is playing. Side by side the
-// page is one scroll stop per song and the song follows the scroll; a scroll that comes to rest on another song
-// stops the one playing (faded out, back to its start) and leaves the new one paused (the owner's call: a
-// scroll is browsing, a title is a choice). The six drawings (music-draw.ts) show the
+// on one makes it current (its cover, painting and details). Side by side the page is one scroll stop per song
+// and the song follows the scroll. Any change of song while one plays (a title, the list's arrows, a scroll once
+// stops it, faded out and back to its start, and leaves the new one paused: only the play button (or Space)
+// starts a song (the owner's rule). A scroll fades it with the position, silent halfway to the next stop
+// (where the snap carries the page on), and stops it there, while the page still moves. The six drawings (music-draw.ts) show the
 // current song's resting picture (a stored moment of its snippet: src/data/music-rest.json and
 // gallery-music.json, made by tools/music-rest-data.mjs) and pass to the live signal while it plays.
 //
@@ -26,8 +27,7 @@ const STORED = galleryMusic.songs as Record<string, Stored>;
 /** Which song a scroll shows: home's rule and numbers (the change starts as the scroll does, LEAD of a stop
  *  past the one before; the direction turns only after TURN the other way). Keep the two pages alike. */
 const LEAD = 0.14, LEAD_PX = 130, TURN = 0.03;
-/** A song playing is stopped only once the scroll rests (ms without a scroll event) on another song: End, the
- *  scrollbar or a scroll the snap pulls back must not touch it. */
+/** The scroll is at rest after this long without a scroll event (ms). */
 const REST = 140;
 /** A wheel event this soon after a chosen song's glide began does not end the glide (a trackpad's tail). */
 const CLICK_WINS = 1200;
@@ -94,8 +94,8 @@ function init() {
   let playing: Playing | null = null;
 
   // ---------- the current song ----------
-  /** Makes song i current: title, cover, painting, details. If a song is playing the new one plays, unless the
-   *  page is scrolling (`scrolling`): then the song playing goes on until the scroll rests (rest(), settle()). */
+  /** Makes song i current: title, cover, painting, details. A song playing that is not it stops (settle()),
+   *  unless the page is scrolling past (`scrolling`): then the scroll's position decides (follow()). */
   function show(i: number, scrolling = false) {
     const was = cur;
     cur = clamp(i, 0, n - 1);
@@ -120,7 +120,7 @@ function init() {
     band();
     cover(cur); painting(cur);
     if (!playing) { tell(audios[cur]); drawIdle(); } // a paused song keeps its place
-    else if (!scrolling) start(cur);
+    else if (!scrolling) settle();
   }
   /** Puts the list's ink band on the current title's row (CSS slides it there). */
   function band() {
@@ -198,16 +198,15 @@ function init() {
     goal = cur; chosen = performance.now();
     (track!.children[cur] as HTMLElement).scrollIntoView(); // smooth, or at once under reduced motion (shared.css)
   }
-  /** The page is where it is: the nearest stop's song, reached by scrolling (settle()). */
+  /** The page is where it is: the nearest stop's song. */
   function land() {
     goal = null;
     const p = where();
     if (p === undefined) return;
     edge = p;
-    show(Math.round(p), true);
-    settle();
+    show(Math.round(p));
   }
-  /** The scroll rests on song `cur`: a song still playing that is not it stops; `cur` waits, paused. */
+  /** Song `cur` is the one chosen: a song still playing that is not it stops; `cur` waits, paused. */
   function settle() { if (playing && playing.i !== cur) pause(true); }
   function rest() {
     // A second choice made while the page still glides to the first can stop short, on a stop between
@@ -223,6 +222,12 @@ function init() {
     if (goal !== null) {
       if (Math.abs(p - goal) < 0.01) { goal = null; edge = p; }
       return;
+    }
+    // The song playing is as loud as the page is near its stop: full there, silent halfway to the next, and
+    // stopped past that (the snap goes on from there). A scroll that turns back sooner brings it back up.
+    if (playing) {
+      const away = Math.abs(p - playing.i);
+      if (away >= 0.5) pause(true); else level(playing.i, 1 - 2 * away);
     }
     if ((p - edge) * dir >= 0) edge = p;
     else if (Math.abs(p - edge) > TURN) { dir = -dir; edge = p; }
@@ -292,13 +297,13 @@ function init() {
     if (players[i] || !ctx) return players[i];
     const audio = audios[i];
     // an element feeds one source node ever: one player per song, made when first played
-    // `gain` is the output alone (fade()), so the analysers read the song as it is
+    // `gain` (fade(), level()) comes before the analysers, so the drawings show what is heard
     const source = ctx.createMediaElementSource(audio), split = ctx.createChannelSplitter(2), gain = ctx.createGain();
     // `spec` is the spectrum's own analyser: its long window would make the scope's trace lag the sound.
     const mono = ctx.createAnalyser(), L = ctx.createAnalyser(), R = ctx.createAnalyser(), spec = ctx.createAnalyser();
     for (const a of [mono, L, R]) a.fftSize = 1024;
     spec.fftSize = SPECTRUM.fft; spec.smoothingTimeConstant = SPECTRUM.smoothing;
-    source.connect(gain); gain.connect(ctx.destination); source.connect(mono); source.connect(spec); source.connect(split); split.connect(L, 0); split.connect(R, 1);
+    source.connect(gain); gain.connect(ctx.destination); gain.connect(mono); gain.connect(spec); gain.connect(split); split.connect(L, 0); split.connect(R, 1);
     return (players[i] = { audio, source, gain, mono, spec, L, R, split });
   }
   // The page follows each element, not only its own button: the snippet's end, a pause from outside (media keys,
@@ -322,16 +327,21 @@ function init() {
   function setPlaying(yes: boolean) {
     playButton.setAttribute('aria-pressed', String(yes)); playButton.setAttribute('aria-label', yes ? 'Pause preview' : 'Play preview');
   }
-  /** The page shows no song playing. `away`: a scroll left the song, which fades out and goes back to its
-   *  start (fade()); otherwise it stops at once and keeps its place. */
+  /** The page shows no song playing. `away`: another song was chosen, and this one fades out and goes back to
+   *  its start (fade()); otherwise (its button, its end, from outside) it stops at once and keeps its place. */
   function pause(away = false) {
     if (!playing) return;
     const { i, audio } = playing;
     playing = null;
     if (away) fade(i); else audio.pause();
     setPlaying(false);
-    tell(audios[cur]); // a scroll had moved on to another song while this one played: the line shows that one
+    tell(audios[cur]); // another song may be shown already (a scroll passing): the line shows that one
     drawIdle(); // only if the loop is not running (reduced motion); otherwise it takes the drawings back to rest
+  }
+  /** Song i's output glides to `v` (0..1), smoothed so a wheel's steps do not zipper. */
+  function level(i: number, v: number) {
+    const g = players[i]?.gain.gain;
+    if (g && ctx) { g.cancelScheduledValues(ctx.currentTime); g.setTargetAtTime(v, ctx.currentTime, 0.02); }
   }
   // Song i fading out, by its timer; start() takes a fading song back.
   const fading: (ReturnType<typeof setTimeout> | undefined)[] = [];
@@ -343,12 +353,10 @@ function init() {
     clearTimeout(fading[i]);
     fading[i] = setTimeout(stop, FADE + 20);
   }
-  /** Song i at full level again, if it was fading out. */
+  /** Song i at full level, if it was fading out or turned down by a scroll. */
   function unfade(i: number) {
-    if (fading[i] === undefined) return;
     clearTimeout(fading[i]); fading[i] = undefined;
-    const g = players[i]?.gain.gain;
-    if (g && ctx) { g.cancelScheduledValues(ctx.currentTime); g.setValueAtTime(g.value, ctx.currentTime); g.linearRampToValueAtTime(1, ctx.currentTime + 0.03); }
+    level(i, 1);
   }
   /** Plays song i: from where it was paused, or from the top if it had ended or another was playing. */
   function start(i: number) {
@@ -356,7 +364,7 @@ function init() {
     const resume = !playing;
     pause();
     const audio = audios[i];
-    unfade(i); // scrolled away and back within the fade: it goes on from where it is
+    unfade(i); // full level: it may be turned down by a scroll, or fading (played again within the fade, it goes on)
     // An element whose file failed to load (a dropped connection, the server restarting) refuses every later
     // play() until it is loaded again: without this the song stayed silent until the page was reloaded.
     if (audio.error) audio.load();
