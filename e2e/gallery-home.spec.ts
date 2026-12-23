@@ -121,7 +121,7 @@ test.describe('desktop', () => {
     expect(Math.abs((await other.evaluate(railNow)) - 6 / 9)).toBeLessThan(1e-3);
   });
 
-  test('a far jump (a rail tick, a first-screen drawing) is one change, both ways, ending on its stop', async ({ page }) => {
+  test('a far jump (a rail tick, a first-screen drawing) is one change, both ways, ending on its stop @core', async ({ page }) => {
     await recordStops(page);
     await open(page);
     await page.locator('.stage .rail a').nth(8).click({ force: true });
@@ -139,7 +139,7 @@ test.describe('desktop', () => {
     expect(undrawn).toBe(0);
   });
 
-  test('a closed menu row opens its stop on this page; an open row goes to its project', async ({ page }) => {
+  test('a closed menu row opens its stop on this page; an open row goes to its project @core', async ({ page }) => {
     await open(page);
     await page.keyboard.press('PageDown');
     await restOn(page, 1);
@@ -437,7 +437,7 @@ test.describe('fit', () => {
   // line, and the menu bar's ends are on the panels' outer edges (the wordmark's box on the left one; the sound
   // switch a padding in from the right one). The sizes the prototype's check used.
   for (const [w, h] of [[1180, 1640], [1200, 1920], [1101, 800], [1101, 600], [1280, 640], [1440, 900], [1920, 1080], [2560, 1300]]) {
-    test(`the stage fits its panels at ${w}x${h}`, async ({ page }) => {
+    test(`the stage fits its panels at ${w}x${h}${w === 1280 ? ' @core' : ''}`, async ({ page }) => {
       await page.setViewportSize({ width: w, height: h });
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await open(page);
@@ -518,7 +518,7 @@ test.describe('arrival', () => {
   // Was broken in WebKit: home measured its stops before the router's newly added stylesheet applied, and the
   // stage then followed the scroll at a seventh of its pace; and in both engines the restored scroll glided from
   // the top through every stop, each one announced.
-  test('back to home by the router: the page jumps to where it was, and the stage shows that stop and follows on', async ({ page }) => {
+  test('back to home by the router: the page jumps to where it was, and the stage shows that stop and follows on @core', async ({ page }) => {
     await recordStops(page);
     await open(page);
     await jumpTo(page, 3);
@@ -630,7 +630,7 @@ test.describe('palettes', () => {
     }
   }
 
-  test('switching palette on a stop: the ground and the chip change, the category panels keep their colours', async ({ page }) => {
+  test('switching palette on a stop: the ground and the chip change, the category panels keep their colours @core', async ({ page }) => {
     await page.setViewportSize(DESKTOP);
     await open(page);
     await jumpTo(page, 3);
@@ -702,7 +702,7 @@ test.describe('stacked on a phone', () => {
   // start, each a 44px target, and the name is still the largest type on it. PHONE's own viewport (390x664) is
   // the iPhone 13's window with Safari's bars shown.
   for (const [w, h] of [[390, 844], [375, 667], [360, 740], [430, 932], [844, 390], [768, 1024], [1024, 768], [390, 664], [320, 568]] as const) {
-    test(`${w}x${h}: projects, music and about are on the first screen, 44px tall, under a name larger than them`, async ({ browser }) => {
+    test(`${w}x${h}: projects, music and about are on the first screen, 44px tall, under a name larger than them${w === 390 && h === 844 ? ' @core' : ''}`, async ({ browser }) => {
       const context = await browser.newContext({ ...PHONE, viewport: { width: w, height: h } });
       const page = await context.newPage();
       await open(page);

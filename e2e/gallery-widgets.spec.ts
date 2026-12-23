@@ -94,7 +94,7 @@ test.describe('every family, both palettes', () => {
   test.use({ viewport: VIEWPORTS.desktop });
   for (const [slug, ids] of ARTICLES) {
     for (const palette of PALETTES) {
-      test(`${slug} in ${palette}: mounted, AA as loaded and once every button has been pressed`, async ({ page }) => {
+      test(`${slug} in ${palette}: mounted, AA as loaded and once every button has been pressed${slug === 'bqst' ? ' @core' : ''}`, async ({ page }) => {
         test.setTimeout(120_000);
         await usePalette(page, palette);
         const errors = await open(page, slug, ids);
@@ -262,7 +262,7 @@ for (const palette of PALETTES) {
     }
   });
 
-  test(`the sheet's series colours in ${palette}: each 3:1 on the sheet, and all different`, async ({ page }) => {
+  test(`the sheet's series colours in ${palette}: each 3:1 on the sheet, and all different @core`, async ({ page }) => {
     await usePalette(page, palette);
     await page.goto(url('bqst'), { waitUntil: 'networkidle' });
     const found = await page.evaluate(() => {
@@ -300,7 +300,7 @@ const SLOTS: Record<string, number[]> = {
 };
 for (const palette of PALETTES) {
   for (const [slug, ids] of ARTICLES) {
-    test(`series colours in ${slug} (${palette}): one meaning each, never on text`, async ({ page }) => {
+    test(`series colours in ${slug} (${palette}): one meaning each, never on text${slug === 'bqst' ? ' @core' : ''}`, async ({ page }) => {
       expect(SLOTS[slug], `${slug} is listed in SLOTS`).toBeDefined();
       await page.setViewportSize(VIEWPORTS.desktop);
       await usePalette(page, palette);

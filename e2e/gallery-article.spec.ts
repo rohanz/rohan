@@ -76,7 +76,7 @@ test.describe('contents', () => {
     }
   });
 
-  test('scrolling by hand moves the band to the section being read', async ({ page }) => {
+  test('scrolling by hand moves the band to the section being read @core', async ({ page }) => {
     await page.goto(url('room'));
     const band = page.locator('.pp-toc-band');
     for (const i of [3, 7, 1]) {
@@ -171,7 +171,7 @@ test('glossary notes stay inside the column on a phone, opened by a tap', async 
   await context.close();
 });
 
-test('on a phone a table scrolls in its own box from the first paint: the page never overflows sideways', async ({ browser }) => {
+test('on a phone a table scrolls in its own box from the first paint: the page never overflows sideways @core', async ({ browser }) => {
   // The table used to be put in its box by article.ts, after the page had arrived: during the router's view
   // transition the page overflowed, and Chromium on a phone abandoned the transition ("Transition was aborted
   // because of invalid state", uncaught).
@@ -235,7 +235,7 @@ test.describe('on a phone', () => {
     }
   });
 
-  test('the contents start as one closed row; open, a list of 44px rows; choosing a section shuts it and lands there', async ({ page }) => {
+  test('the contents start as one closed row; open, a list of 44px rows; choosing a section shuts it and lands there @core', async ({ page }) => {
     await page.goto(url('room'));
     const fold = page.locator('.pp-contents');
     const summary = fold.locator('summary');
@@ -363,7 +363,7 @@ for (const palette of PALETTES) {
   });
 }
 
-test('previous and next lead only to listed write-ups, in the listed order', async ({ page }) => {
+test('previous and next lead only to listed write-ups, in the listed order @core', async ({ page }) => {
   const { all, listed } = projectSlugs();
   const order = (slug: string) => Number(parseFrontmatter(source(slug)).frontmatter.order);
   const ordered = [...listed].sort((a, b) => order(a) - order(b));
@@ -439,7 +439,7 @@ test('a printed write-up is the content alone: no menu bar repeated over the tex
   await expect(page.locator('[data-prose] h2').first()).toBeVisible();
 });
 
-test('a picture opens large and closes on a key, giving the focus back', async ({ page }) => {
+test('a picture opens large and closes on a key, giving the focus back @core', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS.desktop);
   await page.goto(url('careersphere'));
   const zoom = page.locator('[data-prose] button.pp-zoom').first();

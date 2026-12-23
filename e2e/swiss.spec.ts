@@ -85,7 +85,7 @@ test('classic theme links preserve the article through transit @smoke', async ({
   expect(await page.evaluate(() => localStorage.getItem('site:themePref'))).toBe('default');
 });
 
-test('swatches show every accent with an isolated sample and noindex metadata', async ({ page }) => {
+test('swatches show every accent with an isolated sample and noindex metadata @core', async ({ page }) => {
   await page.goto('/swatches');
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex,nofollow');
   await expect(page.locator('.sw-swatch')).toHaveCount(ACCENTS.length);
@@ -116,7 +116,7 @@ test('swiss stacks at phone width without horizontal scroll @smoke', async ({ pa
   }
 });
 
-test('reduced motion leaves swatch cards visible without pointer tilt', async ({ page }) => {
+test('reduced motion leaves swatch cards visible without pointer tilt @core', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/swatches');
   const card = page.locator('.swiss-card').first();

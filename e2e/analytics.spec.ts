@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test('delayed analytics SDK flushes page paths and events once across router navigation', async ({ page }) => {
+test('delayed analytics SDK flushes page paths and events once across router navigation @core', async ({ page }) => {
   let release!: () => void;
   const ready = new Promise<void>((resolve) => { release = resolve; });
   await page.route('**/gc.zgo.at/count.js', async (route) => {

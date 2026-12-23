@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 test.describe('without scripts', () => {
   test.use({ javaScriptEnabled: false });
 
-  test('music: no song buttons or player, and all four songs with their titles and links', async ({ page }) => {
+  test('music: no song buttons or player, and all four songs with their titles and links @core', async ({ page }) => {
     await page.goto('/gallery/music/');
     await expect(page.locator('[data-go]').first()).toBeHidden();
     await expect(page.locator('[data-play]')).toBeHidden();
@@ -20,7 +20,7 @@ test.describe('without scripts', () => {
     expect(reachable).toBe(true);
   });
 
-  test('projects: no filters, every card', async ({ page }) => {
+  test('projects: no filters, every card @core', async ({ page }) => {
     await page.goto('/gallery/projects/');
     await expect(page.locator('.pj-filters')).toBeHidden();
     const items = page.locator('.pj-item');
@@ -29,7 +29,7 @@ test.describe('without scripts', () => {
   });
 });
 
-test('with scripts: the song buttons, the player and the filters are shown, and one song at a time', async ({ page }) => {
+test('with scripts: the song buttons, the player and the filters are shown, and one song at a time @core', async ({ page }) => {
   await page.goto('/gallery/music/');
   await expect(page.locator('[data-go]').first()).toBeVisible();
   await expect(page.locator('[data-play]')).toBeVisible();

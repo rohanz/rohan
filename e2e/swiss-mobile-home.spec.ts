@@ -76,7 +76,7 @@ for (const phone of phones) {
       expect(errors).toEqual([]);
     });
 
-    test('compact navigation is tappable on every main route and hides themes', async ({ page }) => {
+    test('compact navigation is tappable on every main route and hides themes @core', async ({ page }) => {
       const errors: string[] = [];
       page.on('pageerror', (error) => errors.push(error.message));
       page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });

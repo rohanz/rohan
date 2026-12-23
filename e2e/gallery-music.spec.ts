@@ -41,7 +41,7 @@ const steady = (page: Page) => page.addInitScript(() => { AnalyserNode.prototype
 test.describe('gallery music, side by side', () => {
   test.use({ viewport: VIEWPORTS.desktop });
 
-  test('at rest: six drawings, no snippet fetched, the first song shown', async ({ page }) => {
+  test('at rest: six drawings, no snippet fetched, the first song shown @core', async ({ page }) => {
     const fetched: string[] = [];
     page.on('request', (r) => fetched.push(r.url()));
     const errors: string[] = [];
@@ -444,7 +444,7 @@ test.describe('gallery music, paintings at every size', () => {
   });
 });
 
-test('gallery music, stacked on a phone: no stops, no snap, a title does not scroll the page', async ({ browser }) => {
+test('gallery music, stacked on a phone: no stops, no snap, a title does not scroll the page @core', async ({ browser }) => {
   const context = await browser.newContext(phone);
   const page = await context.newPage();
   await open(page);
@@ -497,7 +497,7 @@ test('gallery music, on a phone: the links and the progress line reach 44px for 
   await context.close();
 });
 
-test('gallery music, on a phone: a tapped title stops the song playing and waits, paused', async ({ browser }) => {
+test('gallery music, on a phone: a tapped title stops the song playing and waits, paused @core', async ({ browser }) => {
   const context = await browser.newContext(phone);
   const page = await context.newPage();
   await open(page);
