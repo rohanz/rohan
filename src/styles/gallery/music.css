@@ -1,6 +1,6 @@
 /* gallery: the music page (pages/gallery/music.astro; behaviour scripts/gallery/music.ts). Three columns where
    every gallery page is side by side (shell.css's desktop test): the titles with the player and details, the
-   chosen song's cover over its painting, the drawings. One scrolling column anywhere smaller. Reads the
+   chosen song's cover over its painting, the drawings. Anywhere smaller it scrolls: one column, or two from 700px. Reads the
    shell's measure (--page-m, --page-ms, --page-gap, --music-col, --bar-h) and the tokens (--t-note, --t-small,
    --t-pill-s, --pn-pad, --dim, --hair, --drop). */
 html.theme-gallery {
@@ -162,5 +162,14 @@ html.theme-gallery {
     & .m-v-stereo { height: 270px; }
     & .m-v-level { height: 58px; }
     & .m-v-vu { height: 150px; }
+    /* Wide enough for two columns (shared.css's 700px, as about and projects): the titles beside the cover over
+       the painting, as on desktop, the drawings across both under them. In one column a tablet's or a
+       landscape phone's cover and painting were each about as wide as the window, two to three screens of
+       pictures. The titles' panel takes the column's height and shares it out (its space-between). */
+    @media (min-width: 700px) {
+      & .mu { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      & .m-song-col { display: grid; }
+      & .m-scopes { grid-column: 1 / -1; }
+    }
   }
 }
