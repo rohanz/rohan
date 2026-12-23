@@ -78,14 +78,14 @@ function init() {
   teardown.push(() => mid.disconnect());
 
   // ---------- the stacked layout's progress line ----------
-  // Its fill is how far down the page the visitor is (--p, 0 to 1, one write per scroll event); its ticks sit
+  // Its fill is how far down the page the visitor is (--reach, 0 to 1, one write per scroll event); its ticks sit
   // where each stop comes under the menu bar (its scroll margin), as a share of the page's scroll, so they are
   // as unevenly spaced as the stops are tall. Laid out again when the page changes height (paintings load).
   // Nothing to do on the stage, which has the rail.
   const track = home.querySelector<HTMLElement>('.track')!;
   const marks = [...track.querySelectorAll<HTMLElement>('b')];
   let span = 0;
-  const along = () => { if (span) track.style.setProperty('--p', Math.min(1, Math.max(0, scrollY / span)).toFixed(4)); };
+  const along = () => { if (span) track.style.setProperty('--reach', Math.min(1, Math.max(0, scrollY / span)).toFixed(4)); };
   const lay = () => {
     span = track.offsetHeight ? Math.max(1, document.documentElement.scrollHeight - innerHeight) : 0;
     if (!span) return;
@@ -132,7 +132,7 @@ function init() {
     stage.classList.toggle('still', instant);
     // The rail's line is drawn to this stop at the panels' pace, and its ticks inked as it reaches them
     // (home.css, .rail).
-    rail.style.setProperty('--p', String(next / last));
+    rail.style.setProperty('--reach', String(next / last));
     stage.classList.toggle('at-top', next === 0);
     // A step to another category moves all three panels a beat apart; within one, only two move, together.
     stage.style.setProperty('--beat', to.group === from.group ? '0ms' : '70ms');

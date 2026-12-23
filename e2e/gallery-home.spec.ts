@@ -320,6 +320,42 @@ test.describe('desktop', () => {
     }
   });
 
+  test('rail ticks turn as the line\'s moving edge passes them, not before, during a jump of three stops and back', async ({ page }) => {
+    await open(page);
+    // every frame for 800ms: where the line's edge is, and which ticks are dark, each by its own top (px)
+    const sample = () => page.evaluate(() => new Promise<{ edge: number; ticks: [number, boolean][] }[]>((done) => {
+      const rail = document.querySelector('.stage .rail')!;
+      const track = rail.querySelector('i')!;
+      const alpha = (c: string) => +(c.match(/\/\s*([\d.]+)\)$/)?.[1] ?? 1);
+      const frames: { edge: number; ticks: [number, boolean][] }[] = [];
+      const t0 = performance.now();
+      const tick = () => {
+        const box = track.getBoundingClientRect();
+        const edge = box.height * +getComputedStyle(track, '::after').scale.split(' ')[1];
+        frames.push({ edge, ticks: [...rail.querySelectorAll('a')].map((a) => [
+          a.getBoundingClientRect().top + 6 - box.top, alpha(getComputedStyle(a, '::before').backgroundColor) > .99,
+        ]) });
+        if (performance.now() - t0 < 800) requestAnimationFrame(tick); else done(frames);
+      };
+      requestAnimationFrame(tick);
+    }));
+    const check = (frames: Awaited<ReturnType<typeof sample>>, way: string) => {
+      const moving = frames.filter((f, k) => k && Math.abs(f.edge - frames[k - 1].edge) > .5);
+      expect(moving.length, `${way}: the line was seen moving`).toBeGreaterThan(5);
+      for (const f of frames) for (const [top, dark] of f.ticks) {
+        if (top > f.edge + 2) expect(dark, `${way}: a tick ahead of the edge (${top.toFixed(1)} > ${f.edge.toFixed(1)}) is faint`).toBe(false);
+        if (top + 2 < f.edge - 2) expect(dark, `${way}: a tick behind the edge (${top.toFixed(1)} < ${f.edge.toFixed(1)}) is dark`).toBe(true);
+      }
+    };
+    const down = sample();
+    await page.locator('.stage .rail a').nth(3).click({ force: true });
+    check(await down, 'down');
+    await page.waitForTimeout(400);
+    const up = sample();
+    await page.locator('.stage .rail a').nth(0).click({ force: true });
+    check(await up, 'up');
+  });
+
   test('rail under reduced motion: at the new stop at once', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await open(page);
@@ -754,7 +790,7 @@ test.describe('stacked progress line', () => {
         const marks = [...t.querySelectorAll('b')];
         return {
           opacity: getComputedStyle(t).opacity, events: getComputedStyle(t).pointerEvents,
-          p: +t.style.getPropertyValue('--p'), share: scrollY / (document.documentElement.scrollHeight - innerHeight),
+          p: +t.style.getPropertyValue('--reach'), share: scrollY / (document.documentElement.scrollHeight - innerHeight),
           inked: marks.map((b) => (alpha(getComputedStyle(b).backgroundColor) > .99 ? 1 : 0)).join(''),
           right: Math.max(...marks.map((b) => b.getBoundingClientRect().right), t.getBoundingClientRect().right),
           panel: document.querySelector('.stop .leaf')!.getBoundingClientRect().left,
