@@ -95,7 +95,7 @@ Cream is the mode I reach for on a mix bus, and it is built from measurement rat
 
 The result is a small chain. Its curve, tone shaping and gains all came out of the fit:
 
-<div class="bqst-chain" role="img" aria-label="Cream signal chain: pre-emphasis, drive, then a soft-knee clip summed with a low-end even-harmonic path, then de-emphasis and a DC blocker">
+<div class="bqst-chain" data-mode="cream" role="img" aria-label="Cream signal chain: pre-emphasis, drive, then a soft-knee clip summed with a low-end even-harmonic path, then de-emphasis and a DC blocker">
   <span class="bqst-chain-io">in</span>
   <span class="bqst-chain-block gloss-term" data-gloss="A gentle +0.4 dB high shelf around 1.2 kHz, so the upper mids and top reach the clipper slightly hotter than the lows.">pre-emphasis</span>
   <span class="bqst-chain-block gloss-term" data-gloss="The Drive knob sets how hard the signal hits the clipper. Its taper is generated so each step of the knob adds an even amount of saturation, measured as new harmonic energy on real music.">drive</span>
@@ -134,7 +134,7 @@ The second comes from measurement, like Cream. I recorded a boutique hardware co
 
 The two run independently and only meet at the end:
 
-<div class="bqst-chain" role="img" aria-label="Grit signal chain: the waveshaper at 75% and the hardware model at 25%, summed, then autogain">
+<div class="bqst-chain" data-mode="grit" role="img" aria-label="Grit signal chain: the waveshaper at 75% and the hardware model at 25%, summed, then autogain">
   <span class="bqst-chain-io">in</span>
   <span class="bqst-chain-split">
     <span class="bqst-chain-block gloss-term" data-gloss="The waveshaper chain above: tone filters, pre-gain, tanh curve and DC blocker.">waveshaper · 75%</span>
@@ -149,7 +149,7 @@ The two run independently and only meet at the end:
 
 Bloom is the one I reach for when a mix needs warmth rather than density or bite. Unlike the other two, it isn't modelled on a unit I recorded. It starts from a circuit on paper: a two-stage valve line amplifier with an output transformer. Cream and Grit are built from fixed curves and filters. Bloom is derived from a simulation of that circuit. Its main stages:
 
-<div class="bqst-chain" role="img" aria-label="Bloom signal chain: input filter, two valve stages in a row, an output transformer, tone shaping, then autogain">
+<div class="bqst-chain" data-mode="bloom" role="img" aria-label="Bloom signal chain: input filter, two valve stages in a row, an output transformer, tone shaping, then autogain">
   <span class="bqst-chain-io">in</span>
   <span class="bqst-chain-block gloss-term" data-gloss="Two high-pass filters that set how much low end reaches the valves.">input filter</span>
   <span class="bqst-chain-block gloss-term" data-gloss="Two valve stages of different types, one feeding the other. Each has a capacitor at its input that charges when the signal pushes the valve hard, which shifts where the valve sits for a moment.">two valve stages</span>

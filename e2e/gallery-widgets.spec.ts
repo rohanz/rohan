@@ -237,19 +237,52 @@ function seriesKeys(type: string) {
   return { keys, pairs };
 }
 
-// The threshold: every series 3:1 on the sheet; two neighbouring series 3:1 apart, or, where the theme's few tones
-// cannot give that (its accent and quiet tone are 1.0-2.0:1 apart), drawn in a different pattern.
+// The threshold: every series 3:1 on the sheet; two neighbouring series 3:1 apart, or, where they are close in
+// lightness (gallery's tones, or two of its series colours, which differ by hue), drawn in a different pattern.
+// And each BQST mode is one colour in every chart and signal chain that names it.
 for (const palette of PALETTES) {
   test(`BQST charts in ${palette}: every series 3:1 on the sheet, neighbours apart by tone or by pattern`, async ({ page }) => {
     await page.setViewportSize(VIEWPORTS.desktop);
     await usePalette(page, palette);
     await open(page, 'bqst', ['bqst-eq-visual', 'bqst-transfer-visual', 'bqst-harmonics-visual', 'bqst-match-visual']);
+    const modes: Record<string, Set<string>> = { cream: new Set(), grit: new Set(), bloom: new Set() };
     for (const type of ['eq', 'transfer', 'harmonics', 'match']) {
       const { keys, pairs } = await page.evaluate(seriesKeys, type);
       expect(keys.length, type).toBeGreaterThan(1);
       for (const k of keys) expect(k.ground, `${type}: ${k.name} on the sheet`).toBeGreaterThanOrEqual(3);
       for (const p of pairs) expect(p.apart >= 3 || !p.samePattern, `${type}: ${p.a} / ${p.b} (${p.apart}:1, same pattern)`).toBe(true);
+      for (const k of keys) modes[k.name]?.add(k.paint);
     }
+    const chains = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll<HTMLElement>('[data-prose] .bqst-chain[data-mode]')]
+      .map((c) => [c.dataset.mode, getComputedStyle(c.querySelector('.bqst-chain-block')!).borderTopColor])));
+    const rgbOf = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
+    for (const [mode, paints] of Object.entries(modes)) {
+      expect(paints.size, `${mode}: one colour in every chart`).toBe(1);
+      expect(chains[mode], `${mode}: its signal chain`).toBe(rgbOf([...paints][0]));
+    }
+  });
+
+  test(`the sheet's series colours in ${palette}: each 3:1 on the sheet, and all different`, async ({ page }) => {
+    await usePalette(page, palette);
+    await page.goto(url('bqst'), { waitUntil: 'networkidle' });
+    const found = await page.evaluate(() => {
+      const sheet = document.querySelector<HTMLElement>('.pp-sheet')!;
+      const probe = sheet.appendChild(document.createElement('i'));
+      const read = (name: string) => { probe.style.color = `var(${name})`; return getComputedStyle(probe).color; };
+      const lin = (c: number) => ((c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+      const lum = (css: string) => { const [r, g, b] = css.match(/\d+/g)!.map(Number); return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b); };
+      const ground = getComputedStyle(sheet).backgroundColor;
+      const out = ['--series-1', '--series-2', '--series-3', '--series-4', '--series-5', '--series-good', '--series-bad'].map((name) => {
+        const color = read(name);
+        const [x, y] = [lum(color), lum(ground)].sort((p, q) => q - p);
+        return { name, color, ground: (x + 0.05) / (y + 0.05) };
+      });
+      probe.remove();
+      return out;
+    });
+    for (const s of found) expect(s.ground, `${s.name} (${s.color}) on the sheet`).toBeGreaterThanOrEqual(3);
+    expect(new Set(found.slice(0, 5).map((s) => s.color)).size).toBe(5);
+    expect(found.slice(5).map((s) => s.color)).toEqual([found[3].color, found[4].color]);
   });
 }
 

@@ -20,8 +20,9 @@ html.theme-gallery .pp-prose {
   /* not the prose's inline code (tinted, rounded) */
   & .qls-op-text { padding: 0; background: none; border-radius: 0; font: 400 1em var(--mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   & .qls-legend { margin: 10px 0 4px; }
-  & .qls-legend-buy .qlf-legend-swatch { background: var(--c); }
-  & .qls-legend-sell .qlf-legend-swatch { box-sizing: border-box; background: none; border: 1.25px solid var(--w-line); }
+  /* buy and sell: the sheet's good / bad pair, filled and outlined as the ladder draws them (galleryPalette) */
+  & .qls-legend-buy .qlf-legend-swatch { background: var(--series-good); }
+  & .qls-legend-sell .qlf-legend-swatch { box-sizing: border-box; background: none; border: 1.25px solid var(--series-bad); }
   & .qlf-legend-swatch.qls-sw-filled { box-sizing: border-box; background: color-mix(in srgb, var(--sheet-ink) 5%, transparent); border: 1px dashed color-mix(in srgb, var(--sheet-ink) 55%, transparent); }
   & .qlf-legend-swatch.qls-sw-incoming { box-sizing: border-box; background: none; border: 2px solid var(--sheet-ink); }
   & #qls-book .qla2-canvas-wrap { position: relative; min-width: 0; }
