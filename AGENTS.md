@@ -470,7 +470,11 @@ no drawn state off the page. Its pads are soundfeel's `pad()`, started once soun
 soundfeel log every sound played or skipped (the e2e strike test reads that log).
 Testing first presses: Playwright's locator, expect and evaluate calls, and `page.reload()` in
 Chromium, grant user activation for about 5 s, which lets soundfeel start audio with no press;
-the sound tests read boxes first, wait `ACTIVATION_MS`, and press with raw `page.mouse`.
+the sound tests read boxes first, wait `ACTIVATION_MS`, and press with raw `page.mouse`. A first-press test with
+sound left on holds soundfeel (`probe(page, 'held')`) and releases it only after that wait: timed from the fetch,
+the hold raced `goto`'s load event (which waits for the analytics script from gc.zgo.at), and when that was slow
+soundfeel arrived inside the box reads' activation and started audio with no press (Dec 2026, failing on every
+commit). `startedByThePress` checks that precondition, so a broken one fails under its own name.
 Browser runs are muted (Rohan hears them through his speakers otherwise): `--mute-audio` in
 `playwright.config.ts` and in every `chromium.launch` under `tools/`; any script that opens a
 page in WebKit, which has no mute flag, routes every connection to the speakers through a zero

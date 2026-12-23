@@ -325,7 +325,9 @@ test('the ball lights a project card as it reaches the card\'s node, and scrolli
   await expect.poll(surge).toBeGreaterThan(0);
   expect(await surge()).toBeLessThan(180); // 180 degrees is all the way round
   expect(await card.evaluate((el) => Math.abs(parseFloat(el.style.getPropertyValue('--from'))))).toBeLessThan(1);
-  expect(await card.evaluate((el) => parseFloat(el.style.getPropertyValue('--surge-back')))).toBeCloseTo(await surge(), 0);
+  // Both strokes read in one go: the ball is still moving, and two reads apart can land on different frames.
+  const [cw, ccw] = await card.evaluate((el) => ['--surge', '--surge-back'].map((p) => parseFloat(el.style.getPropertyValue(p))));
+  expect(ccw).toBeCloseTo(cw, 0);
   // The pointer does not complete the outline: the card keeps its faint edge under it.
   await card.hover({ position: { x: 20, y: 20 } });
   const edge = await card.evaluate((el) => getComputedStyle(el).borderTopColor);
@@ -501,26 +503,80 @@ test('a section link strikes as it is pressed, the chord follows on release, and
 // soundfeel would take as the press it needs; these tests read every box first, wait that out, then use raw
 // page.mouse so the only activation is the press under test.
 const ACTIVATION_MS = 5500;
-type Probe = { played: string[]; skipped: string[]; soundfeelFetched: () => boolean };
-async function probe(page: Page, delayMs = 0): Promise<Probe> {
+type Probe = {
+  played: string[];
+  skipped: string[];
+  soundfeelFetched: () => boolean;
+  /** For `probe(page, 'held')`: sends soundfeel to the page and resolves once it has had time to start. */
+  release: () => Promise<void>;
+  /** When the page's audio first ran and when its first press went down (performance.now(); null: never). */
+  audioStart: () => Promise<{ runningAt: number | null; pressAt: number | null }>;
+};
+// `delay`: how long soundfeel is held back once fetched, or 'held' to keep it until `release()`. A test of the first
+// press with sound left on must hold it until the activation its own box reads granted has run out (ACTIVATION_MS
+// after the last read), or it starts audio with no press. Timing that from the fetch instead is a race: the fetch
+// starts as the page parses, the box reads only once `goto` has seen the load event, which waits for every
+// subresource, the analytics script from gc.zgo.at included; when that took 700 ms or more, soundfeel arrived inside
+// the activation and these tests failed (Dec 2026) on every commit, for nothing the site did.
+async function probe(page: Page, delay: number | 'held' = 0): Promise<Probe> {
   const out = { played: [] as string[], skipped: [] as string[], fetched: false };
   page.on('console', (m) => {
     const t = m.text();
     if (t.startsWith('[soundfeel] played')) out.played.push(t.split(' ')[2].replace(',', ''));
     if (t.startsWith('[soundfeel] skipped')) out.skipped.push(t);
   });
-  await page.addInitScript(() => localStorage.setItem('soundfeel-debug', '1'));
+  await page.addInitScript(() => {
+    localStorage.setItem('soundfeel-debug', '1');
+    // Records the moment audio first runs, so a first-press test can prove it was the press that started it.
+    const w = window as unknown as { sfAudio: { runningAt: number | null; pressAt: number | null } };
+    w.sfAudio = { runningAt: null, pressAt: null };
+    // On the window and added before any page script, so it hears the press before soundfeel starts audio for it.
+    window.addEventListener('pointerdown', () => { w.sfAudio.pressAt ??= performance.now(); }, true);
+    const Original = window.AudioContext;
+    window.AudioContext = class extends Original {
+      constructor(options?: AudioContextOptions) {
+        super(options);
+        const ran = () => { if (this.state === 'running') w.sfAudio.runningAt ??= performance.now(); };
+        ran();
+        this.addEventListener('statechange', ran);
+      }
+    };
+  });
+  let release = () => {};
+  const released = new Promise<void>((r) => { release = r; });
+  let arrived = () => {};
+  const delivered = new Promise<void>((r) => { arrived = r; });
   await page.route(/\/_astro\/[^/]+\.js$/, async (route) => {
     const response = await route.fetch();
     const body = await response.text();
-    if (body.includes('[soundfeel]')) {
+    const isSoundfeel = body.includes('[soundfeel]');
+    if (isSoundfeel) {
       out.fetched = true;
-      if (delayMs) await new Promise((r) => setTimeout(r, delayMs));
+      if (delay === 'held') await released;
+      else if (delay) await new Promise((r) => setTimeout(r, delay));
     }
     await route.fulfill({ response, body });
+    if (isSoundfeel) arrived();
   });
-  return { played: out.played, skipped: out.skipped, soundfeelFetched: () => out.fetched };
+  return {
+    played: out.played,
+    skipped: out.skipped,
+    soundfeelFetched: () => out.fetched,
+    release: async () => {
+      release();
+      await delivered;
+      await page.waitForTimeout(1000); // its import evaluated and soundfeel set up; nothing here touches the page
+    },
+    audioStart: () => page.evaluate(() => (window as unknown as { sfAudio: { runningAt: number | null; pressAt: number | null } }).sfAudio),
+  };
 }
+// The precondition of every first-press test, checked so a broken one fails as itself: no audio ran before the press.
+const startedByThePress = async (sf: Probe) => {
+  await expect.poll(async () => (await sf.audioStart()).runningAt, { message: 'audio never started' }).not.toBeNull();
+  const { runningAt, pressAt } = await sf.audioStart();
+  expect(pressAt, 'audio ran before the first press: the test granted activation as soundfeel arrived').not.toBeNull();
+  expect(runningAt!, 'audio ran before the first press: the test granted activation as soundfeel arrived').toBeGreaterThanOrEqual(pressAt!);
+};
 const middle = async (page: Page, selector: string) => {
   const b = (await page.locator(selector).first().boundingBox())!;
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
@@ -857,14 +913,15 @@ test('the switch on, off and on again holds across page changes and reloads', as
 // soundfeel starts its audio for it and the tap sounds at once. No locator helper touches the page within 5 s of the
 // press (they would count as an earlier press).
 test('the first mouse press of a visit with sound left on taps at once, then folds', async ({ page }) => {
-  // soundfeel is held back past the activation the box reads below grant: arriving inside it, it would start
-  // the sound with no press.
-  const sf = await probe(page, ACTIVATION_MS);
+  // soundfeel is held back until the activation the box reads below grant has run out: arriving inside it, it would
+  // start the sound with no press.
+  const sf = await probe(page, 'held');
   await page.addInitScript(() => localStorage.setItem('sw-sound', 'on'));
   await page.goto('/projects');
   const music = await middle(page, '.sw-nav-links a[href="/music"]');
   await expect.poll(sf.soundfeelFetched).toBe(true);
-  await page.waitForTimeout(ACTIVATION_MS + 1000);
+  await page.waitForTimeout(ACTIVATION_MS);
+  await sf.release();
   await page.mouse.move(music.x, music.y);
   await page.waitForTimeout(300);
   sf.played.length = 0; // the hover detent, skipped anyway before audio starts
@@ -875,6 +932,7 @@ test('the first mouse press of a visit with sound left on taps at once, then fol
   await expect(page).toHaveURL(/\/music$/);
   await page.waitForTimeout(800);
   expect(sf.played).toEqual(['tap', 'fold']);
+  await startedByThePress(sf);
 });
 
 // Sound left on cannot start until a first press. If that press is on the switch it starts the sound and leaves it
@@ -882,18 +940,20 @@ test('the first mouse press of a visit with sound left on taps at once, then fol
 // page, and no Playwright call within 5 s of the press: Playwright's calls, and page.reload() in Chromium, grant
 // activation that would let the sound start before any press, and then the first press rightly mutes it.
 test('the first press of a visit on the switch, with sound left on, starts it; the next switches it off', async ({ page }) => {
-  // soundfeel is held back past the activation the box reads below grant: arriving inside it, it would start
-  // the sound with no press.
-  const sf = await probe(page, ACTIVATION_MS);
+  // soundfeel is held back until the activation the box reads below grant has run out: arriving inside it, it would
+  // start the sound with no press.
+  const sf = await probe(page, 'held');
   await page.addInitScript(() => localStorage.setItem('sw-sound', 'on'));
   await page.goto('/projects');
   const toggle = await middle(page, '.sw-sound');
   const card = await middle(page, 'a.swiss-card');
   await expect.poll(sf.soundfeelFetched).toBe(true);
-  await page.waitForTimeout(ACTIVATION_MS + 1000);
+  await page.waitForTimeout(ACTIVATION_MS);
+  await sf.release();
   await page.mouse.move(toggle.x, toggle.y);
   await page.mouse.down();
   await page.mouse.up();
+  await startedByThePress(sf);
   await expect(page.locator('.sw-sound')).toHaveText('sound on');
   await page.waitForTimeout(1100);
   await page.mouse.down();
