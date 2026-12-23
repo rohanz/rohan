@@ -115,15 +115,15 @@ html.theme-transit .sign-header .sign-title {
   /* Long titles (quantlab-systems' is ~900px) must truncate, not overflow the
      bar/viewport or run under the pills. Centred, so the cap is the viewport less
      twice the actions block (back + three theme pills, about 33.25rem with the
-     bar's padding) and a 1rem gap; at about 1100px and below no room is left and
-     the title gives way (the article's own heading is just below). */
-  max-width: max(0px, calc(100vw - 68.5rem));
+     bar's padding) and a 1rem gap. */
+  max-width: calc(100vw - 68.5rem);
   overflow: hidden;
   text-overflow: ellipsis;
 }
-@media (max-width: 760px) {
-  /* The back pill is hidden here, so the actions block is about 28rem. */
-  html.theme-transit .sign-header .sign-title { max-width: max(0px, calc(100vw - 58rem)); }
+@media (max-width: 1160px) {
+  /* Under about 4rem of room the title gives way rather than show a sliver; it stays
+     in the page for screen readers, and the article's own heading is just below. */
+  html.theme-transit .sign-header .sign-title { max-width: 0; }
 }
 
 /* Line-color spine running down the content */
