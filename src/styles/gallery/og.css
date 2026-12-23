@@ -1,0 +1,33 @@
+/* gallery: the share cards (components/gallery/OgCard.astro, captured by tools/generate-og.mjs at 1200x630).
+   The page's own language at card size: the ground, a painting on its paper beside a colour panel, the name
+   large and tight, a line under it, and the black rohan.jk tag. Dawn only: a card has no palette switch.
+   Everything that matters sits at least 40px in, and nothing sits in the bottom corners, where some apps lay
+   their own labels over the image. Text sizes are for a card shown about 400px wide (a third): the line's
+   34px is 11px there. */
+html.theme-gallery.gl-og {
+  & body { margin: 0; }
+  & .og-card { width: 1200px; height: 630px; padding: 40px; display: flex; gap: 24px; background: var(--ground); overflow: hidden; }
+
+  & .og-art { position: relative; flex: none; width: 440px; height: 550px; }
+  & .og-pic { background: var(--paper); height: 100%; overflow: hidden; }
+  & .og-pic img { width: 100%; height: 100%; object-fit: cover; }
+  /* the kite is wider than tall: shown whole on its paper, as the home page's first card shows it */
+  & [data-layout="wide"] .og-art { width: 560px; }
+  & [data-layout="wide"] .og-pic { display: flex; align-items: center; padding: 0 12px; }
+  & [data-layout="wide"] .og-pic img { height: auto; object-fit: contain; }
+  /* the projects wall: four paintings, two by two, at the paintings' own 4:5 */
+  & [data-layout="wall"] .og-art { width: 443px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 16px; }
+  /* the placing, as a card's slip on the projects page */
+  & .og-slip { position: absolute; top: 20px; right: 20px; font-size: 21px; padding: 7px 13px 8px; }
+
+  & .og-panel {
+    flex: 1; min-width: 0; height: 550px; padding: 40px 44px 44px;
+    display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start;
+    background: var(--c); color: var(--cat-ink); container-type: inline-size;
+  }
+  & .og-tag { background: var(--cat-ink); color: #fff; font: 400 25px/1 var(--grot); letter-spacing: -.01em; padding: 9px 14px 11px; }
+  & .og-words { width: 100%; }
+  /* as the write-up's cover sets its name (shared.css .pg-big): as large as the longest word (--n) allows */
+  & .og-word { margin: 0 0 0 -.04em; font: 300 min(118px, 206cqw / var(--n))/.9 var(--grot); letter-spacing: -.05em; }
+  & .og-line { margin: 24px 0 0; max-width: 15.5em; font: 300 34px/1.14 var(--grot); letter-spacing: -.02em; text-wrap: pretty; }
+}

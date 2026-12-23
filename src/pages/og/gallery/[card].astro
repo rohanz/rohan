@@ -1,0 +1,30 @@
+---
+// The gallery theme's share cards: one per project (unlisted ones too, as classic's), and home, projects, music
+// and about. Captured by tools/generate-og.mjs; noindex, unlinked, out of the sitemap like the other /og routes.
+import { getCollection } from 'astro:content';
+import OgCard from '../../../components/gallery/OgCard.astro';
+import { galleryOgSections } from '../../../data/gallery-og';
+import { categoryOf } from '../../../data/gallery';
+import { STREAMS_STAT } from '../../../data/stats';
+import { BIO_INTRO } from '../../../data/bio';
+import { readOgCards } from '../../../../tools/og-inputs.mjs';
+
+export async function getStaticPaths() {
+  const hashes = new Map((await readOgCards()).map(({ slug, hash }) => [slug, hash]));
+  const projects = await getCollection('projects');
+  return [
+    // the write-up's cover: its short name, its title under it, its category's colour
+    ...projects.map((p) => ({
+      params: { card: p.id },
+      props: {
+        hash: hashes.get(`gallery/${p.id}`)!, word: p.data.barTitle ?? p.data.title, line: p.data.title,
+        paintings: [p.id], cat: categoryOf(p.id), award: p.data.award?.replace(' · ', ', '),
+      },
+    })),
+    ...galleryOgSections(projects, STREAMS_STAT, BIO_INTRO).map(({ slug, card, ...rest }) => ({
+      params: { card }, props: { hash: hashes.get(slug)!, ...rest },
+    })),
+  ];
+}
+---
+<OgCard {...Astro.props} />

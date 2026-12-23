@@ -1,0 +1,46 @@
+---
+// One gallery share card, 1200x630 (styles/gallery/og.css): a painting (or the projects wall's four) on its
+// paper, and the colour panel with the rohan.jk tag, the word large and the line. Captured by
+// tools/generate-og.mjs from /og/gallery/<card>; see AGENTS.md, Share images.
+import { art } from '../../lib/gallery/art';
+import type { GalleryOgCat } from '../../data/gallery-og';
+import '../../styles/gallery/tokens.css';
+import '../../styles/gallery/shared.css';
+import '../../styles/gallery/og.css';
+
+interface Props { hash: string; word: string; line: string; paintings: string[]; cat: GalleryOgCat; award?: string }
+const { hash, word, line, paintings, cat, award } = Astro.props;
+const pics = await Promise.all(paintings.map((name) => {
+  const a = art(name);
+  if (!a) throw new Error(`gallery share card: no painting "${name}" in src/assets/gallery/art`);
+  return a;
+}));
+const layout = pics.length > 1 ? 'wall' : pics[0].width > pics[0].height ? 'wide' : 'tall';
+const longest = Math.max(...word.split(' ').map((w) => w.length));
+---
+<!doctype html>
+<html lang="en" class="theme-gallery gl-og" data-palette="dawn">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=1200" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="og-input-hash" content={hash} />
+    <title>{word} — share image</title>
+    <link rel="preload" as="font" type="font/otf" href="/fonts/gallery/NeueMontreal-Regular.otf" crossorigin />
+  </head>
+  <body>
+    <main class="og-card" data-layout={layout}>
+      <div class="og-art">
+        {pics.map((p) => <div class="og-pic" style={`--paper:${p.paper}`}><img src={p.src} width={p.width} height={p.height} alt="" /></div>)}
+        {award && <span class="pl og-slip">{award}</span>}
+      </div>
+      <div class="og-panel" data-cat={cat} data-og-fit>
+        <span class="og-tag">rohan.jk</span>
+        <div class="og-words">
+          <p class="og-word" style={`--n:${longest}`}>{word}</p>
+          <p class="og-line">{line}</p>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>
