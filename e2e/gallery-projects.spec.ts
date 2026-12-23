@@ -224,14 +224,29 @@ test('on a phone the filter row is shaded at an edge only while more words are h
   const page = await context.newPage();
   await open(page, '');
   const row = page.locator('.pj-filters');
-  await row.evaluate((el) => el.scrollIntoView({ block: 'nearest' }));
-  // a strip 6px wide at each edge of the row: the shade is drawn under the words, so these strips are ground
-  // and shade only (the row's padding is wider than them)
+  // brought into view at once: the page glides by default (scroll-behavior: smooth), and a strip taken while the
+  // row still moves up the screen would hold a different slice of it
+  await row.evaluate((el) => el.scrollIntoView({ block: 'nearest', behavior: 'instant' }));
+  await page.evaluate(() => document.fonts.ready);
+  // a strip 6px wide at each edge of the row, inset from its top and bottom: the shade is drawn under the words,
+  // so these strips are ground and shade only (the row's padding is wider than them)
   const strip = async (side: 'left' | 'right') => {
     const box = (await row.boundingBox())!;
-    return page.screenshot({ clip: { x: side === 'left' ? box.x : box.x + box.width - 6, y: box.y, width: 6, height: box.height } });
+    const y = Math.ceil(box.y) + 4;
+    return page.screenshot({ clip: { x: side === 'left' ? box.x : box.x + box.width - 6, y, width: 6, height: Math.floor(box.y + box.height) - 4 - y } });
   };
-  const to = (f: number) => row.evaluate((el, f) => { el.scrollLeft = (el.scrollWidth - el.clientWidth) * f; }, f);
+  // scrolled to a place, and still there two frames on, the row and the page both at rest
+  const to = async (f: number) => {
+    await row.evaluate((el, f) => { el.scrollTo({ left: (el.scrollWidth - el.clientWidth) * f, behavior: 'instant' }); }, f);
+    await expect.poll(() => row.evaluate((el, f) => new Promise<boolean>((done) => {
+      const at = () => [el.scrollLeft, el.getBoundingClientRect().top, scrollY].join();
+      const was = at();
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const end = (el.scrollWidth - el.clientWidth) * f;
+        done(at() === was && Math.abs(el.scrollLeft - end) < 1);
+      }));
+    }), f)).toBe(true);
+  };
   await to(0);
   const startLeft = await strip('left'), startRight = await strip('right');
   await to(1);
