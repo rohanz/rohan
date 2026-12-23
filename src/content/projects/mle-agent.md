@@ -3,7 +3,7 @@ title: "an agent that runs its own ml experiments"
 barTitle: "ml research agent"
 summary: "An LLM agent that improves a short-video recommendation model on its own: it reads the last training curve, picks a published technique, writes and runs the training code, and keeps the change only if it beats measured noise. Built by a team of four on the KuaiRand-Pure benchmark."
 image: /assets/images/projects/website/banner.webp
-order: 3
+order: 6
 technologies:
   - Python
   - PyTorch

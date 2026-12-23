@@ -3,7 +3,7 @@ title: "mapping your skills to realistic career moves"
 barTitle: "careersphere"
 summary: "A Singapore career guide that maps a person's skills to realistic next roles, skill gaps, live courses and matching jobs, using official SkillsFuture data with OpenAI as the interpreter and a 3D role sphere. Won 1st at the OpenAI x AI Singapore x PyCon Singapore 2026 hackathon."
 image: /assets/images/projects/careersphere/banner.webp
-order: 1
+order: 0
 award: "1st place · hackathon"
 awardEvent: "OpenAI x AI Singapore x PyCon Singapore 2026 hackathon"
 technologies:

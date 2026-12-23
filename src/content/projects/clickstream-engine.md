@@ -3,7 +3,7 @@ title: "turning 60 million messy shop events into clean tables in about two seco
 barTitle: "clickstream engine"
 summary: "An online shop's logs arrive messy: repeated events, broken lines, mixed date formats, one shopper under several IDs. My Rust program cleans them into two tables, one of each shopper's visits and one of which ad clicks brought those visits in. It handles 60 million events in about two seconds, in a contest where a single wrong row scored nothing. It placed third."
 image: /assets/images/og.png
-order: 3.5
+order: 3
 award: "3rd place · hackathon"
 awardEvent: "Builders Buildathon 2026, Databricks track"
 technologies:

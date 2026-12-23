@@ -3,7 +3,7 @@ title: "a mastering plugin in C++, from DSP to interface"
 barTitle: "bqst"
 summary: "An audio mastering plugin built in C++/JUCE, combining custom DSP, saturation design, oversampling, preset management, DAW validation, and a polished hardware-inspired interface."
 image: /assets/images/projects/bqst/banner.webp
-order: 5
+order: 4
 technologies:
   - C++
   - JUCE

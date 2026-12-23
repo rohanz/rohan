@@ -3,7 +3,7 @@ title: "teaching a small model to show its work: training an auditable research 
 barTitle: "quantlab: agent"
 summary: "A 9-billion-parameter open model that answers investment-research questions by looking things up in SEC filings through six tools, doing the maths explicitly, and citing the evidence for every number. Trained with imitation then reinforcement learning, and scored by code that checks every number against the filings."
 image: /assets/images/projects/quantlab-analyst/banner.webp
-order: 0
+order: 2
 technologies:
   - Python
   - Fine-tuning

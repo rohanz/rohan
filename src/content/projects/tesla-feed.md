@@ -3,7 +3,7 @@ title: "tracking every change to the global Supercharger network"
 barTitle: "supercharger tracker"
 summary: A data pipeline that snapshots all 10,000+ Tesla Supercharger sites worldwide and logs exactly what changed at each one between runs (openings, closures, stall counts, power upgrades, non-Tesla access), using schema-driven field-level change detection.
 image: /assets/images/projects/tesla/banner.webp
-order: 12
+order: 14
 technologies:
   - Python
   - SQL

@@ -3,7 +3,7 @@ title: "a patent app that checks new filings against existing patents"
 barTitle: "patentease"
 summary: A mobile app for filing and tracking patent applications that checks each filing's similarity against existing patents pulled from Singapore's IPOS database, and shows applicants the closest existing patents.
 image: /assets/images/projects/patent/banner.webp
-order: 10
+order: 13
 technologies:
   - React Native
   - Python
