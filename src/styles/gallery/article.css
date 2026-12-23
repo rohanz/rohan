@@ -27,6 +27,13 @@ html.theme-gallery {
   .pp-btns.is-stack { display: grid; justify-content: center; justify-items: stretch; }
   .pp-btns.is-stack .pg-btn { justify-content: center; }
   .pp-tech { font: 300 var(--small)/1.4 var(--grot); letter-spacing: -.01em; text-transform: lowercase; text-wrap: balance; }
+  /* Stacked, the panel is as tall as its words. The three equal rows that centre the description in a desktop
+     panel left an empty band over it here, as tall as the buttons below, and a project with no placing had an
+     empty head and its gap on top of that. */
+  @media (max-width: 1100.98px), (max-height: 599.98px) {
+    .pp-words { grid-template-rows: none; }
+    .pp-head:not(:has(*)) { display: none; }
+  }
 
   /* ================= the sheet ================= */
   /* A calm reading sheet, off-white (a dark surface in dusk), not the painting's paper. A band of the project's
@@ -47,8 +54,8 @@ html.theme-gallery {
   /* on the dark sheet the pastels are text as they are (8.6 and 7.0:1) */
   &[data-palette="dusk"] .pp-sheet { --sheet: var(--alt); --sheet-ink: var(--ink); --code-k: var(--cat-blue); --code-s: var(--cat-red); }
 
-  /* The side column: the contents, then the ways on. Stacked (here) the contents are a wrapping row of the main
-     sections; beside the text (the media block at the end) a list with the sub-sections. */
+  /* The side column: the contents, then the ways on. Stacked the contents are a list of the main sections (the
+     ways on are left to the page's end); beside the text (the media block at the end) a list with the sub-sections. */
   .pp-side { display: grid; gap: 20px; font: 400 var(--toc, 17px)/1.3 var(--grot); letter-spacing: -.012em; }
   .pp-toc { display: flex; flex-wrap: wrap; gap: 8px 20px; }
   /* sub-sections and the three ways on are one style: a step smaller, the same weight and grey */
@@ -63,6 +70,15 @@ html.theme-gallery {
   .pp-step a { display: inline-flex; align-items: center; gap: 7px; padding-bottom: 2px; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; }
   .pp-step a:focus-visible { background-size: 100% 1px; }
   @media (hover: hover) { .pp-step a:hover { background-size: 100% 1px; } }
+  /* Stacked (a phone, a tablet): the contents are a plain list, one section to a row between hairlines, each row a
+     44px target. A wrapping run of grey words was hard to read as a list and to hit (22px rows). The ways on are
+     left to the blocks at the page's end (.pp-ends: previous, all projects, next), which say the same; here, at
+     the top, they were a second small row that wrapped. */
+  @media (max-width: 1100.98px), (max-height: 599.98px) {
+    .pp-toc { display: block; border-top: 1px solid var(--rule); }
+    .pp-toc a:not(.sub) { display: block; padding: 11px 0; border-bottom: 1px solid var(--rule); }
+    .pp-step { display: none; }
+  }
 
   /* ================= the article ================= */
   /* Every size in the write-up is in em of --fs, the body size, which grows with the window on desktop. One
@@ -126,6 +142,19 @@ html.theme-gallery {
   .pp-prose :is(th, td):last-child { padding-right: 0; }
   .pp-prose td:first-child { font-weight: 500; white-space: nowrap; }
   .pp-prose thead th { border-bottom-color: color-mix(in srgb, var(--sheet-ink) 45%, transparent); }
+  /* Stacked, a table that scrolls says so: a soft shade at the edge where more of it is hidden. The sheet's colour
+     rides with the table over each shade (background-attachment local) and uncovers it only once there is more
+     to scroll to, so a table that fits shows nothing. */
+  @media (max-width: 1100.98px), (max-height: 599.98px) {
+    .pp-table {
+      --shade: color-mix(in srgb, var(--sheet-ink) 16%, transparent);
+      background:
+        linear-gradient(to right, var(--sheet) 40%, transparent) left / 28px 100% no-repeat local,
+        linear-gradient(to left, var(--sheet) 40%, transparent) right / 28px 100% no-repeat local,
+        radial-gradient(farthest-side at 0 50%, var(--shade), transparent) left / 12px 100% no-repeat scroll,
+        radial-gradient(farthest-side at 100% 50%, var(--shade), transparent) right / 12px 100% no-repeat scroll;
+    }
+  }
 
   /* A glossary term: a block of the project's colour behind the whole word (no help cursor); open (the tooltip
      sets aria-describedby on it), hovered or focused it takes the ink block, as the pills do. */
@@ -152,7 +181,8 @@ html.theme-gallery {
   .gl-lightbox { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: clamp(16px, 3vw, 40px); background: rgba(20, 20, 20, .94); cursor: zoom-out; opacity: 0; visibility: hidden; transition: opacity .25s linear, visibility .25s; }
   .gl-lightbox.is-visible { opacity: 1; visibility: visible; }
   .gl-lightbox:focus { outline: none; }
-  .gl-lightbox-img { max-width: min(96vw, 1600px); max-height: 88vh; object-fit: contain; }
+  /* dvh: on a phone vh is the window with its toolbars hidden, so 88vh could be taller than the box shown */
+  .gl-lightbox-img { max-width: min(96vw, 1600px); max-height: 88vh; max-height: 88dvh; object-fit: contain; }
   .gl-lightbox-hint { position: fixed; top: 16px; right: 16px; padding: 9px 14px; border-radius: 99px; background: #fff; color: #1a1a1a; font: 500 14px/1 var(--grot); letter-spacing: -.01em; }
   & body.image-lightbox-open { overflow: hidden; }
 
@@ -184,6 +214,10 @@ html.theme-gallery {
   .copy-line-btn.is-copied::before { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='square'%3E%3Cpath d='m3 8.5 3 3 7-7'/%3E%3C/svg%3E"); }
   .copy-line-btn:focus-visible { background: var(--sheet-ink); color: var(--sheet); outline: 2px solid var(--sheet-ink); outline-offset: 2px; }
   @media (hover: hover) { .copy-line-btn:hover { background: var(--sheet-ink); color: var(--sheet); } }
+  /* A phone's column scrolls every command anyway, so there the 85% buys nothing and only made it small (11.6px):
+     the code size, as the code boxes beside it. The button is a finger's 44px. */
+  @media (max-width: 700px) { .pp-prose .copy-line pre { font-size: .78em; } }
+  @media (pointer: coarse) { .copy-line-btn { width: 44px; height: 44px; } }
 
   /* Three pictures in a row (three small parts with a line under each; three screenshots): no chip, it would
      cover most of a small picture. Stacked on a phone where they are screenshots. */
