@@ -22,7 +22,7 @@ Everything you read here is written once. What changes is how you get to it: an 
 
 ## four ways in
 
-Here are the four home pages, all live now. Every theme has a switch to the others, and the newest, <a href="/gallery/" data-astro-reload>gallery</a>, is the last of these.
+Here are the four home pages, all live now. Every theme has a switch to the others. The newest, <a href="/gallery/" data-astro-reload>gallery</a>, is the fourth picture.
 
 <div class="article-shots">
 
