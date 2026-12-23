@@ -37,6 +37,16 @@ function init() {
     return ids.has(id) ? id : shown ?? 'all';
   };
 
+  /** On a phone the row is one line scrolled sideways (projects.css): the chosen word is scrolled into it, or an
+   *  address with #finance, or Back to it, shows a row in which nothing is chosen. The row only, not the page
+   *  (scrollIntoView would move the page too). A row that wraps does not scroll, and this does nothing. */
+  const reveal = (a: HTMLAnchorElement) => {
+    const box = row.getBoundingClientRect(), word = a.getBoundingClientRect();
+    const pad = parseFloat(getComputedStyle(row).paddingLeft) || 0;
+    if (word.left < box.left + pad) row.scrollLeft -= box.left + pad - word.left;
+    else if (word.right > box.right - pad) row.scrollLeft += word.right - (box.right - pad);
+  };
+
   /** Shows the projects the filter matches. Items that come back were display:none, so their entrance
    *  (shell.css, arrival) runs again; --k is an item's place among those shown. `say`: also tell a screen
    *  reader how many (not on the first call: the page has only just been read out). */
@@ -48,7 +58,7 @@ function init() {
       if (!li.hidden) li.style.setProperty('--k', String(k++));
     }
     for (const a of links) {
-      if (a.hash === `#${id}`) a.setAttribute('aria-current', 'true');
+      if (a.hash === `#${id}`) { a.setAttribute('aria-current', 'true'); reveal(a); }
       else a.removeAttribute('aria-current');
     }
     if (say) {
