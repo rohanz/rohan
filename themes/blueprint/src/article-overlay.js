@@ -282,6 +282,8 @@ export function createArticleOverlay(projects, { onNavigate, onRequestNavigate }
     const tpl = document.createElement('template');
     tpl.innerHTML = marked.parse(markdown, { gfm: true });
     for (const link of tpl.content.querySelectorAll('a[href^="/"]')) {
+      // A link to another theme (this-website's link to gallery) is already its full address.
+      if (/^\/(?:gallery|transit)(?:\/|$)/.test(link.getAttribute('href'))) continue;
       link.setAttribute('href', withBase(link.getAttribute('href')));
     }
     for (const img of tpl.content.querySelectorAll('img[src]')) {

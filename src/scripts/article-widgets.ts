@@ -153,7 +153,7 @@ function hex(color: string): string {
 
 /** The reading sheet's tones and the page's two faces, as `sheet` is styled now
  *  (styles/gallery/article.css, .pp-sheet: --sheet-ink, --soft, --sheet, --c,
- *  --w-line; tokens.css: --grot, --mono). */
+ *  --w-line, --series-*; tokens.css: --grot, --mono). */
 function readGalleryPalette(sheet: HTMLElement): VisualPalette {
   const probe = document.createElement('i');
   // no transition: a colour read part-way through a palette fade came back as
@@ -161,7 +161,10 @@ function readGalleryPalette(sheet: HTMLElement): VisualPalette {
   probe.style.transition = 'none';
   sheet.append(probe);
   const read = (name: string) => { probe.style.color = `var(${name})`; return hex(getComputedStyle(probe).color); };
-  const tones: VisualTones = { ink: read('--sheet-ink'), soft: read('--soft'), sheet: read('--sheet'), fill: read('--c'), line: read('--w-line') };
+  const tones: VisualTones = {
+    ink: read('--sheet-ink'), soft: read('--soft'), sheet: read('--sheet'), fill: read('--c'), line: read('--w-line'),
+    series: [1, 2, 3, 4, 5].map((i) => read(`--series-${i}`)), good: read('--series-good'), bad: read('--series-bad'),
+  };
   const style = getComputedStyle(probe);
   const faces = { ui: style.getPropertyValue('--grot').trim() || 'sans-serif', figures: style.getPropertyValue('--mono').trim() || 'monospace' };
   probe.remove();

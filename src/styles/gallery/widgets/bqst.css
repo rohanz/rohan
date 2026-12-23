@@ -172,6 +172,13 @@ html.theme-gallery .pp-prose {
   /* never narrower than the longest word: words wrap between themselves, never inside */
   & .bqst-chain > :is(.bqst-chain-block, .bqst-chain-split) { flex: 1 1 auto; min-width: min-content; }
   & .bqst-chain .bqst-chain-block { box-sizing: border-box; display: block; margin: 0; padding: .45em .65em .5em; border: 1px solid color-mix(in srgb, var(--sheet-ink) 40%, transparent); background: none; color: var(--sheet-ink); font-weight: 400; text-align: center; text-wrap: balance; transition: background-color .15s linear, border-color .15s linear; }
+  /* a chain's blocks are outlined in its mode's colour, the one its curves and bars have in the charts
+     (galleryPalette, bqst.modes: cream slot 2, grit 5, bloom 3) */
+  & .bqst-chain[data-mode="cream"] { --mode: var(--series-2); }
+  & .bqst-chain[data-mode="grit"] { --mode: var(--series-5); }
+  & .bqst-chain[data-mode="bloom"] { --mode: var(--series-3); }
+  & .bqst-chain[data-mode] :is(.bqst-chain-block, .bqst-chain-split) { border-color: var(--mode); }
+  & .bqst-chain[data-mode] .bqst-chain-block { border-width: 1.5px; }
   & .bqst-chain .bqst-chain-block:is(:hover, :focus-visible, [aria-describedby]) { background: var(--c); border-color: var(--c); color: var(--cat-ink); }
   /* the parallel paths are summed: bracketed on both sides */
   & .bqst-chain-split { display: grid; gap: .4em; padding: 0 .55em; border: solid color-mix(in srgb, var(--sheet-ink) 40%, transparent); border-width: 0 1px; }

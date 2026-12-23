@@ -9,6 +9,8 @@
      --c           the category colour, for areas; text on it is --cat-ink
      --w-line      the category colour strong enough for a thin line or small text
      --code-k, --code-s   code keywords, strings and numbers
+     --series-1..5 a chart's series colours, in the order they are given out; --series-good, --series-bad
+                   a chart's good/bad (buy/sell, honest/flawed) pair, two of the five. Marks only, never text.
      --fs          the body size               --measure    the column's widest
    A widget names no colour of its own: it reads these. */
 html.theme-gallery {
@@ -47,12 +49,20 @@ html.theme-gallery {
     /* two category colours taken towards the ink until they are text: 5.0 and 5.3:1 on --tint */
     --code-k: color-mix(in srgb, var(--cat-blue) 42%, var(--sheet-ink)); --code-s: color-mix(in srgb, var(--cat-red) 45%, var(--sheet-ink));
     --w-line: color-mix(in srgb, var(--c, var(--cat-red)) 55%, var(--sheet-ink));
+    /* Chart series: deeper relatives of the panel hues (blue, peach, lavender, mint, red), stepped in lightness so
+       that every pair, ink included, stays apart under protanopia, deuteranopia and tritanopia (Machado 2009,
+       OKLab dE x100 >= 8) and to full colour vision (dE >= 15); each 3:1 at least on the sheet. Dawn's are not
+       all 4.5:1, so they never colour text. The numbers and the rejected alternative: the colour proposal of
+       Dec 2026 (AGENTS.md "Article widgets"). Ink stays the primary or the sound series; --soft the reference. */
+    --series-1: #1762b6; --series-2: #9b6906; --series-3: #9e73d7; --series-4: #089f61; --series-5: #9a2929;
+    --series-good: var(--series-4); --series-bad: var(--series-5);
     --fs: 17.5px; --measure: 43rem; --inset: clamp(20px, 5vw, 26px);
     position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; padding: clamp(34px, 7vw, 72px) var(--inset) clamp(40px, 8vw, 96px);
     background: var(--sheet); color: var(--sheet-ink); border-top: 10px solid var(--c);
   }
   /* on the dark sheet the pastels are text as they are (8.6 and 7.0:1) */
-  &[data-palette="dusk"] .pp-sheet { --sheet: var(--alt); --sheet-ink: var(--ink); --code-k: var(--cat-blue); --code-s: var(--cat-red); }
+  &[data-palette="dusk"] .pp-sheet { --sheet: var(--alt); --sheet-ink: var(--ink); --code-k: var(--cat-blue); --code-s: var(--cat-red);
+    --series-1: #528ed9; --series-2: #d99e3f; --series-3: #c7a3fc; --series-4: #5ac389; --series-5: #c8635d; }
 
   /* The side column: the contents, then the ways on. Stacked the contents are a list of the main sections (the
      ways on are left to the page's end); beside the text (the media block at the end) a list with the sub-sections. */
@@ -233,18 +243,17 @@ html.theme-gallery {
   @media (max-width: 700px) { .pp-prose .copy-line pre { font-size: .78em; } }
   @media (pointer: coarse) { .copy-line-btn { width: 44px; height: 44px; } }
 
-  /* Three pictures in a row (three small parts with a line under each; three screenshots): no chip, it would
-     cover most of a small picture. Stacked on a phone where they are screenshots. */
-  .bqst-asset-strip, .article-triptych { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-block: 2.2rem; }
-  & :is(.bqst-asset-strip, .article-triptych) .pp-zoom::after { display: none; }
-  .pp-prose .article-triptych > p { margin: 0; }
+  /* Small pictures together: three parts in a row with a line under each (.bqst-asset-strip), or screenshots two
+     by two (.article-shots), stacked on a phone. No chip: it would cover most of a small picture. */
+  .bqst-asset-strip, .article-shots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-block: 2.2rem; }
+  .article-shots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  & :is(.bqst-asset-strip, .article-shots) .pp-zoom::after { display: none; }
+  .pp-prose .article-shots > p { margin: 0; }
   .bqst-asset-card { display: grid; justify-items: center; align-content: start; gap: 12px; padding: 20px 12px 16px; border: 1px solid var(--rule); }
   .bqst-asset-card .pp-zoom { width: min(72%, 150px); }
   .pp-prose .bqst-asset-card img { aspect-ratio: 1; object-fit: contain; outline: 0; }
   .bqst-asset-card span { font-size: .83em; line-height: 1.3; color: var(--soft); text-align: center; }
-  /* a fourth picture: two by two (:has() counts them); phones keep one column (next rule) */
-  @media (min-width: 701px) { .article-triptych:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 700px) { .article-triptych { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 700px) { .article-shots { grid-template-columns: minmax(0, 1fr); } }
   /* the article's row of figures, plainly: large light numbers between two rules */
   .article-stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 22px 32px; margin-block: 2.4rem; padding-block: 26px; border-block: 1px solid var(--rule); }
   .article-stat-card { display: grid; align-content: start; gap: 8px; }

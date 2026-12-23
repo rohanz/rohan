@@ -217,6 +217,9 @@ export function galleryPalette(t: VisualTones, faces: { ui: string; figures: str
       aliasBandHeadroom: ink(0.05),
       waveProcessed: t.ink,
       waveGrit: accent,
+      // One colour per mode wherever a chart names it: cream the peach, grit the red (its twin's hue in the
+      // other themes), bloom the lavender. Only with the sheet's series colours (t.series, slots 2, 5, 3).
+      ...(t.series ? { modes: { cream: t.series[1], grit: t.series[4], bloom: t.series[2] } } : {}),
     },
     // compoundCurve is also the accent line of the DOM families (qls, room,
     // mle, clickstream, soundfeel): keep it a strong line colour.
@@ -231,7 +234,8 @@ export function galleryPalette(t: VisualTones, faces: { ui: string; figures: str
       bar: t.fill,
     },
     qlf: {
-      cheat: t.line,
+      // the flawed curve in the bad colour, the sound one in ink
+      cheat: t.bad ?? t.line,
       honest: t.ink,
       hold: t.soft,
       kalman: t.ink,
@@ -242,8 +246,8 @@ export function galleryPalette(t: VisualTones, faces: { ui: string; figures: str
       wedgeGapLabelPx: 11,
       wedgeGapLabelDx: 12,
       selectionWindow: ink(0.08),
-      bookBuy: t.fill,
-      bookSell: t.line,
+      bookBuy: t.good ?? t.fill,
+      bookSell: t.bad ?? t.line,
       // text on a `fill` block: the darker of ink and sheet (the category
       // colours stay pastel in dusk, as --cat-ink does in CSS)
       onFill: isDark(t.ink) ? t.ink : t.sheet,

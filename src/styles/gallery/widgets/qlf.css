@@ -31,7 +31,7 @@ html.theme-gallery .pp-prose {
   & .qlf-la-stat-label { color: var(--soft); }
   /* the key: a short sample of the tile's curve, the same weight and dash as on the canvas */
   & .qlf-la-stat::before { content: ""; width: 26px; height: 0; margin-bottom: 4px; border-top: 2px solid var(--sheet-ink); }
-  & .qlf-la-stat-cheat::before { border-top: 2px dashed var(--w-line); }
+  & .qlf-la-stat-cheat::before { border-top: 2px dashed var(--series-bad); }
   & .qlf-la-stat-hold::before { border-top: 2px dotted var(--soft); }
   & .qla-visual .qlf-la-window-note { margin-bottom: 8px; color: var(--soft); }
   @media (max-width: 560px) { & .qlf-la-big { font-size: 1.4em; } & .qlf-la-readout { gap: 12px; } }

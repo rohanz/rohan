@@ -1,12 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   <style>
-    /* One site, three themes: at rest a single window holds the shared content;
-       on hover it splits into classic (middle), transit (left) and blueprint
-       (right). The split runs through a registered property (--web-split in
-       drawing-properties.css) so the windows redraw as vectors and never soften. */
+    /* One site, four themes: at rest a single window holds the shared content;
+       on hover it splits two by two into classic (top left), transit (top
+       right), blueprint (bottom left) and gallery (bottom right). Two by two
+       rather than four in a row keeps every window at full size, so they stay
+       legible on the transit card and the 400px share card. The split runs
+       through a registered property (--web-split in drawing-properties.css)
+       so the windows redraw as vectors and never soften. */
     .swiss-web-window { fill: var(--card-surface, var(--paper)); }
-    .swiss-web-left { transform: translateX(calc(var(--web-split) * -123px)); }
-    .swiss-web-right { transform: translateX(calc(var(--web-split) * 123px)); }
+    .swiss-web-tl { transform: translate(calc(var(--web-split) * -61.5px), calc(var(--web-split) * -49.5px)); }
+    .swiss-web-tr { transform: translate(calc(var(--web-split) * 61.5px), calc(var(--web-split) * -49.5px)); }
+    .swiss-web-bl { transform: translate(calc(var(--web-split) * -61.5px), calc(var(--web-split) * 49.5px)); }
+    .swiss-web-br { transform: translate(calc(var(--web-split) * 61.5px), calc(var(--web-split) * 49.5px)); }
     /* Fades multiply each line's own strength by a registered 0..1 property
        (--web-src, --web-cls), so faint lines fade in proportion too. */
     .swiss-web-source { stroke-opacity: var(--web-src); }
@@ -14,54 +19,68 @@
     .swiss-web-classic { stroke-opacity: var(--web-cls); fill-opacity: var(--web-cls); }
     .swiss-web-classic .faint { stroke-opacity: calc(.45 * var(--web-cls)); }
     @media (prefers-reduced-motion: no-preference) {
-      .swiss-web-left, .swiss-web-right { transition: --web-split .7s cubic-bezier(.2,.7,.2,1); }
+      .swiss-web-tl, .swiss-web-tr, .swiss-web-bl, .swiss-web-br { transition: --web-split .7s cubic-bezier(.2,.7,.2,1); }
       .swiss-web-source { transition: --web-src .3s ease; }
       .swiss-web-classic { transition: --web-cls .3s ease; }
-      .swiss-card.is-hover .swiss-web-left, .swiss-card.is-hover .swiss-web-right { --web-split: 1; }
+      .swiss-card.is-hover :is(.swiss-web-tl, .swiss-web-tr, .swiss-web-bl, .swiss-web-br) { --web-split: 1; }
       .swiss-card.is-hover .swiss-web-source { --web-src: 0; }
       .swiss-card.is-hover .swiss-web-classic { --web-cls: 1; transition-delay: .25s; }
     }
   </style>
 
-  <!-- transit (slides left) -->
-  <g class="swiss-web-left">
-    <rect class="swiss-web-window swiss-surface" x="145" y="112" width="110" height="86" rx="3"/>
-    <path d="M145 123h110" stroke-width="1.25" stroke-opacity=".5"/>
+  <!-- transit (top right) -->
+  <g class="swiss-web-tr">
+    <rect class="swiss-web-window swiss-surface" x="145" y="132" width="110" height="86" rx="3"/>
+    <path d="M145 143h110" stroke-width="1.25" stroke-opacity=".5"/>
     <!-- two lines that cross once: ink runs flat through the interchange, the
          accent line diagonally; every stop sits on its track -->
-    <path d="M156 186l28-28h32l20-20h8" stroke-width="1.5"/>
-    <path d="M156 136h22l44 44h24" stroke="var(--accent)" stroke-width="1.5"/>
+    <path d="M156 206l28-28h32l20-20h8" stroke-width="1.5"/>
+    <path d="M156 156h22l44 44h24" stroke="var(--accent)" stroke-width="1.5"/>
     <g fill="currentColor" stroke="none">
-      <circle cx="170" cy="172" r="2.5"/><circle cx="240" cy="138" r="2.5"/>
-      <circle cx="164" cy="136" r="2.5"/><circle cx="236" cy="180" r="2.5"/>
+      <circle cx="170" cy="192" r="2.5"/><circle cx="240" cy="158" r="2.5"/>
+      <circle cx="164" cy="156" r="2.5"/><circle cx="236" cy="200" r="2.5"/>
     </g>
-    <circle class="swiss-surface" cx="200" cy="158" r="4.5" fill="var(--card-surface, var(--paper))" stroke-width="1.75"/>
+    <circle class="swiss-surface" cx="200" cy="178" r="4.5" fill="var(--card-surface, var(--paper))" stroke-width="1.75"/>
   </g>
 
-  <!-- blueprint (slides right) -->
-  <g class="swiss-web-right">
-    <rect class="swiss-web-window swiss-surface" x="145" y="112" width="110" height="86" rx="3"/>
-    <path d="M145 123h110" stroke-width="1.25" stroke-opacity=".5"/>
-    <path d="M155 138h90M155 153h90M155 168h90M155 183h90M170 128v62M190 128v62M210 128v62M230 128v62" stroke-width="1" stroke-opacity=".2"/>
-    <path d="m180 150 20-11 20 11v22l-20 11-20-11Zm0 0 20 11 20-11M200 161v22" stroke-width="1.5"/>
-    <path d="m200 139 0 11" stroke="var(--accent)" stroke-width="1.5"/>
+  <!-- blueprint (bottom left) -->
+  <g class="swiss-web-bl">
+    <rect class="swiss-web-window swiss-surface" x="145" y="132" width="110" height="86" rx="3"/>
+    <path d="M145 143h110" stroke-width="1.25" stroke-opacity=".5"/>
+    <path d="M155 158h90M155 173h90M155 188h90M155 203h90M170 148v62M190 148v62M210 148v62M230 148v62" stroke-width="1" stroke-opacity=".2"/>
+    <path d="m180 170 20-11 20 11v22l-20 11-20-11Zm0 0 20 11 20-11M200 181v22" stroke-width="1.5"/>
+    <path d="m200 159 0 11" stroke="var(--accent)" stroke-width="1.5"/>
   </g>
 
-  <!-- the shared site, which becomes classic (stays in the middle) -->
-  <g>
-    <rect class="swiss-web-window swiss-surface" x="145" y="112" width="110" height="86" rx="3"/>
-    <path d="M145 123h110" stroke-width="1.25" stroke-opacity=".5"/>
+  <!-- gallery (bottom right): its home is three tall panels, a block of
+       colour, a painting and a menu, so a framed landscape between two plain
+       panels, the menu one with its few lines -->
+  <g class="swiss-web-br">
+    <rect class="swiss-web-window swiss-surface" x="145" y="132" width="110" height="86" rx="3"/>
+    <path d="M145 143h110" stroke-width="1.25" stroke-opacity=".5"/>
+    <path d="M154 152h22v57h-22ZM224 152h22v57h-22Z" stroke-width="1.25"/>
+    <path d="M229 160h11M229 166h8M229 172h10" stroke-width="1.25" stroke-opacity=".45"/>
+    <rect x="184" y="158" width="32" height="44" stroke-width="1.5"/>
+    <path d="M188 195c5-7 9-9 13-5s6 2 11-4" stroke-width="1.25"/>
+    <circle cx="205" cy="171" r="3" fill="var(--accent)" stroke="none"/>
+  </g>
+
+  <!-- the shared site, which becomes classic (top left; drawn last so it is
+       the one window seen at rest) -->
+  <g class="swiss-web-tl">
+    <rect class="swiss-web-window swiss-surface" x="145" y="132" width="110" height="86" rx="3"/>
+    <path d="M145 143h110" stroke-width="1.25" stroke-opacity=".5"/>
     <g class="swiss-web-source">
-      <path d="M157 137h42" stroke-width="3"/>
-      <path class="faint" d="M157 150h86M157 160h78M157 170h84M157 180h60" stroke-width="1.25"/>
+      <path d="M157 157h42" stroke-width="3"/>
+      <path class="faint" d="M157 170h86M157 180h78M157 190h84M157 200h60" stroke-width="1.25"/>
     </g>
     <!-- classic home: hero copy on the left, 2x2 quadrants on the right with
          the projects cell (top-left quadrant) in the accent, inset inside the lines -->
     <g class="swiss-web-classic" stroke-width="1.25">
-      <rect x="200.6" y="123.6" width="26.8" height="36.4" fill="var(--accent)" stroke="none"/>
-      <path d="M200 123v75M227.5 123v75M200 160.6h55"/>
-      <path d="M154 158h30" stroke-width="2.5"/>
-      <path class="faint" d="M154 150h18M154 167h36M154 173h28"/>
+      <rect x="200.6" y="143.6" width="26.8" height="36.4" fill="var(--accent)" stroke="none"/>
+      <path d="M200 143v75M227.5 143v75M200 180.6h55"/>
+      <path d="M154 178h30" stroke-width="2.5"/>
+      <path class="faint" d="M154 170h18M154 187h36M154 193h28"/>
     </g>
   </g>
 </svg>

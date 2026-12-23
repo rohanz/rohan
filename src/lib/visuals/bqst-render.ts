@@ -49,8 +49,13 @@ const GALLERY_SERIES: Record<SeriesName, { role: 'seriesPrimary' | 'seriesCompar
 };
 /** Gallery's high-shelf fan: the comparison's long dash, so it parts from the ink fan where they cross. */
 const GALLERY_HIGH_SHELF_DASH = [8, 3];
+/** A mode's own colour where the palette gives one (`bqst.modes`), else its role's tone. */
+const modeColor = (name: SeriesName, palette: VisualPalette): string => {
+  const modes = palette.bqst.modes;
+  return modes && (name === 'cream' || name === 'grit' || name === 'bloom') ? modes[name] : palette.bqst[GALLERY_SERIES[name].role];
+};
 const galleryStroke = (name: SeriesName, palette: VisualPalette): Stroke =>
-  ({ ...GALLERY_SERIES[name], color: palette.bqst[GALLERY_SERIES[name].role] });
+  ({ ...GALLERY_SERIES[name], color: modeColor(name, palette) });
 
 export interface BqstDrawOptions {
   w: number;
@@ -218,15 +223,24 @@ export function drawTransfer(
     // in the right margin at its height, those stepped apart where they meet.
     ctx.fillStyle = g.axisColor;
     ctx.font = g.axis;
+    // with mode colours, each name is underlined in its curve's colour (the words stay ink: not every series
+    // colour is 4.5:1, so none colours text)
+    const name = (text: string, x: number, y: number) => {
+      ctx.fillText(text, x, y);
+      if (!p.modes || text === 'dry') return;
+      ctx.fillStyle = modeColor(text as SeriesName, palette);
+      ctx.fillRect(x, y + 3, ctx.measureText(text).width, 2);
+      ctx.fillStyle = g.axisColor;
+    };
     const right: Array<{ name: string; y: number }> = [];
     ([['dry', [[-1.5, -1.5], [1.5, 1.5]]], ['cream', transferCurve('cream', driveDb)], ['grit', transferCurve('grit', driveDb)], ['bloom', transferCurve('bloom', driveDb)]] as Array<[string, Array<[number, number]>]>)
-      .forEach(([name, pts]) => {
+      .forEach(([label, pts]) => {
         const exit = pts.find(([x, y]) => x > 0 && Math.abs(y) > 1.35);
         if (exit && exit[0] < 1.25) {
           ctx.textAlign = 'left';
-          ctx.fillText(name, xFor(exit[0]) + 7, exit[1] > 0 ? pad.t + 12 : pad.t + plotH - 4);
+          name(label, xFor(exit[0]) + 7, exit[1] > 0 ? pad.t + 12 : pad.t + plotH - 4);
         } else {
-          right.push({ name, y: yFor(Math.max(-1.35, Math.min(1.35, pts[pts.length - 1][1]))) });
+          right.push({ name: label, y: yFor(Math.max(-1.35, Math.min(1.35, pts[pts.length - 1][1]))) });
         }
       });
     right.sort((a, b) => a.y - b.y);
@@ -235,7 +249,7 @@ export function drawTransfer(
     const below = right.length ? right[right.length - 1].y - (pad.t + plotH) : 0;
     if (below > 0) right.forEach((e) => { e.y -= below; });
     ctx.textAlign = 'left';
-    right.forEach((e) => ctx.fillText(e.name, pad.l + plotW + 7, e.y + 4));
+    right.forEach((e) => name(e.name, pad.l + plotW + 7, e.y + 4));
   }
 
   ctx.fillStyle = g?.tickColor ?? textColor(0.58);
@@ -297,7 +311,9 @@ export function drawHarmonics(
   const grit = hybridGritHarmonicsDb(driveDb, toneHz, harmonics);
   // Bloom, BQST 1.4.0's valve-style type, measured from the plugin the same way.
   const bloom = bloomHarmonicsDb(driveDb, toneHz, harmonics);
-  const series: Array<[number[], string]> = [[cream, p.seriesPrimary], [grit, p.seriesComparison], [bloom, p.seriesBloom]];
+  const series: Array<[number[], string]> = p.modes
+    ? [[cream, p.modes.cream], [grit, p.modes.grit], [bloom, p.modes.bloom]]
+    : [[cream, p.seriesPrimary], [grit, p.seriesComparison], [bloom, p.seriesBloom]];
   const groupW = plotW / harmonics.length;
   const barW = Math.min(12, groupW * 0.24);
   const yFor = (db: number) => pad.t + ((0 - Math.max(minHarmonicDb, db)) / Math.abs(minHarmonicDb)) * plotH;
@@ -636,7 +652,7 @@ export function legendForBqstVisual(type: string, palette: VisualPalette): strin
             + (pattern === 'hatched' ? `<path d="M0 6L6 0M0 10L10 0M4 10L10 4" stroke="${color}" stroke-width="1.25"/>` : '');
         return `<span><svg width="10" height="10" aria-hidden="true" data-pattern="${pattern}" data-paint="${color}">${mark}</svg>${label}</span>`;
       };
-      return bar(p.seriesPrimary, 'cream', 'filled') + bar(p.seriesComparison, 'grit', 'hatched') + bar(p.seriesBloom, 'bloom', 'outlined');
+      return bar(modeColor('cream', palette), 'cream', 'filled') + bar(modeColor('grit', palette), 'grit', 'hatched') + bar(modeColor('bloom', palette), 'bloom', 'outlined');
     }
     if (type === 'transfer') return lineKey('dry', palette, 'dry signal') + lineKey('cream', palette, 'cream') + lineKey('grit', palette, 'grit') + lineKey('bloom', palette, 'bloom');
     if (type === 'match') return lineKey('hardware', palette, 'hardware') + lineKey('cream', palette, 'cream');

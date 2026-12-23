@@ -179,11 +179,12 @@ html.theme-swiss .sw-mobile-sections a:focus-visible { outline: 2px solid var(--
 }
 
 /* A row of related screenshots (e.g. the three theme homes); stacks on phones. */
-html.theme-swiss .article .article-triptych { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 1.75rem 0; }
-html.theme-swiss .article .article-triptych > p { margin: 0; }
-html.theme-swiss .article .article-triptych :is(img, .article-zoom) { margin: 0; width: 100%; }
-html.theme-swiss .article .article-triptych .article-zoom::after { display: none; } /* the badge would cover most of a small screenshot */
-@media (max-width: 699px) { html.theme-swiss .article .article-triptych { grid-template-columns: minmax(0, 1fr); } }
+/* A set of screenshots (this-website's four home pages): two by two, one column on a phone. */
+html.theme-swiss .article .article-shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 1.75rem 0; }
+html.theme-swiss .article .article-shots > p { margin: 0; }
+html.theme-swiss .article .article-shots :is(img, .article-zoom) { margin: 0; width: 100%; }
+html.theme-swiss .article .article-shots .article-zoom::after { display: none; } /* the badge would cover most of a small screenshot */
+@media (max-width: 699px) { html.theme-swiss .article .article-shots { grid-template-columns: minmax(0, 1fr); } }
 
 /* The episode fetch replaces this empty mount with the full initial transcript. */
 html.theme-swiss #qla2-episode { --qla2-episode-height: 34rem; }
