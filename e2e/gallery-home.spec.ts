@@ -320,6 +320,42 @@ test.describe('desktop', () => {
     }
   });
 
+  test('rail ticks turn as the line\'s moving edge passes them, not before, during a jump of three stops and back', async ({ page }) => {
+    await open(page);
+    // every frame for 800ms: where the line's edge is, and which ticks are dark, each by its own top (px)
+    const sample = () => page.evaluate(() => new Promise<{ edge: number; ticks: [number, boolean][] }[]>((done) => {
+      const rail = document.querySelector('.stage .rail')!;
+      const track = rail.querySelector('i')!;
+      const alpha = (c: string) => +(c.match(/\/\s*([\d.]+)\)$/)?.[1] ?? 1);
+      const frames: { edge: number; ticks: [number, boolean][] }[] = [];
+      const t0 = performance.now();
+      const tick = () => {
+        const box = track.getBoundingClientRect();
+        const edge = box.height * +getComputedStyle(track, '::after').scale.split(' ')[1];
+        frames.push({ edge, ticks: [...rail.querySelectorAll('a')].map((a) => [
+          a.getBoundingClientRect().top + 6 - box.top, alpha(getComputedStyle(a, '::before').backgroundColor) > .99,
+        ]) });
+        if (performance.now() - t0 < 800) requestAnimationFrame(tick); else done(frames);
+      };
+      requestAnimationFrame(tick);
+    }));
+    const check = (frames: Awaited<ReturnType<typeof sample>>, way: string) => {
+      const moving = frames.filter((f, k) => k && Math.abs(f.edge - frames[k - 1].edge) > .5);
+      expect(moving.length, `${way}: the line was seen moving`).toBeGreaterThan(5);
+      for (const f of frames) for (const [top, dark] of f.ticks) {
+        if (top > f.edge + 2) expect(dark, `${way}: a tick ahead of the edge (${top.toFixed(1)} > ${f.edge.toFixed(1)}) is faint`).toBe(false);
+        if (top + 2 < f.edge - 2) expect(dark, `${way}: a tick behind the edge (${top.toFixed(1)} < ${f.edge.toFixed(1)}) is dark`).toBe(true);
+      }
+    };
+    const down = sample();
+    await page.locator('.stage .rail a').nth(3).click({ force: true });
+    check(await down, 'down');
+    await page.waitForTimeout(400);
+    const up = sample();
+    await page.locator('.stage .rail a').nth(0).click({ force: true });
+    check(await up, 'up');
+  });
+
   test('rail under reduced motion: at the new stop at once', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await open(page);
@@ -699,17 +735,44 @@ test.describe('stacked on a phone', () => {
     });
   }
 
+  for (const [w, h] of [[768, 1024], [820, 1180], [1024, 768]] as const) {
+    test(`${w}x${h} (a tablet): the ways in are a row of three tall cards on the first screen, the drawings after`, async ({ browser }) => {
+      const context = await browser.newContext({ ...PHONE, viewport: { width: w, height: h } });
+      const page = await context.newPage();
+      await open(page);
+      const r = await page.evaluate(() => ({
+        h: innerHeight,
+        cards: [...document.querySelectorAll('.stop:first-of-type .ways .dish')].map((d) => {
+          const b = d.getBoundingClientRect();
+          return { top: Math.round(b.top), height: b.height, bottom: b.bottom, word: parseFloat(getComputedStyle(d.querySelector('.dish-name')!).fontSize) };
+        }),
+        strip: document.querySelector('.stop:first-of-type .cover-drawings')!.getBoundingClientRect().top,
+      }));
+      expect(new Set(r.cards.map((c) => c.top)).size, 'one row').toBe(1);
+      for (const c of r.cards) {
+        expect(c.height).toBeGreaterThanOrEqual(160);
+        expect(c.height).toBeLessThanOrEqual(220);
+        expect(c.bottom).toBeLessThanOrEqual(r.h);
+        expect(c.word, 'the word at card scale').toBeGreaterThanOrEqual(36);
+      }
+      expect(r.strip, 'the drawings come after the cards').toBeGreaterThan(r.cards[0].bottom);
+      await context.close();
+    });
+  }
+
   test('phones show no drawings on the first screen (nothing of the strip shown, focusable or read out), and no line under the ways in', async ({ browser }) => {
     for (const viewport of [PHONE.viewport, PHONE_LANDSCAPE.viewport, { width: 768, height: 1024 }]) {
       const context = await browser.newContext({ ...PHONE, viewport });
       const page = await context.newPage();
       await open(page);
       const strip = page.locator('.stop:first-of-type .cover-drawings');
-      // on a phone only the word shows in each way in; its line is still there for a screen reader
+      // on a phone only the word shows in each way in (its line still there for a screen reader); a tablet's show it
       const line = page.locator('.stop:first-of-type .ways .dish-line').first();
       await expect(line).toHaveText(/\d/);
       const box = (await page.locator('.stop:first-of-type .ways .dish-more').first().boundingBox())!;
-      if (viewport.width < 900) expect(box.width * box.height, 'its box is clipped to a pixel').toBeLessThanOrEqual(1);
+      const tablet = viewport.width >= 700 && viewport.height >= 600;
+      if (tablet) expect(box.height, 'a tablet\'s cards show the line').toBeGreaterThan(10);
+      else expect(box.width * box.height, 'its box is clipped to a pixel').toBeLessThanOrEqual(1);
       if (viewport.width >= 700 && viewport.height >= 600) await expect(strip, 'a tablet keeps the drawings').toBeVisible();
       else {
         await expect(strip).toBeHidden();
@@ -754,7 +817,7 @@ test.describe('stacked progress line', () => {
         const marks = [...t.querySelectorAll('b')];
         return {
           opacity: getComputedStyle(t).opacity, events: getComputedStyle(t).pointerEvents,
-          p: +t.style.getPropertyValue('--p'), share: scrollY / (document.documentElement.scrollHeight - innerHeight),
+          p: +t.style.getPropertyValue('--reach'), share: scrollY / (document.documentElement.scrollHeight - innerHeight),
           inked: marks.map((b) => (alpha(getComputedStyle(b).backgroundColor) > .99 ? 1 : 0)).join(''),
           right: Math.max(...marks.map((b) => b.getBoundingClientRect().right), t.getBoundingClientRect().right),
           panel: document.querySelector('.stop .leaf')!.getBoundingClientRect().left,

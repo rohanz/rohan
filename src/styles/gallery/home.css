@@ -13,6 +13,10 @@
    Reads from shell.css: --page-m, --page-ms, --page-gap, --panel-h; from shared.css: .motif, .painting, .plate,
    [data-cat] (--c), --cat-ink.
    Layers: the stage is z-index 1 (the chips 2 inside it), under the fixed bottom bar (5) and the menu bar (40). */
+/* How far the rail's line (and the stacked progress line) has reached, 0 to 1 (home.ts). Registered so the
+   rail can transition it, and its ticks follow the line's moving edge; without @property it changes at once. */
+@property --reach { syntax: "<number>"; inherits: true; initial-value: 0; }
+
 html.theme-gallery {
   @media (min-width: 1101px) and (min-height: 600px) {
     &[data-page="home"] { scroll-snap-type: y mandatory; }
@@ -164,7 +168,7 @@ html.theme-gallery .home {
   }
   /* ---------- the progress line, stacked ----------
      The rail's idea for a page that scrolls: a hairline fixed in the left margin under the menu bar, its fill how
-     far down the page is (--p, home.ts), a tick where each stop comes under the bar (--i), longer where a
+     far down the page is (--reach, home.ts), a tick where each stop comes under the bar (--i), longer where a
      category begins; a tick is the track's faint colour until the fill reaches it, as on the rail. Display
      only, never pressed (the left edge is the phone's back swipe, and 14px is no target). It comes and goes
      with the menu bar, so the first screen has neither. */
@@ -174,9 +178,9 @@ html.theme-gallery .home {
       width: 2px; color: var(--ink); pointer-events: none; transition: opacity .3s linear;
     }
     .track i { position: absolute; inset: 0; background: color-mix(in srgb, currentColor 22%, transparent); }
-    .track i::after { content: ""; position: absolute; inset: 0; background: currentColor; scale: 1 var(--p, 0); transform-origin: 0 0; }
+    .track i::after { content: ""; position: absolute; inset: 0; background: currentColor; scale: 1 var(--reach, 0); transform-origin: 0 0; }
     .track b {
-      --r: clamp(0, (var(--p, 0) - var(--i, 0) + .001) * 1e6, 1);
+      --r: clamp(0, (var(--reach, 0) - var(--i, 0) + .001) * 1e6, 1);
       position: absolute; left: 0; top: calc(var(--i, 0) * (100% - 2px)); width: 5px; height: 2px;
       background: color-mix(in srgb, currentColor calc(22% + 78% * var(--r)), transparent);
     }
@@ -185,10 +189,10 @@ html.theme-gallery .home {
 
   /* ---------- the first screen, stacked ----------
      As on the stage, the first screen is a cover with its contents: the card (painting, name, line) and the three
-     ways in, all in the window without scrolling. On a tablet (700px wide and 600 tall, or more) the ways in are
-     one row of three slim blocks, word and arrow (the line under the word only where the row is wide), 56px
-     tall, and the four drawings follow in the window. Below 900px wide the line under each word is read out,
-     not shown. On a phone the drawings are not shown (the owner's call:
+     ways in, all in the window without scrolling. The ways in are slim blocks (word and arrow, 56px tall; the
+     line under the word read out, shown only in a short window 900px wide) unless a rule below makes them
+     cards: a row of three tall ones on a tablet, the drawings just under the first screen; stacked full blocks
+     on an upright phone. On a phone the drawings are not shown (the owner's call:
      the room goes to the ways in, which are the full blocks, stacked, filling what the card leaves; display
      none, so nothing of the strip can be focused or read out). The full blocks also close the page.
      The card's height is what the window leaves (--fold: what is under and over it), never more than it needs:
@@ -220,18 +224,27 @@ html.theme-gallery .home {
   @media (max-width: 1100px) and (min-width: 621px), (max-height: 599px) and (min-width: 621px) {
     .stop:first-of-type > .trio { --draw-h: 88px; }
   }
-  /* wide enough for the line under each word: the word and line centred, the arrow back in the corner, as on
-     the full blocks */
-  @media (max-width: 1100px) and (min-width: 900px), (max-height: 599px) and (min-width: 900px) {
+  /* a short window wide enough for the line under each word: the word and line centred, the arrow back in the
+     corner, as on the full blocks */
+  @media (max-height: 599px) and (min-width: 900px) {
     .stop:first-of-type > .trio { --ways-h: 76px; }
     .stop:first-of-type .ways .dish { grid-template-columns: auto; }
     .stop:first-of-type .ways .dish::after { position: absolute; grid-area: auto; font-size: 22px; } /* the corner, as on the full blocks */
     .stop:first-of-type .ways .dish-more { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
     .stop:first-of-type .ways .dish-line { margin-top: 6px; }
   }
-  /* tall enough for the drawings too: the card leaves room for them (their panel is 24px padding each side) */
-  @media (max-width: 1100px) and (min-height: 700px) {
-    .stop:first-of-type > .trio { --fold: calc(2 * var(--pad) + 24px + var(--ways-h) + var(--draw-h) + 48px); }
+  /* A tablet (700px wide and 600 tall, or more, either way up): the ways in are a row of three tall cards under
+     the name card, 160 to 220px (a fifth of the window), the word at card scale, the line under it and the
+     arrow in the corner as on the full blocks. The card makes the room (the painting first); the drawings
+     follow just under the first screen. */
+  @media (min-width: 700px) and (max-width: 1100px) and (min-height: 600px) {
+    .stop:first-of-type > .trio { --ways-h: clamp(160px, 20svh, 220px); }
+    .stop:first-of-type .ways .dishes { gap: 12px; }
+    .stop:first-of-type .ways .dish { padding: 0 16px; grid-template-columns: auto; font-size: clamp(36px, 7cqw, 64px); }
+    .stop:first-of-type .ways .dish-name { line-height: .9; }
+    .stop:first-of-type .ways .dish::after { position: absolute; grid-area: auto; font-size: 22px; } /* the corner, as on the full blocks */
+    .stop:first-of-type .ways .dish-more { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
+    .stop:first-of-type .ways .dish-line { margin-top: 10px; }
   }
   /* A phone: no drawings. On its side (under 600px tall) the slim row stays, the only height there is. */
   @media (max-width: 699px), (max-height: 599px) {
@@ -297,28 +310,31 @@ html.theme-gallery .home {
 
     /* The rail: a hairline down the middle of the left margin (never further than 27px from the panels), the
        height of the panels. `i` is the faint track (2px), its ::after the ink line (3px), drawn to the stop
-       shown (--p, 0 to 1, home.ts) at the panels' own pace. It follows the stop shown and not the scroll
+       shown (--reach, 0 to 1, home.ts) at the panels' own pace. It follows the stop shown and not the scroll
        position: with a wheel mouse the scroll goes a notch forward and is pulled back by the snap, again and
        again, before a stop changes; the panels ignore that, and a line tied to the scroll twitched with it. */
-    .rail { display: block; position: absolute; inset: 0 auto 0 calc(max(var(--page-ms) / -2, -24px) - 3px); width: 0; color: var(--ink); }
+    /* --reach itself moves (registered as a number, top of this sheet): the line's edge is its scale, and each
+       tick turns at the moment that edge passes it, both ways, a jump of several stops one tick after another. */
+    .rail { display: block; position: absolute; inset: 0 auto 0 calc(max(var(--page-ms) / -2, -24px) - 3px); width: 0; color: var(--ink); transition: --reach var(--t) var(--ease); }
     .rail i { position: absolute; inset: 0 auto 0 0; width: 2px; background: color-mix(in srgb, currentColor 22%, transparent); }
-    .rail i::after { content: ""; position: absolute; inset: 0 -1px 0 0; background: currentColor; scale: 1 var(--p, 0); transform-origin: 0 0; transition: scale var(--t) var(--ease); }
+    .rail i::after { content: ""; position: absolute; inset: 0 -1px 0 0; background: currentColor; scale: 1 var(--reach, 0); transform-origin: 0 0; transition: none; }
     /* placed at once on load and resize (.still), and under reduced motion */
-    .stage.still .rail i::after, .stage.still .rail a::before { transition: none; }
-    @media (prefers-reduced-motion: reduce) { .stage .rail i::after, .stage .rail a::before { transition: none; } }
+    .stage.still .rail { transition: none; }
+    @media (prefers-reduced-motion: reduce) { .stage .rail { transition: none; } }
     /* A tick per stop at --i (0 to 1), 14px tall to be pressed, wholly inside the rail's height: the bars end
        exactly at its edges, and a tick centred on an edge lost half its thickness under them. */
     .rail a { position: absolute; left: 0; top: calc(var(--i) * (100% - 2px) - 6px); width: 14px; height: 14px; }
-    /* A tick is the track's faint colour until the line reaches it, then the ink, fading over the line's own
-       time, so the stops ahead do not look reached. --r is 1 once the line (--p) is at or past the tick (--i);
-       the .001 takes up --i's rounding to four places, and a tick ahead is at least 1/9 away. (No fade under
-       .still or reduced motion: above, with the line's.) */
+    /* A tick is the track's faint colour until the line's edge reaches it, then the ink: a hard step of the
+       moving --reach against its own --i (the .001, under a pixel, takes up --i's rounding to four places, so
+       a line at rest on a tick counts as there; a tick ahead is at least 1/9 away). */
     .rail a::before {
-      --r: clamp(0, (var(--p, 0) - var(--i) + .001) * 1e6, 1);
+      --r: clamp(0, (var(--reach, 0) - var(--i) + .001) * 1e6, 1);
       content: ""; position: absolute; left: 0; top: 6px; width: 8px; height: 2px;
       background: color-mix(in srgb, currentColor calc(22% + 78% * var(--r)), transparent);
-      transition: background-color var(--t) var(--ease);
     }
+    /* Neither the line nor a tick has a transition of its own: they follow --reach as it moves. (Said outright:
+       shared.css gives everything 10ms under reduced motion, which would ease them after the rail.) */
+    .rail i::after, .rail a::before { transition: none; }
     .rail a.long::before { width: 14px; }
     .rail a::after { content: ""; position: absolute; inset: -5px; } /* a 24px target */
 
