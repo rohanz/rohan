@@ -194,6 +194,14 @@ const rgbaOf = (hex: string, a: number) =>
   `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(',')},${a})`;
 /** Rough lightness of a hex tone (its red channel is enough to compare these greys). */
 const isDark = (hex: string) => parseInt(hex.slice(1, 3), 16) < 128;
+/** WCAG relative luminance of a hex colour. */
+const luminance = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+/** Of ink and sheet, the one that reads better on `fill` (a series colour can be darker or lighter than either). */
+const textOn = (fill: string, t: VisualTones) =>
+  Math.abs(luminance(fill) - luminance(t.ink)) > Math.abs(luminance(fill) - luminance(t.sheet)) ? t.ink : t.sheet;
 
 export function galleryPalette(t: VisualTones, faces: { ui: string; figures: string }): VisualPalette {
   const ink = (a: number) => rgbaOf(t.ink, a);
@@ -211,9 +219,10 @@ export function galleryPalette(t: VisualTones, faces: { ui: string; figures: str
       seriesReference: t.soft,
       seriesReferenceAlpha: 0.85,
       aliasAudible: t.ink,
-      // a harmonic above Nyquist and the alias it folds to are one harmonic, mirrored
-      aliasOversampled: accent,
-      aliasWarn: accent,
+      // a harmonic above Nyquist and the alias it folds to are one harmonic, mirrored. With series colours, the
+      // first: red, peach and lavender are the modes on this page, so a warning red would read as grit
+      aliasOversampled: t.series?.[0] ?? accent,
+      aliasWarn: t.series?.[0] ?? accent,
       aliasBandHeadroom: ink(0.05),
       waveProcessed: t.ink,
       waveGrit: accent,
@@ -230,7 +239,8 @@ export function galleryPalette(t: VisualTones, faces: { ui: string; figures: str
       quantImportant: t.ink,
       quantDot: t.soft,
       quantMarker: 'square',
-      agentComparison: t.line,
+      // the agentic write-up's second series (FP8 in the benchmark): series 1, apart from its pass / fail pair
+      agentComparison: t.series?.[0] ?? t.line,
       bar: t.fill,
     },
     qlf: {
@@ -239,18 +249,21 @@ export function galleryPalette(t: VisualTones, faces: { ui: string; figures: str
       honest: t.ink,
       hold: t.soft,
       kalman: t.ink,
-      ols: t.line,
-      survivors: t.line,
+      // the research write-up's flawed methods all take the bad colour, the wedge a wash of it
+      ols: t.bad ?? t.line,
+      survivors: t.bad ?? t.line,
       rsp: t.ink,
-      wedgeFill: t.fill,
+      wedgeFill: t.bad ? rgbaOf(t.bad, 0.16) : t.fill,
       wedgeGapLabelPx: 11,
       wedgeGapLabelDx: 12,
       selectionWindow: ink(0.08),
-      bookBuy: t.good ?? t.fill,
-      bookSell: t.bad ?? t.line,
-      // text on a `fill` block: the darker of ink and sheet (the category
-      // colours stay pastel in dusk, as --cat-ink does in CSS)
-      onFill: isDark(t.ink) ? t.ink : t.sheet,
+      // buy and sell: series 1 and 2, not the good / bad pair (selling is no failure, and the systems write-up's
+      // red is a rejection)
+      bookBuy: t.series?.[0] ?? t.fill,
+      bookSell: t.series?.[1] ?? t.line,
+      // text on a `fill` block: the darker of ink and sheet (the category colours stay pastel in dusk, as
+      // --cat-ink does in CSS); on a series colour, whichever reads better
+      onFill: t.series ? textOn(t.series[0], t) : isDark(t.ink) ? t.ink : t.sheet,
     },
   };
 }

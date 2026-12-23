@@ -514,7 +514,9 @@ export function initBqstAudioDemo(options: BqstAudioDemoOptions): () => void {
   // bloom in its chart series colour), the clean one in the reference grey.
   function waveColors(version: BqstVersion, alpha: number) {
     const { bqst } = options.palette();
-    const colors: Record<BqstVersion, string> = { clean: bqst.seriesReference, cream: bqst.waveProcessed, grit: bqst.waveGrit, bloom: bqst.seriesBloom };
+    // gallery's mode colours, where it has them (bqst.modes), as in the charts
+    const m = bqst.modes;
+    const colors: Record<BqstVersion, string> = { clean: bqst.seriesReference, cream: m?.cream ?? bqst.waveProcessed, grit: m?.grit ?? bqst.waveGrit, bloom: m?.bloom ?? bqst.seriesBloom };
     const tone = withAlpha(colors[version]);
     return version === 'clean'
       ? { line: tone(0.72 * alpha), fill: tone(0.13 * alpha) }

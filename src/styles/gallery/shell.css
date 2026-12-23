@@ -279,6 +279,11 @@ html.theme-gallery {
    which browsers leave out of print) do nothing on paper. */
 @media print {
   html.theme-gallery :is(.gl-skip, .bar, .sitefoot, .copy-line-btn) { display: none !important; }
+  /* Browsers leave backgrounds out of print. The article widgets show meaning by fills (a legend's square, a
+     verdict's wash, a filled bar), so those print as they are. Dusk prints whole, ground included: without its
+     dark ground its light text and the charts drawn for it came out pale grey on white. */
+  html.theme-gallery .pp-prose > [id], html.theme-gallery .pp-prose > [id] *,
+  html.theme-gallery[data-palette="dusk"], html.theme-gallery[data-palette="dusk"] * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
 
 /* ================= forced colours (Windows High Contrast) =================

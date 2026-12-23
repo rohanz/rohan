@@ -606,7 +606,8 @@ export function drawAliasing(ctx: CanvasRenderingContext2D, { w, palette }: Bqst
       ctx.lineTo(x, top);
       ctx.stroke();
     }
-    ctx.fillStyle = over ? p.aliasOversampled : p.aliasAudible;
+    // with series colours (gallery), the labels stay ink: a series colour is for marks
+    ctx.fillStyle = over && !palette.tones?.series ? p.aliasOversampled : p.aliasAudible;
     ctx.font = g ? `400 ${narrow ? 12 : 13}px ${palette.fonts.figures}` : `600 ${narrow ? 12 : 14}px ${palette.fonts.ui}`;
     ctx.textAlign = 'center';
     ctx.fillText(`${s.k}×`, x, top - 9);

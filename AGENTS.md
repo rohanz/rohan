@@ -841,16 +841,24 @@ once. Widget styling for gallery: `styles/gallery/widgets/*.css`.
 Gallery's tones give only two lightness levels that stand clearly apart, so
 neighbouring series in a chart differ by dash or fill pattern as well as tone,
 and every series keeps 3:1 against the sheet (the series threshold test in
-`e2e/gallery-widgets.spec.ts`). A proposal (Dec 2026, on a branch until the owner
-decides) adds series colours: `--series-1..5`, `--series-good`/`--series-bad` on
-`.pp-sheet` (article.css), read into the optional `tones.series`/`good`/`bad`, so far
-used by BQST's modes (`bqst.modes`: transfer, harmonics, match, the signal chains'
-`data-mode`), the lookahead cheat and the order book. Rules: ink is the primary or
-sound series, `--soft` the reference; series colours mark lines and areas, never
-text (dawn's are not all 4.5:1); the patterns stay; slots are given in order and an
-entity keeps its colour across a write-up. `gallery-series.test.ts` pins each colour
-3:1 on its sheet and every pair apart under protan/deutan/tritan simulation; change
-the hexes only with it passing. Widgets not yet moved keep tones and patterns. The BQST visualizer's control is the plugin's
+`e2e/gallery-widgets.spec.ts`). On top of the tones, series colours (Dec 2026):
+`--series-1..5`, `--series-good`/`--series-bad` and their washes `--good-wash`/`--bad-wash`
+on `.pp-sheet` (article.css), read into the optional `tones.series`/`good`/`bad` (and
+`bqst.modes`). Rules: colour only tells series apart, marks a good/bad pair, or keeps
+an entity's colour through a write-up; ink is the primary or sound series, `--soft` the
+reference; series colours mark lines and areas, never text (dawn's are not all 4.5:1),
+and a state with words sits on its wash with ink text; the patterns stay, so forced
+colours (where everything reads as the system text colour) still separate series.
+One meaning per colour per write-up, listed in `SLOTS` in gallery-widgets.spec.ts
+(bqst: 2 cream, 5 grit, 3 bloom, 1 above Nyquist; research: 5 flawed; systems: 1 buy,
+2 sell, 5 rejected; agentic: 1 FP8, 4/5 pass/fail; analyst, mle: 4/5 good/bad; the
+rest none), which reads every mark on the page, canvas pixels included: a new use of
+a colour goes in that list first. `gallery-series.test.ts` pins each colour 3:1 on its
+sheet and every pair apart under protan/deutan/tritan simulation; change the hexes
+only with it passing. Monochrome on purpose: bqst EQ, qla2-ladder, qla2-ratchet,
+qla-compound, qla-quant, qls-books, soundfeel, clickstream, lcm, room. Print: widgets
+print with exact colours and dusk prints whole (shell.css). `qla2-costs` is mounted in
+no write-up. The BQST visualizer's control is the plugin's
 own knob art on the stage classic and transit use.
 
 **Ownership while it is built.** One integrator owns and commits the shared files:

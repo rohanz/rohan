@@ -268,6 +268,8 @@ for (const palette of PALETTES) {
     const found = await page.evaluate(() => {
       const sheet = document.querySelector<HTMLElement>('.pp-sheet')!;
       const probe = sheet.appendChild(document.createElement('i'));
+        // no transition: the sheet's colours fade, and a read mid-fade returns the previous value
+        probe.style.transition = 'none';
       const read = (name: string) => { probe.style.color = `var(${name})`; return getComputedStyle(probe).color; };
       const lin = (c: number) => ((c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
       const lum = (css: string) => { const [r, g, b] = css.match(/\d+/g)!.map(Number); return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b); };
@@ -284,6 +286,53 @@ for (const palette of PALETTES) {
     expect(new Set(found.slice(0, 5).map((s) => s.color)).size).toBe(5);
     expect(found.slice(5).map((s) => s.color)).toEqual([found[3].color, found[4].color]);
   });
+}
+
+// Series colours, write-up by write-up: within one write-up a colour means one thing, so each uses only the slots
+// listed here (bqst: 2 cream, 5 grit, 3 bloom, 1 the harmonics above Nyquist; research: 5 the flawed method;
+// systems: 1 buy, 2 sell, 5 rejected; agentic: 1 FP8, 4 pass, 5 fail or error; analyst and mle: 4 good, 5 bad), and
+// the monochrome ones none. Read from every mark the widgets draw (canvas pixels, SVG fills and strokes, borders,
+// backgrounds, outlines, box shadows); a series colour is never a text colour.
+const SLOTS: Record<string, number[]> = {
+  bqst: [1, 2, 3, 5], 'quantlab-research': [5], 'quantlab-systems': [1, 2, 5], 'quantlab-agentic': [1, 4, 5],
+  'quantlab-analyst': [4, 5], 'mle-agent': [4, 5], 'clickstream-engine': [], soundfeel: [], room: [], 'live-chord-monitor': [],
+};
+for (const palette of PALETTES) {
+  for (const [slug, ids] of ARTICLES) {
+    test(`series colours in ${slug} (${palette}): one meaning each, never on text`, async ({ page }) => {
+      expect(SLOTS[slug], `${slug} is listed in SLOTS`).toBeDefined();
+      await page.setViewportSize(VIEWPORTS.desktop);
+      await usePalette(page, palette);
+      await open(page, slug, ids);
+      const found = await page.evaluate(() => {
+        const sheet = document.querySelector<HTMLElement>('.pp-sheet')!;
+        const probe = sheet.appendChild(document.createElement('i'));
+        // no transition: the sheet's colours fade, and a read mid-fade returns the previous value
+        probe.style.transition = 'none';
+        const slots = [1, 2, 3, 4, 5].map((i) => { probe.style.color = `var(--series-${i})`; return getComputedStyle(probe).color.match(/\d+/g)!.slice(0, 3).map(Number); });
+        probe.remove();
+        const near = (c: number[], d: number[]) => c.every((v, i) => Math.abs(v - d[i]) <= 1);
+        const slotOf = (css: string) => { const m = css.match(/rgba?\(([^)]+)\)/g) ?? []; return m.map((x) => x.match(/[\d.]+/g)!.map(Number)).filter((v) => v.length < 4 || v[3] > 0.5).map((v) => slots.findIndex((sl) => near(v, sl)) + 1).filter((i) => i > 0); };
+        const used = new Map<number, string>(); const onText: string[] = [];
+        for (const el of document.querySelectorAll<HTMLElement>('[data-prose] > [id] *, [data-prose] > [id]')) {
+          const cs = getComputedStyle(el);
+          for (const v of [cs.fill, cs.stroke, cs.borderTopColor, cs.borderBottomColor, cs.borderLeftColor, cs.backgroundColor, cs.outlineColor, cs.boxShadow, cs.textDecorationColor]) slotOf(v).forEach((i) => used.set(i, `${el.tagName.toLowerCase()}.${el.getAttribute('class') ?? ''} (${v})`));
+          const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim());
+          if (own && slotOf(cs.color).length) onText.push(`${el.className}: ${el.textContent!.trim().slice(0, 30)}`);
+        }
+        for (const c of document.querySelectorAll<HTMLCanvasElement>('[data-prose] canvas')) {
+          if (c.width < 2) continue;
+          const data = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+          const counts = [0, 0, 0, 0, 0];
+          for (let i = 0; i < data.length; i += 4) if (data[i + 3] > 250) slots.forEach((sl, k) => { if (near([data[i], data[i + 1], data[i + 2]], sl)) counts[k]++; });
+          counts.forEach((n, k) => { if (n > 40) used.set(k + 1, `canvas in #${c.closest('[id]')?.id} (${n} px)`); });
+        }
+        return { used: [...used].sort(([a], [b]) => a - b), onText };
+      });
+      expect(found.onText, 'text in a series colour').toEqual([]);
+      for (const [slot, where] of found.used) expect(SLOTS[slug], `${slug} uses series ${slot}: ${where}`).toContain(slot);
+    });
+  }
 }
 
 // The signal chains (.bqst-chain, the article's own HTML): every one spans the text column exactly. Their labels
