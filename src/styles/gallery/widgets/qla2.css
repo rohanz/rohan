@@ -19,7 +19,7 @@ html.theme-gallery .pp-prose {
   & #qla2-bench .qlf-legend { margin: 0 0 6px; }
   & #qla2-bench .qlf-legend-item { color: var(--soft); }
   & #qla2-bench .qlf-legend-swatch { width: 22px; height: 0; background: none; border-top: 2px solid var(--sheet-ink); }
-  & #qla2-bench .qla2-legend-comparison .qlf-legend-swatch { border-top-style: dashed; border-top-color: var(--w-line); }
+  & #qla2-bench .qla2-legend-comparison .qlf-legend-swatch { border-top-style: dashed; border-top-color: var(--series-1); }
 
   /* ---------- the episode: question, calls, answer, score as one reading path ---------- */
   & #qla2-episode {
@@ -29,9 +29,9 @@ html.theme-gallery .pp-prose {
     & ol.qla2-story { margin: 0; padding: 0; list-style: none; counter-reset: qla2step; }
     & li.qla2-step { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 0; padding: 10px 0 10px 34px; border-top: 1px solid var(--rule); counter-increment: qla2step; overflow-wrap: anywhere; }
     & li.qla2-step::before { content: counter(qla2step); position: absolute; left: 0; top: 11px; display: grid; place-items: center; box-sizing: border-box; width: 22px; height: 22px; border: 1px solid var(--rule); color: var(--soft); font: 400 .86em/1 var(--mono); }
-    /* a step whose call came back as an error: its number is a block of the category colour, and the result
-       itself begins "error:" */
-    & li.qla2-step.is-error::before { border-color: var(--c); background: var(--c); color: var(--cat-ink); }
+    /* a step whose call came back as an error: its number sits on the bad colour's wash, and the result itself
+       begins "error:". The verdict: a pass on the good wash, a fail on the bad one, the word always there */
+    & li.qla2-step.is-error::before { border-color: var(--series-bad); background: var(--bad-wash); color: var(--sheet-ink); }
     & .qla2-tool { min-width: 0; font: 500 .92em/1.5 var(--mono); cursor: help; }
     & .qla2-tool:focus-visible { outline: 2px solid var(--sheet-ink); outline-offset: 2px; }
     & .qla2-step-what { color: var(--soft); }
@@ -42,8 +42,8 @@ html.theme-gallery .pp-prose {
     & .qla2-outcome .qla2-zone-label { flex-basis: 100%; }
     & .qla2-final { font: 500 1em var(--mono); color: var(--sheet-ink); background: none; padding: 0; overflow-wrap: anywhere; }
     & .qla2-outcome .qla2-description { flex-basis: 100%; }
-    & .qla2-verdict { padding: 0 .4em; outline: 1px solid currentColor; outline-offset: -1px; color: var(--sheet-ink); font: 500 .92em/1.5 var(--grot); white-space: nowrap; }
-    & .qla2-verdict.is-fail { outline: none; background: var(--c); color: var(--cat-ink); }
+    & .qla2-verdict { padding: 0 .4em; outline: 1px solid var(--series-good); outline-offset: -1px; background: var(--good-wash); color: var(--sheet-ink); font: 500 .92em/1.5 var(--grot); white-space: nowrap; }
+    & .qla2-verdict.is-fail { outline-color: var(--series-bad); background: var(--bad-wash); }
     & .qla2-reward { display: grid; gap: 6px; padding-top: 12px; }
     & .qla2-reward-row { display: grid; grid-template-columns: minmax(0, 12em) minmax(0, 1fr) 7.5em; align-items: center; gap: 4px 12px; }
     & .qla2-reward-label { color: var(--soft); }

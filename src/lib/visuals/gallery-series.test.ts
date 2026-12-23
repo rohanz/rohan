@@ -72,12 +72,18 @@ describe('galleryPalette and the series colours', () => {
     expect(p.qlf.cheat).toBe(base.line);
     expect([p.qlf.bookBuy, p.qlf.bookSell]).toEqual([base.fill, base.line]);
   });
-  it('with them, gives each BQST mode one colour, and the flawed / sell series the bad one', () => {
+  it('with them, gives each write-up one meaning per colour', () => {
     const series = PALETTES.dawn.series;
     const p = galleryPalette({ ...base, series, good: series[3], bad: series[4] }, faces);
+    // bqst: the modes take 2, 5 and 3, so the aliasing harmonics take 1, not a warning red that would read as grit
     expect(p.bqst.modes).toEqual({ cream: series[1], grit: series[4], bloom: series[2] });
-    expect(p.qlf.cheat).toBe(series[4]);
-    expect(p.qlf.honest).toBe(base.ink);
-    expect([p.qlf.bookBuy, p.qlf.bookSell]).toEqual([series[3], series[4]]);
+    expect([p.bqst.aliasOversampled, p.bqst.aliasWarn, p.bqst.aliasAudible]).toEqual([series[0], series[0], base.ink]);
+    // quantlab-research: every flawed method is the bad colour, the sound ones ink
+    expect([p.qlf.cheat, p.qlf.ols, p.qlf.survivors]).toEqual([series[4], series[4], series[4]]);
+    expect([p.qlf.honest, p.qlf.kalman, p.qlf.rsp]).toEqual([base.ink, base.ink, base.ink]);
+    // quantlab-systems: buy and sell are 1 and 2 (its red is a rejection), text on the buy block the sheet
+    expect([p.qlf.bookBuy, p.qlf.bookSell, p.qlf.onFill]).toEqual([series[0], series[1], base.sheet]);
+    // quantlab-agentic: the benchmark's second series is 1
+    expect(p.qla.agentComparison).toBe(series[0]);
   });
 });

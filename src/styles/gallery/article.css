@@ -10,7 +10,8 @@
      --w-line      the category colour strong enough for a thin line or small text
      --code-k, --code-s   code keywords, strings and numbers
      --series-1..5 a chart's series colours, in the order they are given out; --series-good, --series-bad
-                   a chart's good/bad (buy/sell, honest/flawed) pair, two of the five. Marks only, never text.
+                   a chart's good/bad (honest/flawed, pass/fail) pair, two of the five. Marks only, never text.
+     --good-wash, --bad-wash  the ground of a good or bad state that carries words (text on it is ink)
      --fs          the body size               --measure    the column's widest
    A widget names no colour of its own: it reads these. */
 html.theme-gallery {
@@ -56,6 +57,9 @@ html.theme-gallery {
        Dec 2026 (AGENTS.md "Article widgets"). Ink stays the primary or the sound series; --soft the reference. */
     --series-1: #1762b6; --series-2: #9b6906; --series-3: #9e73d7; --series-4: #089f61; --series-5: #9a2929;
     --series-good: var(--series-4); --series-bad: var(--series-5);
+    /* a good or bad state that carries words (a verdict, a rejected line): a wash of its colour behind ink text,
+       outlined in the colour itself */
+    --good-wash: color-mix(in srgb, var(--series-good) 16%, var(--sheet)); --bad-wash: color-mix(in srgb, var(--series-bad) 16%, var(--sheet));
     --fs: 17.5px; --measure: 43rem; --inset: clamp(20px, 5vw, 26px);
     position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; padding: clamp(34px, 7vw, 72px) var(--inset) clamp(40px, 8vw, 96px);
     background: var(--sheet); color: var(--sheet-ink); border-top: 10px solid var(--c);

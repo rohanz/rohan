@@ -161,8 +161,12 @@ function readGalleryPalette(sheet: HTMLElement): VisualPalette {
   probe.style.transition = 'none';
   sheet.append(probe);
   const read = (name: string) => { probe.style.color = `var(${name})`; return hex(getComputedStyle(probe).color); };
+  // Forced colours (Windows High Contrast) turn every colour read through `color` into the system's text colour, so
+  // the charts follow the system's scheme and series are told apart by their patterns alone; the sheet is then
+  // its background (Canvas), or text on a filled block (onFill) would be drawn in the block's own colour.
+  const forced = matchMedia('(forced-colors: active)').matches;
   const tones: VisualTones = {
-    ink: read('--sheet-ink'), soft: read('--soft'), sheet: read('--sheet'), fill: read('--c'), line: read('--w-line'),
+    ink: read('--sheet-ink'), soft: read('--soft'), sheet: forced ? hex(getComputedStyle(sheet).backgroundColor) : read('--sheet'), fill: read('--c'), line: read('--w-line'),
     series: [1, 2, 3, 4, 5].map((i) => read(`--series-${i}`)), good: read('--series-good'), bad: read('--series-bad'),
   };
   const style = getComputedStyle(probe);

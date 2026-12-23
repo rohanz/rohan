@@ -3,14 +3,14 @@
    qlf-render.ts (its "toned" versions). The card, legend row, readout and crosshair are base.css's; this file adds the
    rest of those four. See base.css for the rules.
    - Legend swatches are drawn here to match their marks on the canvas: a heavy solid ink line for the sound method,
-     a dashed or thin --w-line for the flawed one, a block for an area (the canvas's dashes: qlf-render.ts
+     a dashed or thin line in --series-bad for the flawed one, a block for an area (the canvas's dashes: qlf-render.ts
      DASH_FLAWED, DOTS). The widgets also paint each swatch's background inline from the palette, once, at mount: a
      line swatch clips that away (background-clip), a block swatch overrides it (!important) so it follows a palette
      switch.
    - The lookahead chart names its curves at their right-hand ends, so its legend row is not shown.
    - The kalman chart's selection window is an ink wash, not --c (see qlf-render.ts).
-   - The risk gate's "dangerous" states carry words and a filled --c block, never a new hue: the control that trips
-     the kill switch is the one filled button, and the tripped status strip is filled too.
+   - The risk gate's "dangerous" states carry words on the bad colour's wash (--bad-wash, outlined in --series-bad):
+     the control that trips the kill switch, the tripped status strip and a rejected line in the log.
    - The readout is not dimmed while idle (.is-idle): dimmed, its labels fall under AA. */
 html.theme-gallery .pp-prose {
   /* the crosshair's keyboard range: present for assistive technology, never seen */
@@ -22,6 +22,11 @@ html.theme-gallery .pp-prose {
   & .qlf-legend-swatch.qlf-sw-warn { border-top: 2px dashed var(--w-line); }
   & .qlf-legend-swatch.qlf-sw-window { background: color-mix(in srgb, var(--sheet-ink) 8%, transparent) !important; outline: 1px solid var(--rule); outline-offset: -1px; }
   & .qlf-legend-swatch.qlf-sw-gap { background: var(--c) !important; }
+  /* the research write-up's flawed method (lookahead cheat, rolling OLS, survivors only) is its bad colour, and
+     the wedge a wash of it (galleryPalette: qlf.cheat, ols, survivors, wedgeFill) */
+  & :is(#qlf-kalman-visual, #qlf-survivorship-visual) .qlf-legend-swatch.qlf-sw-measured { border-top-color: var(--series-bad); }
+  & :is(#qlf-kalman-visual, #qlf-survivorship-visual) .qlf-legend-swatch.qlf-sw-warn { border-top-color: var(--series-bad); }
+  & #qlf-survivorship-visual .qlf-legend-swatch.qlf-sw-gap { background: var(--bad-wash) !important; outline: 1px solid var(--series-bad); outline-offset: -1px; }
 
   /* ---------- 1. the lookahead cheat: three totals, each keyed to its curve ---------- */
   & #qlf-lookahead-visual .qlf-legend { display: none; }
@@ -47,7 +52,7 @@ html.theme-gallery .pp-prose {
   & #qlf-risk-visual .qla-visual-body > * { min-width: 0; }
   & .qlf-btn-group-label { display: block; margin-bottom: 7px; color: var(--soft); }
   & .qlf-status-strip { box-sizing: border-box; height: 38px; padding: 0 12px; border: 1px solid var(--rule); line-height: 36px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  & .qlf-status-strip.is-tripped { background: var(--c); border-color: var(--c); color: var(--cat-ink); font-weight: 500; }
+  & .qlf-status-strip.is-tripped { background: var(--bad-wash); border-color: var(--series-bad); color: var(--sheet-ink); font-weight: 500; }
   & .qlf-limits-row { display: flex; flex-wrap: wrap; gap: 4px 26px; }
   & .qlf-limits-value { font: 400 .95em var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
   & .qlf-state-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -75,14 +80,15 @@ html.theme-gallery .pp-prose {
   & .qlf-audit-line { display: flex; flex-wrap: wrap; gap: 0 10px; align-items: baseline; padding: 1px 0; }
   & .qlf-audit-ts { flex: none; color: var(--soft-tint); } /* the log's ground is --tint */
   & .qlf-audit-verdict { flex: none; padding: 0 5px; border: 1px solid currentColor; line-height: 1.35; }
-  & .qlf-audit-line.is-rejected .qlf-audit-verdict { background: var(--c); border-color: var(--c); color: var(--cat-ink); }
+  & .qlf-audit-line.is-rejected .qlf-audit-verdict { background: var(--bad-wash); border-color: var(--series-bad); color: var(--sheet-ink); }
   & .qlf-audit-text { flex: 1 1 16em; min-width: 0; overflow-wrap: anywhere; }
 
   & .qlf-risk-bottom { display: grid; gap: 14px; }
   & .qlf-risk-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
-  /* the one control that can trip the kill switch: filled with the category colour among outlined ones.
-     :where() keeps it at the plain button's weight, so hover and focus (base.css) still fill it with ink. */
-  & .qlf-risk-btn-warn:where(.qla-btn) { background: var(--c); border-color: var(--c); color: var(--cat-ink); }
+  /* the one control that can trip the kill switch: on the bad colour's wash among outlined ones, as the tripped
+     strip and the rejections are. :where() keeps it at the plain button's weight, so hover and focus (base.css)
+     still fill it with ink. */
+  & .qlf-risk-btn-warn:where(.qla-btn) { background: var(--bad-wash); border-color: var(--series-bad); color: var(--sheet-ink); }
   /* killed: buys still click (the gate logs the rejection), so they keep their full contrast and read as refused
      by a struck label and a dashed outline (the other themes' opacity would put them under AA) */
   & .qlf-is-killed [data-buy] { border-style: dashed; text-decoration: line-through; }

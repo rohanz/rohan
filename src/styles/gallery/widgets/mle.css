@@ -1,8 +1,9 @@
 /* gallery: the mle-agent write-up (src/lib/visuals/mle-replay.ts): the run (#mle-replay) and the acceptance gate
    (#mle-gate), both in base.css's frame. See base.css for the rules.
-   Kept and rejected are told apart by shape and fill, not hue: a kept iteration is a filled mark, a rejected one
-   hollow, a failed one a cross; the verdict word sits on a filled --c block when accepted and in an outline
-   otherwise. Both charts are SVGs with a fixed 640-unit viewBox that scales with the card, so in a narrow card
+   Kept and rejected are told apart by shape and fill and by the sheet's good / bad colours: a kept iteration is a
+   filled good mark, a rejected one hollow and outlined in the bad colour, a failed one a grey cross; the verdict
+   word sits on a wash of its colour. The gate's three zones are a diverging scale: a bad wash, a neutral tint, a
+   good wash, the two arms at one strength. Both charts are SVGs with a fixed 640-unit viewBox that scales with the card, so in a narrow card
    their text is set larger in user units (the container query at the end) to stay readable. The modules' --mle-*
    properties are left unused. */
 html.theme-gallery .pp-prose .mle-replay {
@@ -18,14 +19,15 @@ html.theme-gallery .pp-prose .mle-replay {
 
   /* ---------- the run ---------- */
   & .mle-champion { fill: none; stroke: var(--sheet-ink); stroke-width: 1.5; stroke-linejoin: round; }
-  & .mle-mark.is-accepted { fill: var(--c); stroke: var(--sheet-ink); stroke-width: 1.5; }
-  & .mle-mark.is-rejected { fill: var(--sheet); stroke: var(--soft); stroke-width: 1.5; }
+  & .mle-mark.is-accepted { fill: var(--series-good); stroke: var(--sheet-ink); stroke-width: 1.5; }
+  & .mle-mark.is-rejected { fill: var(--sheet); stroke: var(--series-bad); stroke-width: 1.5; }
   & .mle-mark.is-void { fill: none; stroke: var(--soft); stroke-width: 1.5; }
   & .mle-ring { fill: none; stroke: var(--sheet-ink); stroke-width: 1; pointer-events: none; transition: cx .2s ease, cy .2s ease; }
   & .mle-pick { cursor: pointer; outline: none; }
   & .mle-hit { fill: transparent; stroke: none; }
-  & .mle-pick.is-selected .mle-mark:not(.is-accepted) { stroke: var(--sheet-ink); }
-  @media (hover: hover) { & .mle-pick:hover .mle-mark:not(.is-accepted) { stroke: var(--sheet-ink); } }
+  & .mle-pick.is-selected .mle-mark.is-void { stroke: var(--sheet-ink); }
+  & .mle-pick.is-selected .mle-mark.is-rejected { stroke-width: 3; }
+  @media (hover: hover) { & .mle-pick:hover .mle-mark.is-void { stroke: var(--sheet-ink); } & .mle-pick:hover .mle-mark.is-rejected { stroke-width: 3; } }
 
   /* The iteration slider: a hairline track, the travelled part in the category colour, a square ink thumb. It
      spans exactly the chart's axis (34 of 640 units each side, less half the thumb), so notch n sits under
@@ -50,7 +52,8 @@ html.theme-gallery .pp-prose .mle-replay {
   /* the journal entry and the model under the chart; the entry keeps a floor so scrubbing moves the page less */
   & .mle-entry { display: grid; gap: 6px; align-content: start; min-height: 9.5em; }
   & .mle-verdict { justify-self: start; padding: 2px 8px 3px; border: 1px solid var(--rule); color: var(--soft); }
-  & .mle-verdict.is-accepted { background: var(--c); border-color: var(--c); color: var(--cat-ink); }
+  & .mle-verdict.is-rejected { background: var(--bad-wash); border-color: var(--series-bad); color: var(--sheet-ink); }
+  & .mle-verdict.is-accepted { background: var(--good-wash); border-color: var(--series-good); color: var(--sheet-ink); }
   & .mle-headline { font-size: 1.12em; line-height: 1.4; letter-spacing: -.01em; }
   & .mle-label { margin-top: 6px; color: var(--soft); }
   & :is(.mle-why, .mle-alts) { color: var(--soft); }
@@ -69,9 +72,9 @@ html.theme-gallery .pp-prose .mle-replay {
   & .mle-gate { margin-bottom: 14px; }
   /* the axis's name is the gate's last direct text (the module gives it the tick class): words, not figures */
   & .mle-gate > text:last-of-type { font: 400 12.5px var(--grot); letter-spacing: -.01em; }
-  & .mle-zone.is-reject { fill: none; stroke: var(--rule); stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+  & .mle-zone.is-reject { fill: var(--bad-wash); stroke: var(--series-bad); stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
   & .mle-zone.is-grey { fill: var(--tint); }
-  & .mle-zone.is-accept { fill: var(--c); }
+  & .mle-zone.is-accept { fill: var(--good-wash); stroke: var(--series-good); vector-effect: non-scaling-stroke; }
   & .mle-dot { stroke-width: 1.5; }
   & .mle-dot.is-accepted { fill: var(--sheet-ink); stroke: var(--sheet-ink); }
   & .mle-dot.is-rejected { fill: var(--sheet); stroke: var(--soft); }

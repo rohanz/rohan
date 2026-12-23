@@ -3,8 +3,8 @@
    is a canvas (qls-render.ts, drawLadderToned) whose four marks the legend swatches here copy. See base.css for the
    rules.
    - Data-dense parts (the op line, log rows, limits, holdings) are in the mono face with tabular numerals.
-   - Buy / sell and approved / rejected carry a word or a form besides colour: a filled --c block for the one that
-     matters (a resting buy, a rejection) against an outline.
+   - Buy / sell and approved / rejected carry a word or a form besides colour: buy filled in --series-1 against sell
+     outlined in --series-2; a rejection on --bad-wash against a plain approval. Red here means rejected only.
    - The widgets share some class names with the qla2 family (.qla2-verdict, .qla2-description, ...): every rule on
      those is scoped to this family's mounts. The --qla2-* / --qls-* properties the module sets on its cards are
      the other themes'; nothing here reads them. */
@@ -20,9 +20,10 @@ html.theme-gallery .pp-prose {
   /* not the prose's inline code (tinted, rounded) */
   & .qls-op-text { padding: 0; background: none; border-radius: 0; font: 400 1em var(--mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   & .qls-legend { margin: 10px 0 4px; }
-  /* buy and sell: the sheet's good / bad pair, filled and outlined as the ladder draws them (galleryPalette) */
-  & .qls-legend-buy .qlf-legend-swatch { background: var(--series-good); }
-  & .qls-legend-sell .qlf-legend-swatch { box-sizing: border-box; background: none; border: 1.25px solid var(--series-bad); }
+  /* buy and sell: series 1 and 2, filled and outlined as the ladder draws them (galleryPalette). Not the good / bad
+     pair: selling is not a failure, and this write-up's red is a rejection (the audit, the risk gate). */
+  & .qls-legend-buy .qlf-legend-swatch { background: var(--series-1); }
+  & .qls-legend-sell .qlf-legend-swatch { box-sizing: border-box; background: none; border: 1.25px solid var(--series-2); }
   & .qlf-legend-swatch.qls-sw-filled { box-sizing: border-box; background: color-mix(in srgb, var(--sheet-ink) 5%, transparent); border: 1px dashed color-mix(in srgb, var(--sheet-ink) 55%, transparent); }
   & .qlf-legend-swatch.qls-sw-incoming { box-sizing: border-box; background: none; border: 2px solid var(--sheet-ink); }
   & #qls-book .qla2-canvas-wrap { position: relative; min-width: 0; }
@@ -42,7 +43,7 @@ html.theme-gallery .pp-prose {
   & .qls-audit-ts { color: var(--soft); font: 400 .9em var(--mono); font-variant-numeric: tabular-nums; }
   & .qls-audit-order { font: 400 1em var(--mono); font-variant-numeric: tabular-nums; }
   & #qls-audit .qla2-verdict { margin-left: auto; padding: 0 6px 1px; color: var(--soft); }
-  & #qls-audit .qla2-verdict.is-fail { background: var(--c); color: var(--cat-ink); }
+  & #qls-audit .qla2-verdict.is-fail { color: var(--sheet-ink); }
   & .qls-audit-meta { color: var(--soft); }
   & .qls-audit-reason { display: flex; gap: 10px; align-items: baseline; }
   & #qls-audit .qla2-cascade-tag { flex: none; color: var(--soft); }
