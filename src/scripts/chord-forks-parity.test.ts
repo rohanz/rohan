@@ -58,7 +58,9 @@ describe('article adapters agree with the canonical chord engine', () => {
           .map((row) => `[${row.notes.join(' ')}]\n  canonical:   ${row.want}\n  ${forkName}: ${row.got}`);
 
         expect(divergences, divergences.join('\n')).toEqual([]);
-      });
+        // About 1 s for the 3960 five-note voicings on a quiet machine; it passed vitest's 5 s default under a load
+        // average over 100 (other suites running, Dec 2026), so it gets room. A slow engine still shows as a slow file.
+      }, 30_000);
     }
   }
 
