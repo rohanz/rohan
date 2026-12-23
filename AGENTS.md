@@ -632,7 +632,9 @@ never copy their data (`src/data/shared-data.test.ts` fails on a copied literal)
   localStorage `site:galleryPalette`. GalleryLayout's inline head script applies
   it before paint, after every `astro:after-swap` and on a persisted `pageshow`.
   The switch writes the key and sets `document.documentElement.dataset.palette`;
-  nothing else stores palette state. Tokens: `styles/gallery/tokens.css`.
+  nothing else stores palette state. The same head script keeps `<meta name="theme-color">` on the
+  palette's `--ground` (a MutationObserver on `data-palette`; the two colours are
+  written out there, so change them with `tokens.css`). Tokens: `styles/gallery/tokens.css`.
 - Code in articles: gallery's text column holds about 73 monospace characters and
   its code boxes must not scroll sideways on desktop, so keep code lines in
   `src/content/projects/*.md` to at most 68 characters (break after a bracket or

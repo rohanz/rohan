@@ -359,6 +359,64 @@ test('iPhone 13: the theme menu offers only classic; both bars are there, the so
   await context.close();
 });
 
+test.describe('a finger on a phone', () => {
+  for (const width of [320, 360, 390]) {
+    test(`${width} wide: the menu bar's boxes do not touch, and every bar link and bottom-bar control takes a 44px press`, async ({ browser }) => {
+      const context = await browser.newContext({ ...PHONE, viewport: { width, height: 700 } });
+      const page = await context.newPage();
+      await page.goto('/gallery/projects/');
+      await page.waitForTimeout(600);
+      const r = await page.evaluate(() => {
+        const bar = document.querySelector('.bar')!.getBoundingClientRect();
+        const links = [...document.querySelectorAll<HTMLElement>('.bar > a, .bar nav a')];
+        const boxes = links.map((a) => a.getBoundingClientRect());
+        // a press 2px inside the bar's top and bottom edges, over the middle of each link, reaches that link
+        const reach = links.map((a, k) => {
+          const x = (boxes[k].left + boxes[k].right) / 2;
+          return [bar.top + 2, bar.bottom - 2].every((y) => document.elementFromPoint(x, y)?.closest('a') === a);
+        });
+        const gaps = boxes.slice(1).map((b, k) => b.left - boxes[k].right);
+        return { bar: bar.height, reach, gaps, right: Math.max(...boxes.map((b) => b.right)) };
+      });
+      expect(r.bar).toBeGreaterThanOrEqual(44);
+      expect(r.reach.every(Boolean), 'each link is pressable over the bar\'s height').toBe(true);
+      expect(Math.min(...r.gaps), 'no box overlaps the next').toBeGreaterThan(0);
+      expect(r.right).toBeLessThanOrEqual(width);
+      await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+      await expect(async () => {
+        await page.locator('.theme-box').tap();
+        await expect(page.locator('.theme-menu')).toBeVisible({ timeout: 1000 });
+      }).toPass();
+      const heights = await page.evaluate(() => [...document.querySelectorAll('.themes button, .theme-box, .theme-menu li:not([hidden]) > *')]
+        .map((e) => Math.round(e.getBoundingClientRect().height)));
+      expect(heights.length).toBe(5);
+      for (const h of heights) expect(h).toBeGreaterThanOrEqual(44);
+      await context.close();
+    });
+  }
+
+  test("the browser's bar colour (theme-color) is the palette's ground, after the switch, a swap and a reload", async ({ browser }) => {
+    const context = await browser.newContext({ ...PHONE });
+    const page = await context.newPage();
+    const tint = () => page.evaluate(() => [
+      document.querySelector('meta[name="theme-color"]')!.getAttribute('content'),
+      getComputedStyle(document.documentElement).getPropertyValue('--ground').trim(),
+    ]);
+    await page.goto('/gallery/');
+    await page.waitForTimeout(400);
+    expect(await tint()).toEqual(['#f4f3f1', '#f4f3f1']);
+    await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+    await page.locator('.themes button[data-palette="dusk"]').tap();
+    await expect.poll(tint).toEqual(['#17171a', '#17171a']);
+    await page.locator('.bar nav a[href="/gallery/music"]').tap();
+    await expect(page).toHaveURL(/\/gallery\/music$/);
+    await expect.poll(tint).toEqual(['#17171a', '#17171a']);
+    await page.reload();
+    await expect.poll(tint).toEqual(['#17171a', '#17171a']);
+    await context.close();
+  });
+});
+
 test.describe('where the bars sit', () => {
   // The panels do not exist yet: the edges are checked against the measure the panels will use (shell.css),
   // computed here from the prototype's formulas independently of the stylesheet.

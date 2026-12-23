@@ -64,10 +64,20 @@ const ogAbs = new URL(ogImage ?? '/assets/images/og.png', Astro.site).href;
     {/* The palette, before the first paint: dawn (default) or dusk, the visitor's choice from the switch in the
         bottom bar (localStorage site:galleryPalette). Chosen again after each ClientRouter swap (the swap gives
         <html> the new page's attributes, which carry none) and on a page restored from the back/forward
-        cache (it may have been changed on another page since). */}
+        cache (it may have been changed on another page since).
+        The browser's own bars (Android Chrome's address bar, Safari's tinted toolbar) take theme-color: it
+        follows every change of data-palette (this script's, and the switch's in shell.ts), so dusk is not
+        framed in a light bar. The colours are tokens.css's --ground, written out: this runs before the
+        stylesheets load. */}
     <script is:inline>
       (function () {
         var root = document.documentElement;
+        var GROUND = { dawn: '#f4f3f1', dusk: '#17171a' };
+        function tint() {
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', GROUND[root.dataset.palette] || GROUND.dawn);
+        }
+        new MutationObserver(tint).observe(root, { attributes: true, attributeFilter: ['data-palette'] });
         function choose() {
           var stored = null;
           try { stored = localStorage.getItem('site:galleryPalette'); } catch (e) { /* private mode */ }

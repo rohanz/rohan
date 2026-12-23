@@ -115,8 +115,10 @@ html.theme-gallery {
     padding: .28em .6em .34em; margin-inline: -.6em; color: inherit; text-decoration: none;
     transition: background-color .15s linear, color .15s linear, opacity .2s linear;
   }
-  /* the wordmark's box, not its words, on the panels' left edge; the links keep the pull */
-  & .bar > a { margin-left: 0; }
+  /* the wordmark's box, not its words, on the panels' left edge; the links keep the pull. No pull on its right
+     either: on a narrow phone, where the links cannot be centred, the two pulls ate the grid's gap and the
+     wordmark's box overlapped the first link's. */
+  & .bar > a { margin-inline: 0; }
   /* after a swap the mark moves: it crossfades over --t-page (shell.ts adds .is-turning for that) */
   & .bar.is-turning > a, & .bar.is-turning nav a { transition-duration: var(--t-page); }
   & .bar a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; } /* the current page is ground-coloured words */
@@ -148,6 +150,11 @@ html.theme-gallery {
     & .bar nav { gap: 22px; }
     & .bar-word { display: none; }
     & .bar-sound { padding: 8px 0 8px 4px; }
+  }
+  /* a finger: each link's target is the bar's full height (44px on a phone; the box drawn stays 32px) */
+  @media (pointer: coarse) {
+    & .bar > a, & .bar nav a { position: relative; }
+    & .bar > a::after, & .bar nav a::after { content: ""; position: absolute; inset: 50% 0 auto; height: var(--bar-h); translate: 0 -50%; }
   }
   @media (prefers-reduced-motion: reduce) { & .bar, & .bar a { transition: none; } }
 }
@@ -219,6 +226,11 @@ html.theme-gallery {
   & .theme-menu a:focus-visible { outline-offset: -4px; } /* inside its row: the list's edge would hide half of it */
   @media (hover: hover) { & :is(.theme-box, .theme-menu a):hover { text-decoration: underline 1px; text-underline-offset: .25em; } }
   @media (prefers-reduced-motion: reduce) { & .theme-menu { animation: none; } }
+  /* a finger: the switch's cells, the box and the menu's rows 44px tall (they were 28 to 36px, the rows 30) */
+  @media (pointer: coarse) {
+    & :is(.themes button, .theme-box) { min-height: 44px; }
+    & .theme-menu :is(a, span) { display: flex; align-items: center; min-height: 44px; padding-block: 0; }
+  }
 
   @media (min-width: 1101px) and (min-height: 600px) {
     /* one-screen pages: fixed in the band under the panels, its words centred in it as the menu bar's are */
