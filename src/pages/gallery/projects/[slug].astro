@@ -7,7 +7,7 @@ import GalleryLayout from '../../../layouts/GalleryLayout.astro';
 import GalleryPicture from '../../../components/gallery/GalleryPicture.astro';
 import { getCollection, getEntry, render } from 'astro:content';
 import { getProjectNav, type NavItem } from '../../../lib/projectNav';
-import { projectOgImage } from '../../../lib/project-og';
+import { galleryOgImage } from '../../../lib/project-og';
 import { linkAttrs, projectLinks } from '../../../lib/project-links';
 import Motif from '../../../components/gallery/Motif.astro';
 import Prose from '../../../components/gallery/Prose.astro';
@@ -83,7 +83,7 @@ const LEFT = '<svg class="pg-arrow" viewBox="0 0 10 10" aria-hidden="true"><path
 const DOWN = '<svg class="pg-arrow" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.2 5 6.7l3.5-3.5"/></svg>';
 const RIGHT = '<svg class="pg-arrow" viewBox="0 0 10 10" aria-hidden="true"><path d="M.6 5h8.4M5.1 1.5 8.6 5 5.1 8.5"/></svg>';
 ---
-<GalleryLayout title={`${data.barTitle ? `${data.barTitle} · ` : ''}${data.title} - rohan.jk`} description={data.summary} page="article" ogImage={projectOgImage(project.id)}>
+<GalleryLayout title={`${data.barTitle ? `${data.barTitle} · ` : ''}${data.title} - rohan.jk`} description={data.summary} page="article" ogImage={galleryOgImage(project.id)}>
   <div class="pg pp" data-cat={cat}>
     <div class="pg-trio">
       <div class="pn pg-cover">

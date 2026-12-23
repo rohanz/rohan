@@ -4,6 +4,7 @@
 // plays). Side by side the page is one scroll stop per song. Layout: styles/gallery/music.css; behaviour:
 // scripts/gallery/music.ts (drawings: music-draw.ts).
 import GalleryLayout from '../../layouts/GalleryLayout.astro';
+import { galleryOgImage } from '../../lib/project-og';
 import GalleryPicture from '../../components/gallery/GalleryPicture.astro';
 import { SONGS } from '../../data/music';
 import { STREAMS_STAT } from '../../data/stats';
@@ -27,7 +28,7 @@ const VIZ: [string, string, string][] = [
   ['vu', 'vu', 'VU meters, left and right'],
 ];
 ---
-<GalleryLayout ogImage="/assets/images/og/section-music.png" title="music - rohan.jk" description={MUSIC_DESCRIPTION} page="music">
+<GalleryLayout ogImage={galleryOgImage('section-music')} title="music - rohan.jk" description={MUSIC_DESCRIPTION} page="music">
   {/* Side by side, one window-tall snap stop per song under the panels (music.css, "a stop per song"). */}
   <div class="m-track" aria-hidden="true">{songs.map(() => <div class="m-stop" />)}</div>
   <div class="mu">

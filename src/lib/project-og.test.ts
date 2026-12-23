@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { projectOgImage } from './project-og';
+import { galleryOgImage, projectOgImage } from './project-og';
 import { ogDirectory, ogImagePath, readOgCards } from '../../tools/og-inputs.mjs';
 
 const cards = await readOgCards();
@@ -24,6 +24,16 @@ describe('projectOgImage', () => {
     ]);
   });
 
+  it('gives the gallery a card for every project, home and each section', () => {
+    const gallery = cards.filter(({ slug }) => slug.startsWith('gallery/')).map(({ slug }) => slug.slice('gallery/'.length));
+    const classicProjects = cards.filter(({ slug }) => !slug.startsWith('gallery/') && !slug.startsWith('section-') && slug !== 'site');
+    expect(gallery.sort()).toEqual([...classicProjects.map(({ slug }) => slug), 'site', 'section-projects', 'section-music', 'section-about'].sort());
+  });
+
+  it('uses the gallery home card for unknown gallery cards', () => {
+    expect(galleryOgImage('missing-project')).toBeUndefined();
+  });
+
   it.each(cards)('$slug has a current, 1200×630 share card', async ({ slug, hash }) => {
     let png: Buffer;
     let manifest: Record<string, string>;
@@ -36,6 +46,10 @@ describe('projectOgImage', () => {
     expect(manifest[slug], `${slug}: stale share image. ${regenerate}`).toBe(hash);
     expect(png.subarray(0, 8).toString('hex'), `${slug}: invalid PNG. ${regenerate}`).toBe('89504e470d0a1a0a');
     expect([png.readUInt32BE(16), png.readUInt32BE(20)], regenerate).toEqual([1200, 630]);
-    if (slug !== 'site') expect(projectOgImage(slug)).toBe(`/assets/images/og/${slug}.png`);
+    // Gallery cards are well under the limits chat apps put on a preview image (often 300 KB to 5 MB).
+    if (slug.startsWith('gallery/')) {
+      expect(png.length, `${slug}: over 300 KB`).toBeLessThan(300_000);
+      expect(galleryOgImage(slug.slice('gallery/'.length))).toBe(`/assets/images/og/${slug}.png`);
+    } else if (slug !== 'site') expect(projectOgImage(slug)).toBe(`/assets/images/og/${slug}.png`);
   });
 });

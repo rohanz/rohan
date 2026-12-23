@@ -6,6 +6,7 @@
 // words panel's fit, the testimonies' turning, the drawing's dash): scripts/gallery/about.ts.
 import { getCollection } from 'astro:content';
 import GalleryLayout from '../../layouts/GalleryLayout.astro';
+import { galleryOgImage } from '../../lib/project-og';
 import GalleryPicture from '../../components/gallery/GalleryPicture.astro';
 import { paperOf } from '../../lib/gallery/art';
 import { ABOUT_DESCRIPTION } from '../../data/page-meta';
@@ -49,7 +50,7 @@ const ARROW = {
   right: '<svg class="pg-arrow" viewBox="0 0 10 10" aria-hidden="true"><path d="M.6 5h8.4M5.1 1.5 8.6 5 5.1 8.5"/></svg>',
 };
 ---
-<GalleryLayout ogImage="/assets/images/og/section-about.png" title="about - rohan.jk" description={ABOUT_DESCRIPTION} page="about">
+<GalleryLayout ogImage={galleryOgImage('section-about')} title="about - rohan.jk" description={ABOUT_DESCRIPTION} page="about">
   <div class="pg ab" data-cat="ends">
     <div class="pg-trio">
       <div class="pn pg-cover" data-arrive style="--i:0">

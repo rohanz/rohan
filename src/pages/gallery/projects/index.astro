@@ -7,6 +7,7 @@
 // Listed projects only, as classic's production build (unlisted ones stay reachable by URL); `unlisted` is read
 // from the collection. The filters are the site's (data/project-filters.ts), a pill that matches nothing hidden.
 import GalleryLayout from '../../../layouts/GalleryLayout.astro';
+import { galleryOgImage } from '../../../lib/project-og';
 import GalleryPicture from '../../../components/gallery/GalleryPicture.astro';
 import { getCollection } from 'astro:content';
 import { PROJECTS_DESCRIPTION } from '../../../data/page-meta';
@@ -48,7 +49,7 @@ const FIRST_ROW = 3;
 const SIZES = '(min-width: 1101px) and (min-height: 600px) 24vw, 50vw';
 
 ---
-<GalleryLayout ogImage="/assets/images/og/section-projects.png" title="projects - rohan.jk" description={PROJECTS_DESCRIPTION} page="projects">
+<GalleryLayout ogImage={galleryOgImage('section-projects')} title="projects - rohan.jk" description={PROJECTS_DESCRIPTION} page="projects">
   <div class="pg pj">
     <aside class="pn pj-aside pj-cover" data-cat="wall">
       {/* the home page's four drawings, two by two (desktop only) */}
