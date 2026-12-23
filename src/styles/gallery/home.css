@@ -189,10 +189,10 @@ html.theme-gallery .home {
 
   /* ---------- the first screen, stacked ----------
      As on the stage, the first screen is a cover with its contents: the card (painting, name, line) and the three
-     ways in, all in the window without scrolling. On a tablet (700px wide and 600 tall, or more) the ways in are
-     one row of three slim blocks, word and arrow (the line under the word only where the row is wide), 56px
-     tall, and the four drawings follow in the window. Below 900px wide the line under each word is read out,
-     not shown. On a phone the drawings are not shown (the owner's call:
+     ways in, all in the window without scrolling. The ways in are slim blocks (word and arrow, 56px tall; the
+     line under the word read out, shown only in a short window 900px wide) unless a rule below makes them
+     cards: a row of three tall ones on a tablet, the drawings just under the first screen; stacked full blocks
+     on an upright phone. On a phone the drawings are not shown (the owner's call:
      the room goes to the ways in, which are the full blocks, stacked, filling what the card leaves; display
      none, so nothing of the strip can be focused or read out). The full blocks also close the page.
      The card's height is what the window leaves (--fold: what is under and over it), never more than it needs:
@@ -224,18 +224,27 @@ html.theme-gallery .home {
   @media (max-width: 1100px) and (min-width: 621px), (max-height: 599px) and (min-width: 621px) {
     .stop:first-of-type > .trio { --draw-h: 88px; }
   }
-  /* wide enough for the line under each word: the word and line centred, the arrow back in the corner, as on
-     the full blocks */
-  @media (max-width: 1100px) and (min-width: 900px), (max-height: 599px) and (min-width: 900px) {
+  /* a short window wide enough for the line under each word: the word and line centred, the arrow back in the
+     corner, as on the full blocks */
+  @media (max-height: 599px) and (min-width: 900px) {
     .stop:first-of-type > .trio { --ways-h: 76px; }
     .stop:first-of-type .ways .dish { grid-template-columns: auto; }
     .stop:first-of-type .ways .dish::after { position: absolute; grid-area: auto; font-size: 22px; } /* the corner, as on the full blocks */
     .stop:first-of-type .ways .dish-more { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
     .stop:first-of-type .ways .dish-line { margin-top: 6px; }
   }
-  /* tall enough for the drawings too: the card leaves room for them (their panel is 24px padding each side) */
-  @media (max-width: 1100px) and (min-height: 700px) {
-    .stop:first-of-type > .trio { --fold: calc(2 * var(--pad) + 24px + var(--ways-h) + var(--draw-h) + 48px); }
+  /* A tablet (700px wide and 600 tall, or more, either way up): the ways in are a row of three tall cards under
+     the name card, 160 to 220px (a fifth of the window), the word at card scale, the line under it and the
+     arrow in the corner as on the full blocks. The card makes the room (the painting first); the drawings
+     follow just under the first screen. */
+  @media (min-width: 700px) and (max-width: 1100px) and (min-height: 600px) {
+    .stop:first-of-type > .trio { --ways-h: clamp(160px, 20svh, 220px); }
+    .stop:first-of-type .ways .dishes { gap: 12px; }
+    .stop:first-of-type .ways .dish { padding: 0 16px; grid-template-columns: auto; font-size: clamp(36px, 7cqw, 64px); }
+    .stop:first-of-type .ways .dish-name { line-height: .9; }
+    .stop:first-of-type .ways .dish::after { position: absolute; grid-area: auto; font-size: 22px; } /* the corner, as on the full blocks */
+    .stop:first-of-type .ways .dish-more { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
+    .stop:first-of-type .ways .dish-line { margin-top: 10px; }
   }
   /* A phone: no drawings. On its side (under 600px tall) the slim row stays, the only height there is. */
   @media (max-width: 699px), (max-height: 599px) {

@@ -735,17 +735,44 @@ test.describe('stacked on a phone', () => {
     });
   }
 
+  for (const [w, h] of [[768, 1024], [820, 1180], [1024, 768]] as const) {
+    test(`${w}x${h} (a tablet): the ways in are a row of three tall cards on the first screen, the drawings after`, async ({ browser }) => {
+      const context = await browser.newContext({ ...PHONE, viewport: { width: w, height: h } });
+      const page = await context.newPage();
+      await open(page);
+      const r = await page.evaluate(() => ({
+        h: innerHeight,
+        cards: [...document.querySelectorAll('.stop:first-of-type .ways .dish')].map((d) => {
+          const b = d.getBoundingClientRect();
+          return { top: Math.round(b.top), height: b.height, bottom: b.bottom, word: parseFloat(getComputedStyle(d.querySelector('.dish-name')!).fontSize) };
+        }),
+        strip: document.querySelector('.stop:first-of-type .cover-drawings')!.getBoundingClientRect().top,
+      }));
+      expect(new Set(r.cards.map((c) => c.top)).size, 'one row').toBe(1);
+      for (const c of r.cards) {
+        expect(c.height).toBeGreaterThanOrEqual(160);
+        expect(c.height).toBeLessThanOrEqual(220);
+        expect(c.bottom).toBeLessThanOrEqual(r.h);
+        expect(c.word, 'the word at card scale').toBeGreaterThanOrEqual(36);
+      }
+      expect(r.strip, 'the drawings come after the cards').toBeGreaterThan(r.cards[0].bottom);
+      await context.close();
+    });
+  }
+
   test('phones show no drawings on the first screen (nothing of the strip shown, focusable or read out), and no line under the ways in', async ({ browser }) => {
     for (const viewport of [PHONE.viewport, PHONE_LANDSCAPE.viewport, { width: 768, height: 1024 }]) {
       const context = await browser.newContext({ ...PHONE, viewport });
       const page = await context.newPage();
       await open(page);
       const strip = page.locator('.stop:first-of-type .cover-drawings');
-      // on a phone only the word shows in each way in; its line is still there for a screen reader
+      // on a phone only the word shows in each way in (its line still there for a screen reader); a tablet's show it
       const line = page.locator('.stop:first-of-type .ways .dish-line').first();
       await expect(line).toHaveText(/\d/);
       const box = (await page.locator('.stop:first-of-type .ways .dish-more').first().boundingBox())!;
-      if (viewport.width < 900) expect(box.width * box.height, 'its box is clipped to a pixel').toBeLessThanOrEqual(1);
+      const tablet = viewport.width >= 700 && viewport.height >= 600;
+      if (tablet) expect(box.height, 'a tablet\'s cards show the line').toBeGreaterThan(10);
+      else expect(box.width * box.height, 'its box is clipped to a pixel').toBeLessThanOrEqual(1);
       if (viewport.width >= 700 && viewport.height >= 600) await expect(strip, 'a tablet keeps the drawings').toBeVisible();
       else {
         await expect(strip).toBeHidden();
