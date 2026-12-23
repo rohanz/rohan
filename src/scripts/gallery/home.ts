@@ -160,7 +160,7 @@ function init() {
     place(rights, to.group, from.group);
     if (instant) { void stage.offsetWidth; stage.classList.remove('still'); }
     // The stage's paintings are lazy (the stage is hidden on phones), and one waiting outside its frame is
-    // clipped by it, so lazy loading alone fetched it only as it slid in (a blurred preview arrived first).
+    // clipped by it, so lazy loading alone fetched it only as it slid in (bare paper arrived first).
     // The stops either side of the one shown are asked for now.
     for (const slide of [slides[next - 1], slides[next + 1]]) slide?.querySelector('img')?.setAttribute('loading', 'eager');
     // What had the focus may have just left its frame or closed (now inert): the browser would drop the focus to

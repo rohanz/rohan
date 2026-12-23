@@ -89,6 +89,47 @@ const ogAbs = new URL(ogImage ?? '/assets/images/og/gallery/site.png', Astro.sit
         addEventListener('pageshow', function (e) { if (e.persisted) choose(); });
       })();
     </script>
+    {/* The paintings' reveal (img[data-fade]: GalleryPicture, music's covers; styles in shared.css). A picture
+        still loading when this sees it is hidden (.ph-wait) over its paper and shown once decoded: faded
+        (.ph-fade) if the visitor waited for it, at once if it came within 100ms (a cached file on Back or a
+        router move), is not rendered (music's hidden songs, the stage on a phone) or motion is reduced. One that
+        is already complete is never touched, so it cannot flash. A failed load is shown too (no picture, the
+        paper and its alt). Inline in the head, not a bundled module, so the listeners are there before the
+        first picture arrives; the body's last script checks the first page's pictures as soon as they are
+        parsed, and astro:after-swap each later page's, before the router shows it. */}
+    <script is:inline>
+      (function () {
+        if (window.glReveal) return;
+        var still = matchMedia('(prefers-reduced-motion: reduce)');
+        var since = new WeakMap();
+        function wait() {
+          var imgs = document.querySelectorAll('img[data-fade]:not(.ph-wait)');
+          for (var i = 0; i < imgs.length; i++) {
+            var img = imgs[i];
+            if (img.complete || since.has(img)) continue;
+            since.set(img, performance.now());
+            img.classList.add('ph-wait');
+          }
+        }
+        function show(img) {
+          if (!img.classList.contains('ph-wait')) return;
+          var quick = performance.now() - since.get(img) < 100;
+          if (!quick && !still.matches && img.checkVisibility({ visibilityProperty: true })) img.classList.add('ph-fade');
+          img.classList.remove('ph-wait');
+        }
+        function settle(e) {
+          var img = e.target;
+          if (!(img instanceof HTMLImageElement) || !img.classList.contains('ph-wait')) return;
+          if (e.type === 'error') show(img);
+          else img.decode().then(function () { show(img); }, function () { show(img); });
+        }
+        // load and error do not bubble: caught on the way down
+        document.addEventListener('load', settle, true);
+        document.addEventListener('error', settle, true);
+        document.addEventListener('astro:after-swap', wait);
+        window.glReveal = wait;
+      })();
+    </script>
     <ClientRouter />
     <Analytics />
   </head>
@@ -97,6 +138,8 @@ const ogAbs = new URL(ogImage ?? '/assets/images/og/gallery/site.png', Astro.sit
     <Bar page={page} />
     <main id="gl-main"><slot /></main>
     <Foot />
+    {/* the reveal (head): this page's pictures, as soon as they are parsed */}
+    <script is:inline>window.glReveal && window.glReveal();</script>
     {/* The interface sound (scripts/gallery/sound.ts): one module for the visit; it fetches soundfeel only when
         sound was left on or the visitor reaches for the switch. */}
     <script>

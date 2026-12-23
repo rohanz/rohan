@@ -1,7 +1,9 @@
 ---
-// A painting as the gallery pages show it: AVIF and WebP at three widths, the paper colour and a
-// blurred 24px preview underneath until the picture decodes, and its intrinsic size so nothing
-// shifts. Same markup as the prototype's pic(): `<picture class="ph">` with the preview in --ph.
+// A painting as the gallery pages show it: AVIF and WebP at three widths, its intrinsic size so nothing shifts,
+// and under it the painting's own paper colour (--ph), which is all the box shows until the painting has
+// decoded. There is no preview of the painting: a blurred rectangle does not respect the painted edge and read
+// as a broken picture on a slow connection. `data-fade` lets GalleryLayout's reveal script fade it in once
+// decoded (only a picture that was still loading when the script saw it; with no script it simply appears).
 // With `plate`, the painting's title follows as `<span class="plate" aria-hidden="true">`: the
 // caller's `.painting` wrapper sets --paper and places the plate under the paint. An unknown
 // `name` renders nothing, so the caller can draw its line drawing instead.
@@ -15,8 +17,8 @@ interface Props {
   alt: string;
   /** The width the picture is shown at, as for <img sizes>. Not 'auto' (Chromium-only). */
   sizes: string;
-  /** eager (with fetchpriority high) for the page's main picture; lazy otherwise, and always in a layout
-   *  CSS hides (home's stacked build), so it is not fetched. */
+  /** eager for a picture on the first screen, with fetchpriority high on the page's largest one (its LCP);
+   *  lazy otherwise, and always in a layout CSS hides (home's stacked build), so it is not fetched. */
   loading?: 'eager' | 'lazy';
   fetchpriority?: 'high' | 'low' | 'auto';
   class?: string;
@@ -26,10 +28,10 @@ const { name, alt, sizes, loading = 'lazy', fetchpriority = 'auto', class: cls =
 const a = await art(name);
 ---
 {a && (
-  <picture class:list={['ph', cls]} style={`--ph:url(${a.preview})`}>
+  <picture class:list={['ph', cls]} style={`--ph:${a.paper}`}>
     <source type="image/avif" srcset={a.avifSrcset} sizes={sizes} />
     <source type="image/webp" srcset={a.webpSrcset} sizes={sizes} />
-    <img data-art={a.name} src={a.src} sizes={sizes} alt={alt}
+    <img data-art={a.name} data-fade src={a.src} sizes={sizes} alt={alt}
       width={a.width} height={a.height} decoding="async" loading={loading} fetchpriority={fetchpriority} />
   </picture>
 )}

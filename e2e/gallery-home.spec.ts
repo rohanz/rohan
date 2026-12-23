@@ -839,3 +839,94 @@ test.describe('stacked progress line', () => {
   });
 });
 
+
+// The reveal of the paintings (GalleryLayout's inline script, GalleryPicture, shared.css): no preview of the
+// painting while it loads, only its paper; then the painting fades in once decoded, but never when it was
+// cached, under reduced motion, or with no script. Checked on the phone's first screen, where the wait is seen.
+test.describe('paintings while they load', () => {
+  test.use({ viewport: PHONE.viewport });
+  const IMAGES = /\.(avif|webp)(\?|$)|\/_image/;
+  /** Holds every image response until the returned function is called. */
+  async function holdImages(page: Page) {
+    const held: { continue: () => Promise<void> }[] = [];
+    await page.route(IMAGES, (route) => { held.push(route); });
+    return async () => { await page.unroute(IMAGES); for (const r of held) await r.continue().catch(() => {}); };
+  }
+  const kite = (page: Page) => page.locator('.stop .card img[data-art="kite"]');
+  const state = (page: Page) => kite(page).evaluate((img: HTMLImageElement) => {
+    const r = img.getBoundingClientRect();
+    return { w: r.width, h: r.height, top: r.top, cls: img.className, opacity: getComputedStyle(img).opacity, transition: getComputedStyle(img).transitionDuration, complete: img.complete };
+  });
+  async function watchShifts(page: Page) {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __cls: number };
+      w.__cls = 0;
+      new PerformanceObserver((l) => { for (const e of l.getEntries() as unknown as { value: number; hadRecentInput: boolean }[]) if (!e.hadRecentInput) w.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true });
+    });
+  }
+
+  test('held back: the frame has its final size and shows only paper; released: the painting fades in, nothing shifts', async ({ page }) => {
+    await watchShifts(page);
+    const release = await holdImages(page);
+    await page.goto(HOME, { waitUntil: 'domcontentloaded' });
+    await page.waitForTimeout(900);
+    const waiting = await state(page);
+    expect(waiting.complete).toBe(false);
+    expect(waiting.cls).toBe('ph-wait');
+    expect(waiting.opacity, 'nothing of the painting shows (.01: see shared.css)').toBe('0.01');
+    // a painting in a .ph box has its paper under it, not a picture
+    const box = await page.locator('.stop .painting .ph').first().evaluate((el) => ({ image: getComputedStyle(el).backgroundImage, colour: getComputedStyle(el).backgroundColor }));
+    expect(box.image).toBe('none');
+    expect(box.colour).toMatch(/^rgb\(2[0-9]{2}, /);
+    await release();
+    await expect(kite(page)).toHaveClass('ph-fade');
+    await expect.poll(async () => (await state(page)).opacity).toBe('1');
+    const shown = await state(page);
+    // the same box before and after (a derivative's whole-pixel size rounds the ratio: under half a pixel)
+    for (const k of ['w', 'h', 'top'] as const) expect(Math.abs(shown[k] - waiting[k]), k).toBeLessThan(0.5);
+    expect(shown.transition).not.toBe('0s');
+    expect(await page.evaluate(() => (window as unknown as { __cls: number }).__cls)).toBeLessThan(0.001);
+  });
+
+  test('a cached second visit, and a move by the router back to home: the painting is there at once, no fade', async ({ page }) => {
+    await page.goto(HOME, { waitUntil: 'load' });
+    await expect.poll(async () => (await state(page)).opacity).toBe('1');
+    await page.goto(HOME, { waitUntil: 'load' });
+    expect((await state(page)).cls).toBe('');
+    await page.locator('a[href="/gallery/projects"]:visible').first().click();
+    await page.waitForURL(/\/gallery\/projects\/?$/);
+    await page.goBack();
+    await page.waitForURL(/\/gallery\/?$/);
+    expect((await state(page)).cls).toBe('');
+  });
+
+  test('reduced motion: shown when decoded, with no transition', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: PHONE.viewport, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    const release = await holdImages(page);
+    await page.goto(HOME, { waitUntil: 'domcontentloaded' });
+    await page.waitForTimeout(500);
+    expect((await state(page)).cls).toBe('ph-wait');
+    await release();
+    await expect.poll(async () => (await state(page)).opacity).toBe('1');
+    const shown = await state(page);
+    // no .ph-fade, so no opacity transition (the theme's reduced-motion rule leaves every duration at .01s)
+    expect(shown.cls).toBe('');
+    await context.close();
+  });
+
+  test('with no script the painting simply appears; a failed one leaves its paper, not a hidden picture', async ({ browser }) => {
+    const off = await browser.newContext({ viewport: PHONE.viewport, javaScriptEnabled: false });
+    const page = await off.newPage();
+    await page.goto(HOME, { waitUntil: 'load' });
+    const r = await state(page);
+    expect([r.cls, r.opacity, r.complete]).toEqual(['', '1', true]);
+    await off.close();
+    const on = await browser.newContext({ viewport: PHONE.viewport });
+    const broken = await on.newPage();
+    await broken.route(IMAGES, (route) => route.abort());
+    await broken.goto(HOME, { waitUntil: 'load' });
+    await expect.poll(async () => (await state(broken)).cls).toBe('');
+    await on.close();
+  });
+});

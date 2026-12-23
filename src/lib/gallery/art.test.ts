@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ART_NAMES, samplePaper, samplePreview, widthsFor } from './art';
+import { ART_NAMES, samplePaper, widthsFor } from './art';
 
 // The paper colour under each painting, as the prototype's build sampled it (its data.js).
 const PAPER: Record<string, string> = {
@@ -39,12 +39,6 @@ describe('gallery paintings', () => {
     const got = await samplePaper(`src/assets/gallery/art/${name}.jpg`);
     const ch = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
     ch(got).forEach((v, i) => expect(Math.abs(v - ch(paper)[i])).toBeLessThanOrEqual(2));
-  });
-
-  it('makes a small WebP preview', async () => {
-    const uri = await samplePreview('src/assets/gallery/art/hero.jpg');
-    expect(uri).toMatch(/^data:image\/webp;base64,/);
-    expect(uri.length).toBeLessThan(2000);
   });
 
   it('derives 480, 800 and the full width, skipping any not smaller than the master', () => {

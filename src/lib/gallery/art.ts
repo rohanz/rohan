@@ -1,6 +1,6 @@
 // The gallery theme's paintings: sized AVIF/WebP variants made at build by astro:assets (as
-// lib/portrait.ts does), the paper colour under each painting, and a 24px preview shown blurred
-// until the picture is decoded. Masters live in src/assets/gallery/art/<name>.jpg.
+// lib/portrait.ts does) and the paper colour under each painting, which is all a page shows until the
+// painting has decoded (no blurred preview: see GalleryPicture.astro). Masters live in src/assets/gallery/art/<name>.jpg.
 //
 // `astro:assets` is imported inside art() so the pure helpers below can be unit-tested by vitest.
 import sharp from 'sharp';
@@ -48,19 +48,12 @@ export async function samplePaper(file: string): Promise<string> {
   return '#' + px[px.length >> 1].map(hex).join('');
 }
 
-/** A 24px-wide WebP data: URL; the page shows it scaled up and blurred. */
-export async function samplePreview(file: string): Promise<string> {
-  const tiny = await sharp(file).resize(24).webp({ quality: 55 }).toBuffer();
-  return `data:image/webp;base64,${tiny.toString('base64')}`;
-}
-
 export interface Art {
   name: string;
   /** Intrinsic size of the master, for width/height (no layout shift). */
   width: number;
   height: number;
   paper: string;
-  preview: string;
   avifSrcset: string;
   webpSrcset: string;
   /** The largest WebP, for browsers that read neither srcset. */
@@ -73,11 +66,10 @@ async function build(name: string): Promise<Art> {
   const { getImage } = await import('astro:assets');
   const master = (await MASTERS[`../../assets/gallery/art/${name}.jpg`]()).default;
   const widths = widthsFor(master.width);
-  const [avif, webp, paper, preview] = await Promise.all([
+  const [avif, webp, paper] = await Promise.all([
     getImage({ src: master, widths, format: 'avif', quality: AVIF_QUALITY }),
     getImage({ src: master, widths, format: 'webp', quality: WEBP_QUALITY }),
     paperOf(name),
-    samplePreview(dirOf(name)),
   ]);
   const largest = webp.srcSet.values.at(-1);
   return {
@@ -85,7 +77,6 @@ async function build(name: string): Promise<Art> {
     width: master.width,
     height: master.height,
     paper,
-    preview,
     avifSrcset: avif.srcSet.attribute,
     webpSrcset: webp.srcSet.attribute,
     src: largest ? largest.url : webp.src,

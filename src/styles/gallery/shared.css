@@ -63,9 +63,18 @@ html.theme-gallery {
      its line box, so the words go up .07em to share the arrow's middle (measure again if the sizes change). */
   & .pill-t { margin-right: .01em; translate: 0 -.07em; }
 
-  /* a picture's box: its blurred 24px preview until the picture itself has decoded over it */
-  & .ph { display: block; background: var(--ph) center / 100% 100% no-repeat; }
+  /* A picture's box: the painting's paper colour (GalleryPicture) until the painting has decoded over it.
+     .ph-wait exists only once the reveal script (GalleryLayout) has seen the picture still loading, so with no
+     script nothing is hidden; .ph-fade is a reveal the visitor sees (not a cached or hidden picture). Opacity
+     only, never under reduced motion. Waiting is .01, not 0: Chromium leaves a picture at opacity 0 out of Largest
+     Contentful Paint until its fade has ended (measured +300ms on every first-screen painting); at .01 it is
+     counted when it paints, as before, and is still invisible. */
+  & .ph { display: block; background: var(--ph); }
   & .ph > img { display: block; width: 100%; height: auto; }
+  & img.ph-wait { opacity: .01; }
+  @media (prefers-reduced-motion: no-preference) {
+    & img.ph-fade { transition: opacity .32s var(--out); }
+  }
 
   @media (prefers-reduced-motion: reduce) {
     scroll-behavior: auto;
