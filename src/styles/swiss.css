@@ -209,9 +209,11 @@ html.theme-swiss .sw-section-head > h1, html.theme-swiss .sw-section-head > h2 {
 }
 
 /* Sticky-rail links: socials + theme switch, reachable without scrolling. */
-/* Rail links as cells: socials 2x2, themes 1x4. */
+/* Rail links as cells: socials 2x2, themes 2x2. */
 html.theme-swiss .sw-rail-links { display: grid; padding: 0; border-top: 1px solid var(--tint-hair); }
-html.theme-swiss .sw-rail-socials { display: grid; grid-template-columns: 1fr 1fr; }
+/* Two equal columns (not 1fr 1fr, which a long label widens below about 1280px), shared with the theme
+   cells under them so the rail reads as one grid. */
+html.theme-swiss .sw-rail-socials { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 html.theme-swiss .sw-rail-socials a { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .5rem 1.25rem; min-height: 2.5rem; box-sizing: border-box; border-right: 1px solid var(--tint-hair); border-bottom: 1px solid var(--tint-hair); transition: background .25s ease, color .25s ease; }
 html.theme-swiss .sw-rail-socials a:nth-child(even) { border-right: 0; }
 html.theme-swiss .sw-rail-socials a:active, html.theme-swiss .sw-rail-socials a:focus-visible { background: var(--ink); color: var(--paper); }
@@ -219,7 +221,7 @@ html.theme-swiss .sw-rail-socials a:active, html.theme-swiss .sw-rail-socials a:
 html.theme-swiss .sw-rail-socials a .sw-arrow { transition: transform .3s ease; }
 html.theme-swiss .sw-rail-socials a:active .sw-arrow { transform: translate(2px, -2px); }
 @media (hover: hover) { html.theme-swiss .sw-rail-socials a:hover .sw-arrow { transform: translate(2px, -2px); } }
-/* Theme switch as four equal cells (rail on projects/music, footer elsewhere);
+/* Theme switch as four equal cells (rail on projects/music, two by two; footer elsewhere, in a row);
    the current theme is the inked cell. */
 html.theme-swiss :is(.sw-rail-links, .sw-footer) nav.sw-themes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; }
 html.theme-swiss :is(.sw-rail-links, .sw-footer) nav.sw-themes > * { display: flex; align-items: center; justify-content: center; padding: .5rem .25rem; min-height: 2.5rem; box-sizing: border-box; border-right: 1px solid var(--tint-hair); text-align: center; transition: background .25s ease, color .25s ease; }
@@ -228,6 +230,12 @@ html.theme-swiss :is(.sw-rail-links, .sw-footer) nav.sw-themes > span[aria-curre
 html.theme-swiss :is(.sw-rail-links, .sw-footer) nav.sw-themes > a:active, html.theme-swiss :is(.sw-rail-links, .sw-footer) nav.sw-themes > a:focus-visible { background: var(--ink); color: var(--paper); }
 @media (hover: hover) { html.theme-swiss :is(.sw-rail-links, .sw-footer) nav.sw-themes > a:hover { background: var(--ink); color: var(--paper); } }
 html.theme-swiss :is(.sw-rail-links, .sw-footer) nav.sw-themes > a.sw-link::after { content: none; }
+/* In the rail the four cells are two by two, cut like the social links above them (same cells, label at the
+   cell's left inset): classic, transit / blueprint, gallery. Four across did not fit a 320px rail. */
+html.theme-swiss .sw-rail-links nav.sw-themes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html.theme-swiss .sw-rail-links nav.sw-themes > * { justify-content: flex-start; padding: .5rem 1.25rem; text-align: left; }
+html.theme-swiss .sw-rail-links nav.sw-themes > :nth-child(even) { border-right: 0; }
+html.theme-swiss .sw-rail-links nav.sw-themes > :nth-child(-n + 2) { border-bottom: 1px solid var(--tint-hair); }
 html.theme-swiss .sw-footer nav.sw-themes { grid-template-columns: repeat(4, minmax(7.5rem, auto)); border: 1px solid var(--hair); }
 html.theme-swiss .sw-footer nav.sw-themes > * { border-right-color: var(--hair); padding-inline: 1rem; }
 

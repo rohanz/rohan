@@ -39,9 +39,11 @@ point: their `og:url` is the blueprint page, so a share opens blueprint.)
 Theme switching is the theme-paths convention (`src/lib/theme-paths.ts`,
 pref key `site:themePref` via `src/lib/theme-switch.ts`). Every theme's switch
 offers all the others, in the order classic, transit, blueprint, gallery (gallery's
-own menu lists itself first, as the current one), and keeps the page: classic's cells (rail on projects/music, footer, home's foot),
-transit's header pills ("Gallery Mode" after "Blueprint Mode"), blueprint's
-top-right dropdown, gallery's "theme: gallery" menu in its bottom bar. Gallery
+own menu lists itself first, as the current one), and keeps the page: classic's
+cells (two by two in the rail on projects/music, a row in the footer and at home's
+foot), transit's "Theme: Transit" pill menu in its header bars
+(`TransitThemeSwitch.astro`, `scripts/transit-theme-menu.ts`; a disclosure like
+gallery's, beside the separate "back" pill), blueprint's top-right dropdown, gallery's "theme: gallery" menu in its bottom bar. Gallery
 links carry the trailing slash (`galleryEntryFor`). The root theme preference is
 `default`; the preference is only stored (`default|transit|blueprint|gallery`),
 never read to redirect: a stored preference never moves a visitor off the
@@ -265,8 +267,9 @@ puts the asked-for address back in the bar. `e2e/gallery-404.spec.ts`.
 
 - `npm test` — vitest (includes theme-paths blueprint cases).
 - `npm run test:e2e` — Playwright. `theme-switch.spec.ts` asserts every switch's
-  links (classic+blueprint+gallery pills in transit headers, transit+blueprint+
-  gallery in classic's switch) and round-trips each theme to gallery and back on
+  links (classic+blueprint+gallery in transit's theme menu, which it also drives by
+  mouse and keyboard; transit+blueprint+gallery in classic's switch, and the rail's
+  two-by-two grid) and round-trips each theme to gallery and back on
   every kind of page, on desktop and a phone; its blueprint cases need
   `PW_STATIC_BASE_URL`. Extend these when touching theme controls.
 
@@ -577,8 +580,9 @@ disc top right, then name, sentence, chips and scroll cue at the foot) and
 scrolls on from there, with no top bar. No theme switch, no filter chips,
 no card tags; socials only on home and about. Touch targets ≥ 44px
 and copy ≥ 16px are asserted by the mobile specs. On desktop the theme switch
-is four equal cells (rail on projects/music, boxed in the footer and at home's
-foot), current one inked; the top nav keeps the underline. So a phone reaches
+is four equal cells, current one inked: two by two in the rail on projects/music,
+sharing the social links' two equal columns above them, and four in a row boxed in
+the footer and at home's foot; the top nav keeps the underline. So a phone reaches
 gallery only by its address or a shared link, not from classic.
 
 **Adding a project.** The full list for every theme is "Adding a project: every theme" near the

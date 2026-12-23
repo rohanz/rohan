@@ -5,6 +5,13 @@ import { expect, test, devices } from '@playwright/test';
 const pref = (page: import('@playwright/test').Page) =>
   page.evaluate(() => localStorage.getItem('site:themePref'));
 
+/** Opens transit's theme menu (TransitThemeSwitch.astro) and returns its link to `theme`'s pref. */
+async function transitMenu(page: import('@playwright/test').Page, preference: string) {
+  await page.locator('.tt-theme-box').click();
+  await expect(page.locator('.tt-theme-menu')).toBeVisible();
+  return page.locator(`.tt-theme-menu a[data-theme-pref="${preference}"]`);
+}
+
 test('default to transit preserves the current article path and stores preference @smoke', async ({ page }) => {
   await page.goto('/projects/careersphere');
   const switchLink = page.locator('.sw-footer [data-theme-pref="transit"]');
@@ -20,8 +27,9 @@ test('default to transit preserves the current article path and stores preferenc
 
 test('transit to default preserves the current path and is never captured by the ride engine @smoke', async ({ page }) => {
   await page.goto('/transit/projects');
-  const switchLink = page.locator('.top-bar .transit-theme-switch');
   await expect(page.locator('[data-theme-pref="default"]')).toHaveCount(1);
+  const switchLink = await transitMenu(page, 'default');
+  await expect(page.locator('.top-bar .tt-theme-menu')).toBeVisible();
   await expect(switchLink).toHaveAccessibleName('Classic Mode');
   await expect(switchLink).toHaveAttribute('href', '/projects');
   await expect(switchLink).toHaveAttribute('data-astro-reload', '');
@@ -32,31 +40,122 @@ test('transit to default preserves the current path and is never captured by the
   await expect.poll(() => pref(page)).toBe('default');
 });
 
-test('transit detail header has every theme switch after the back control', async ({ page }) => {
+test('transit detail header: the back pill, then one theme menu listing the four themes', async ({ page }) => {
   await page.goto('/transit/projects/careersphere');
   const actions = page.locator('.sign-header-actions');
-  await expect(page.locator('[data-theme-pref="default"]')).toHaveCount(1);
-  await expect(page.locator('[data-theme-pref="blueprint"]')).toHaveCount(1);
-  await expect(page.locator('[data-theme-pref="gallery"]')).toHaveCount(1);
+  for (const preference of ['default', 'blueprint', 'gallery']) await expect(page.locator(`[data-theme-pref="${preference}"]`)).toHaveCount(1);
+  await expect(actions.locator(':scope > *')).toHaveCount(2);
+  await expect(actions.locator(':scope > a')).toHaveAccessibleName('‹ back');
+  const box = actions.locator('.tt-theme-box');
+  await expect(box).toHaveAccessibleName('Theme: Transit');
+  await expect(box).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('.tt-theme-menu')).toBeHidden();
+  await box.click();
+  await expect(box).toHaveAttribute('aria-expanded', 'true');
+  const rows = page.locator('.tt-theme-menu li > *');
+  await expect(rows).toHaveText(['Classic Mode', 'Transit Mode', 'Blueprint Mode', 'Gallery Mode']);
+  // the current theme is marked and is not a link
+  await expect(rows.nth(1)).toHaveAttribute('aria-current', 'true');
+  expect(await rows.nth(1).evaluate((el) => el.tagName)).toBe('SPAN');
   await expect(actions.locator('.transit-theme-switch')).toHaveAttribute('href', '/projects/careersphere');
   await expect(actions.locator('.blueprint-theme-switch')).toHaveAttribute('href', '/blueprint/?p=' + encodeURIComponent('/blueprint/projects/careersphere'));
+  await expect(actions.locator('.blueprint-theme-switch')).toHaveAttribute('data-astro-prefetch', 'false');
   await expect(actions.locator('.gallery-theme-switch')).toHaveAttribute('href', '/gallery/projects/careersphere/');
-  await expect(actions.locator('a')).toHaveCount(4);
-  await expect(actions.locator('a').nth(0)).toHaveAccessibleName('‹ back');
-  await expect(actions.locator('a').nth(1)).toHaveAccessibleName('Classic Mode');
-  await expect(actions.locator('a').nth(2)).toHaveAccessibleName('Blueprint Mode');
-  await expect(actions.locator('a').nth(3)).toHaveAccessibleName('Gallery Mode');
+  for (const link of await page.locator('.tt-theme-menu a').all()) {
+    await expect(link).toHaveAttribute('data-astro-reload', '');
+    await expect(link).toHaveAttribute('data-ride-ignore', '');
+  }
 });
 
-test('transit sign title never runs under the four header pills', async ({ page }) => {
-  // the longest sign names; the title is centred and capped (global.css, .sign-title), and gives way below 1160px
-  for (const width of [1024, 1100, 1180, 1280, 1440]) {
+test('transit theme menu opens and closes by mouse and keyboard, as gallery\'s does', async ({ page }) => {
+  for (const path of ['/transit/', '/transit/projects/bqst']) {
+    await page.goto(path);
+    const box = page.locator('.tt-theme-box');
+    const list = page.locator('.tt-theme-menu');
+    const focus = () => page.evaluate(() => document.activeElement?.textContent?.trim());
+    await box.click();
+    await expect(list).toBeVisible();
+    await box.click();
+    await expect(list, `${path}: the pill closes it again`).toBeHidden();
+    await box.click();
+    await page.keyboard.press('Escape');
+    await expect(list).toBeHidden();
+    await expect(box).toHaveAttribute('aria-expanded', 'false');
+    expect(await focus(), 'Escape gives the focus back to the pill').toBe('Theme: Transit');
+    await box.click();
+    await page.mouse.click(640, 37); // the middle of the header bar: nothing there navigates
+    await expect(list, 'a press elsewhere closes it').toBeHidden();
+    await box.focus();
+    const keys: string[] = [];
+    for (const key of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowUp']) {
+      await page.keyboard.press(key);
+      keys.push(String(await focus()));
+    }
+    expect(keys, 'down from the pill into the list, along it and round').toEqual(['Classic Mode', 'Blueprint Mode', 'Gallery Mode', 'Classic Mode', 'Gallery Mode']);
+    await page.keyboard.press('Tab');
+    await expect(list, 'the focus leaving it closes it').toBeHidden();
+    await box.focus();
+    await page.keyboard.press('Enter');
+    await expect(list, 'Enter on the pill opens it').toBeVisible();
+  }
+});
+
+test('classic rail switch is two by two like the social links above it; footer and home keep a row', async ({ page }) => {
+  for (const width of [1100, 1280, 1440, 1920, 2560]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of ['/projects', '/music']) {
+      await page.goto(path);
+      const r = await page.evaluate(() => {
+        const box = (el: Element) => el.getBoundingClientRect();
+        const cells = [...document.querySelectorAll('.sw-rail-links nav.sw-themes > *')];
+        const socials = [...document.querySelectorAll('.sw-rail-socials a')];
+        return {
+          order: cells.map((c) => c.textContent!.trim()),
+          cells: cells.map((c) => { const b = box(c); return [Math.round(b.left), Math.round(b.top), b.width, b.height]; }),
+          socials: socials.map((c) => { const b = box(c); return [Math.round(b.left), b.width, b.height]; }),
+          clipped: [...cells, ...socials].some((c) => c.scrollWidth > c.clientWidth),
+        };
+      });
+      const at = `${path} at ${width}`;
+      expect(r.order, at).toEqual(['classic', 'transit', 'blueprint', 'gallery']);
+      const [c, t, b, g] = r.cells;
+      expect([c[1] === t[1], b[1] === g[1], b[1] > c[1]], `${at}: classic, transit / blueprint, gallery`).toEqual([true, true, true]);
+      expect([c[0] === b[0], t[0] === g[0]], `${at}: two columns`).toEqual([true, true]);
+      for (const cell of r.cells) {
+        for (const social of r.socials) expect(Math.abs(cell[2] - social[1]), `${at}: as wide as every social cell`).toBeLessThanOrEqual(1);
+        expect(Math.abs(cell[3] - r.socials[0][2]), `${at}: as tall as a social cell`).toBeLessThanOrEqual(1);
+      }
+      expect([c[0], t[0]], `${at}: on the social links' columns`).toEqual([r.socials[0][0], r.socials[1][0]]);
+      expect(r.clipped, at).toBe(false);
+    }
+  }
+  await page.setViewportSize({ width: 1100, height: 900 });
+  for (const [path, where] of [['/projects/bqst', '.sw-footer'], ['/', '.sw-home-switch']]) {
+    await page.goto(path);
+    const tops = await page.locator(`${where} nav.sw-themes > *`).evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size);
+    expect(tops, `${where}: four in a row`).toBe(1);
+  }
+});
+
+test('transit sign title shows in full beside the back pill and the theme menu', async ({ page }) => {
+  // the title is centred and capped (global.css, .sign-title); every sign name must fit from 1024px
+  const slugs = readdirSync('src/content/projects').filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3));
+  for (const width of [1024, 1100, 1280, 1440]) {
     await page.setViewportSize({ width, height: 700 });
-    for (const slug of ['tesla-feed', 'quantlab-systems', 'clickstream-engine']) {
+    for (const slug of slugs) {
       await page.goto(`/transit/projects/${slug}`);
-      const [title, actions] = await Promise.all(['.sign-title', '.sign-header-actions'].map((s) => page.locator(s).boundingBox()));
-      if (title!.width > 0) expect(title!.x + title!.width, `${slug} at ${width}`).toBeLessThanOrEqual(actions!.x);
-      expect(actions!.x + actions!.width, `${slug} at ${width}`).toBeLessThanOrEqual(width);
+      const r = await page.evaluate(() => {
+        const title = document.querySelector<HTMLElement>('.sign-title')!;
+        const t = title.getBoundingClientRect();
+        const actions = document.querySelector('.sign-header-actions')!.getBoundingClientRect();
+        const logo = document.querySelector('.sign-header .logo')!.getBoundingClientRect();
+        return { cut: title.scrollWidth > title.clientWidth, right: t.right, left: t.left, actions: actions.left, actionsEnd: actions.right, logo: logo.right };
+      });
+      const at = `${slug} at ${width}`;
+      expect(r.cut, `${at}: not truncated`).toBe(false);
+      expect(r.right, at).toBeLessThanOrEqual(r.actions);
+      expect(r.left, at).toBeGreaterThanOrEqual(r.logo);
+      expect(r.actionsEnd, at).toBeLessThanOrEqual(width);
     }
   }
 });
@@ -129,8 +228,8 @@ for (const path of PAGES) {
   const transit = path === '/' ? '/transit' : `/transit${path}`;
   test(`transit ${path} to gallery and back keeps the page and stores each choice`, async ({ page }) => {
     await page.goto(transit);
-    const pill = page.locator('.gallery-theme-switch');
-    await expect(pill).toHaveCount(1);
+    await expect(page.locator('.gallery-theme-switch')).toHaveCount(1);
+    const pill = await transitMenu(page, 'gallery');
     await expect(pill).toHaveAccessibleName('Gallery Mode');
     await expect(pill).toHaveAttribute('href', galleryOf(path));
     await expect(pill).toHaveAttribute('data-astro-reload', '');
@@ -216,6 +315,9 @@ test.describe('phones', () => {
       expect(new URL(page.url()).pathname, 'not sent to classic').toMatch(new RegExp(`^/${theme}/projects/bqst/?$`));
       if (theme === 'transit') {
         await expect(page.locator('.gallery-theme-switch')).toHaveAttribute('href', '/gallery/projects/bqst/');
+        // one pill for the themes now: the header's controls stay on the bar
+        const bar = await page.locator('.sign-header-actions').boundingBox();
+        expect(bar!.x + bar!.width).toBeLessThanOrEqual(390);
       } else {
         await page.waitForFunction(() => Boolean((window as any).__proto));
         // blueprint's desktop bar overlaps itself at phone width (its tabs cover the button), so the press is
