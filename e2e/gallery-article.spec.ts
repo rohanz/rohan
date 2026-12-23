@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { parseFrontmatter } from '@astrojs/markdown-remark';
 import { expect, test, type Page } from '@playwright/test';
-import { PALETTES, PHONE, VIEWPORTS, projectSlugs, usePalette } from './gallery-helpers';
+import { PALETTES, PHONE, VIEWPORTS, contrastAudit, projectSlugs, usePalette } from './gallery-helpers';
 
 const url = (slug: string) => `/gallery/projects/${slug}/`;
 const source = (slug: string) => readFileSync(`src/content/projects/${slug}.md`, 'utf8');
@@ -416,7 +416,28 @@ for (const palette of PALETTES) {
     expect(look.term).toBe('rgb(26, 26, 26)');
     expect(look.ground).not.toBe(look.page);
   });
+
+  // BQST's signal chains are glossary terms with no colour fill: they keep the sheet's ink (in dusk the idle-term
+  // ink once reached them, dark on the dark sheet). The widget spec audits only the mounts, not the article's HTML.
+  test(`the BQST signal chains are readable in ${palette}`, async ({ page }) => {
+    await usePalette(page, palette);
+    await page.setViewportSize(VIEWPORTS.desktop);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(url('bqst'));
+    const chain = page.locator('[data-prose] .bqst-chain').first();
+    await chain.scrollIntoViewIfNeeded();
+    expect(await page.evaluate(contrastAudit, { within: '[data-prose] .bqst-chain' })).toEqual([]);
+  });
 }
+
+test('a printed write-up is the content alone: no menu bar repeated over the text, no bottom bar, no copy buttons', async ({ page }) => {
+  await page.goto(url('room'));
+  await page.emulateMedia({ media: 'print' });
+  for (const chrome of ['.gl-skip', '.bar', '.sitefoot', '.copy-line-btn']) {
+    expect(await page.locator(chrome).first().evaluate((el) => getComputedStyle(el).display), chrome).toBe('none');
+  }
+  await expect(page.locator('[data-prose] h2').first()).toBeVisible();
+});
 
 test('a picture opens large and closes on a key, giving the focus back', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS.desktop);

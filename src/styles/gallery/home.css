@@ -407,9 +407,11 @@ html.theme-gallery .home {
 
     /* "see work": a chip in the middle of the bottom margin while the first stop is shown (.at-top, home.ts), a
        link to the next stop. A filled pill in the page's ink (dark in dawn, light in dusk); its arrow dips 3px
-       and comes back, slowly, for ever. Its place is rounded to a whole pixel, or its text blurs. */
+       and comes back, slowly, for ever. Its place is rounded to a whole pixel, or its text blurs (the unrounded
+       line first: a browser without round(), before Chrome 125 and Firefox 118, drops the rounded one). */
     .chip {
       display: flex; align-items: center; gap: 9px; position: absolute; z-index: 2; left: 50%;
+      bottom: max(12px, (var(--page-m) - 40px) / 2);
       bottom: max(12px, round(down, (var(--page-m) - 40px) / 2, 1px)); translate: -50% 0; padding: 14px 22px; border-radius: 99px; font-size: 15px;
       background: var(--ink); color: var(--ground);
       opacity: 0; visibility: hidden; transition: opacity .2s linear, visibility 0s linear .2s, translate .25s var(--out);

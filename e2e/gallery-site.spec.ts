@@ -24,6 +24,43 @@ test('every gallery page is noindex and canonical to its classic page', async ({
   }
 });
 
+test('every gallery page has a title, a description and a share card that exists at 1200x630, with its alt', async ({ page }) => {
+  const { all } = projectSlugs();
+  for (const path of [...GALLERY_SECTIONS, ...all.map((slug) => `/gallery/projects/${slug}/`)]) {
+    await page.goto(path, { waitUntil: 'domcontentloaded' });
+    expect(await page.title(), path).not.toBe('');
+    expect(await page.locator('meta[name="description"]').getAttribute('content'), path).toBeTruthy();
+    const image = await page.locator('meta[property="og:image"]').getAttribute('content');
+    expect(await page.locator('meta[name="twitter:image"]').getAttribute('content'), path).toBe(image);
+    expect(await page.locator('meta[property="og:image:alt"]').getAttribute('content'), path).toBeTruthy();
+    // the card is a committed PNG in public/: its IHDR holds the size the meta tags claim
+    const png = readFileSync(`public${new URL(image!).pathname}`);
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)], `${path} ${image}`).toEqual([1200, 630]);
+  }
+});
+
+test('in forced colours the current page, the chosen palette, the current song and the play icon still show', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/gallery/music/');
+  const look = await page.evaluate(() => {
+    const bg = (el: Element | null, pseudo?: string) => getComputedStyle(el!, pseudo).backgroundColor;
+    const [dawn, dusk] = [...document.querySelectorAll('.themes button')];
+    const icon = getComputedStyle(document.querySelector('.m-play i')!);
+    return {
+      current: bg(document.querySelector('.bar nav a[aria-current]')), other: bg(document.querySelector('.bar nav a:not([aria-current])')),
+      chosen: bg(dawn, '::before'), unchosen: bg(dusk, '::before'),
+      band: bg(document.querySelector('.m-list'), '::before'), panel: bg(document.querySelector('.m-index')),
+      disc: bg(document.querySelector('.m-play')), triangle: [icon.borderLeftColor, icon.borderTopColor],
+    };
+  });
+  expect(look.current).not.toBe(look.other);
+  expect(look.chosen).not.toBe(look.unchosen);
+  expect(look.band).not.toBe(look.panel);
+  expect(look.disc).not.toBe(look.triangle[0]);
+  expect(look.triangle[1]).toBe('rgba(0, 0, 0, 0)'); // the triangle's slanted sides stay transparent
+});
+
 test('the palette is dawn by default and the stored one otherwise, also after a ClientRouter swap', async ({ page }) => {
   await page.goto('/gallery/');
   await expect(page.locator('html')).toHaveAttribute('data-palette', 'dawn');

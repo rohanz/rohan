@@ -259,3 +259,24 @@ html.theme-gallery {
   }
 }
 @keyframes gl-theme-open { from { opacity: 0; translate: 0 4px; } }
+
+/* ================= print =================
+   A printed page is the content alone: the menu bar is fixed, so it repeated over the text at the top of every
+   sheet, and the bottom bar's switches, the skip link and the copy buttons (an icon drawn as a background,
+   which browsers leave out of print) do nothing on paper. */
+@media print {
+  html.theme-gallery :is(.gl-skip, .bar, .sitefoot, .copy-line-btn) { display: none !important; }
+}
+
+/* ================= forced colours (Windows High Contrast) =================
+   The bars mark the current page and the chosen palette with a fill, which forced colours replace with the
+   system Canvas: every link and both cells looked alike. Here the marks use the system's own selection
+   colours instead. */
+@media (forced-colors: active) {
+  html.theme-gallery {
+    & :is(.bar > a, .bar nav a, .theme-menu a, .theme-menu span)[aria-current] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+    & .themes button::before { forced-color-adjust: none; border-color: ButtonText; background: none; }
+    &[data-palette="dawn"] .themes button[data-palette="dawn"]::before,
+    &[data-palette="dusk"] .themes button[data-palette="dusk"]::before { background: ButtonText; }
+  }
+}
