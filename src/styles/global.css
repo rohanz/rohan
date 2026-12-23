@@ -96,11 +96,33 @@ html.theme-transit .sign-header-actions {
   gap: 0.55rem;
   margin-left: auto;
 }
-html.theme-transit .top-bar .transit-theme-switch { margin-left: auto; }
-/* top-bar pills are direct children (no flex gap like .sign-header-actions),
-   so subsequent pills space themselves consistently site-wide */
-html.theme-transit .top-bar .blueprint-theme-switch,
-html.theme-transit .top-bar .gallery-theme-switch { margin-left: 0.55rem; }
+html.theme-transit .top-bar .tt-themes { margin-left: auto; }
+/* The theme menu (TransitThemeSwitch.astro): a pill like "back", "Theme: Transit" and a caret, opening a
+   small white panel below it, right-aligned, in the language of transit's cards (white, rounded, ink type).
+   The current theme is muted and not a link; a row under the pointer or the keyboard takes the line-bar
+   pill's hover, ink on a light fill. */
+html.theme-transit .tt-themes { position: relative; }
+html.theme-transit .tt-theme-box { gap: 0.45rem; background: none; font-family: inherit; cursor: pointer; }
+html.theme-transit .tt-theme-box[aria-expanded="true"] { background: #fff; color: var(--ink); }
+html.theme-transit .tt-theme-caret {
+  width: 0.38rem; height: 0.38rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: translateY(-0.12rem) rotate(45deg); transition: transform 0.15s ease;
+}
+html.theme-transit .tt-theme-box[aria-expanded="true"] .tt-theme-caret { transform: translateY(0.1rem) rotate(225deg); }
+html.theme-transit .tt-theme-menu {
+  position: absolute; z-index: 50; top: calc(100% + 0.45rem); right: 0; min-width: 100%;
+  margin: 0; padding: 0.35rem; list-style: none; box-sizing: border-box;
+  background: #fff; color: var(--ink); border-radius: 14px; box-shadow: 0 6px 22px rgba(0, 0, 0, 0.22);
+}
+html.theme-transit .tt-theme-menu[hidden] { display: none; }
+html.theme-transit .tt-theme-menu :is(a, span) {
+  display: block; padding: 0.5rem 0.8rem; border-radius: 9px; white-space: nowrap;
+  font-weight: 700; font-size: 0.95rem; color: inherit; text-decoration: none;
+}
+html.theme-transit .tt-theme-menu span[aria-current] { color: #8a8a8a; }
+html.theme-transit .tt-theme-menu a:hover,
+html.theme-transit .tt-theme-menu a:focus-visible { background: #ececec; }
+html.theme-transit .tt-theme-menu a:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 /* Narrow screens: the absolutely-centered title would collide with the pill —
    phones keep today's layout and use browser back. */
 @media (max-width: 760px) { html.theme-transit .sign-header .sign-back { display: none; } }
@@ -112,18 +134,16 @@ html.theme-transit .sign-header .logo-name { font-weight: 800; font-size: 1.7rem
 html.theme-transit .sign-header .sign-title {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
   margin: 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap;
-  /* Long titles (quantlab-systems' is ~900px) must truncate, not overflow the
-     bar/viewport or run under the pills. Centred, so the cap is the viewport less
-     twice the actions block (back + three theme pills, about 33.25rem with the
-     bar's padding) and a 1rem gap. */
-  max-width: calc(100vw - 68.5rem);
+  /* A long title truncates rather than run under the back pill and the theme menu: centred, so the cap is
+     the viewport less twice the actions block (about 16rem with the bar's padding) and a 1rem gap. Every
+     current sign name fits from 1024px (theme-switch.spec.ts). */
+  max-width: calc(100vw - 34rem);
   overflow: hidden;
   text-overflow: ellipsis;
 }
-@media (max-width: 1160px) {
-  /* Under about 4rem of room the title gives way rather than show a sliver; it stays
-     in the page for screen readers, and the article's own heading is just below. */
-  html.theme-transit .sign-header .sign-title { max-width: 0; }
+@media (max-width: 760px) {
+  /* The back pill is hidden here; only the logo block bounds the title. */
+  html.theme-transit .sign-header .sign-title { max-width: calc(100vw - 30rem); }
 }
 
 /* Line-color spine running down the content */

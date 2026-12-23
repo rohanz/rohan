@@ -1,29 +1,24 @@
 ---
+// Transit's theme menu, in its header bars (MapApp's top bar, PageLayout's sign header): one pill,
+// "Theme: Transit", opening a small panel of the four themes, the current one marked and not a link. A
+// disclosure, as gallery's ThemeMenu is: choosing a theme is a navigation, so the rows are links, not menu
+// items. Behaviour: scripts/transit-theme-menu.ts; styles: global.css ("theme menu").
+//
+// The links keep their classes (transit-theme-switch, blueprint-theme-switch, gallery-theme-switch): a ride
+// changes the address without a new header, and lib/theme-switch.ts finds them by those to refresh their
+// targets; Analytics.astro counts switch-to-* by data-theme-pref. data-ride-ignore keeps the ride engine off
+// them; theme hops are full-document loads (data-astro-reload), and blueprint's deep URLs are SPA routes, so
+// its link is never prefetched.
 import { blueprintEntryFor, defaultPathFor, galleryEntryFor } from '../lib/theme-paths';
 
-const classicHref = defaultPathFor(Astro.url.pathname);
-const blueprintHref = blueprintEntryFor(Astro.url.pathname);
-const galleryHref = galleryEntryFor(Astro.url.pathname);
+const path = Astro.url.pathname;
 ---
-<a
-  class="transit-theme-switch sign-pill"
-  href={classicHref}
-  data-theme-pref="default"
-  data-astro-reload
-  data-ride-ignore
->Classic Mode</a>
-<a
-  class="blueprint-theme-switch sign-pill"
-  href={blueprintHref}
-  data-theme-pref="blueprint"
-  data-astro-reload
-  data-astro-prefetch="false"
-  data-ride-ignore
->Blueprint Mode</a>
-<a
-  class="gallery-theme-switch sign-pill"
-  href={galleryHref}
-  data-theme-pref="gallery"
-  data-astro-reload
-  data-ride-ignore
->Gallery Mode</a>
+<div class="tt-themes">
+  <button class="sign-pill tt-theme-box" type="button" aria-expanded="false" aria-controls="tt-theme-menu" data-ride-ignore>Theme: Transit<span class="tt-theme-caret" aria-hidden="true"></span></button>
+  <ul class="tt-theme-menu" id="tt-theme-menu" aria-label="Theme" hidden>
+    <li><a class="transit-theme-switch" href={defaultPathFor(path)} data-theme-pref="default" data-astro-reload data-ride-ignore>Classic Mode</a></li>
+    <li><span aria-current="true">Transit Mode</span></li>
+    <li><a class="blueprint-theme-switch" href={blueprintEntryFor(path)} data-theme-pref="blueprint" data-astro-reload data-astro-prefetch="false" data-ride-ignore>Blueprint Mode</a></li>
+    <li><a class="gallery-theme-switch" href={galleryEntryFor(path)} data-theme-pref="gallery" data-astro-reload data-ride-ignore>Gallery Mode</a></li>
+  </ul>
+</div>

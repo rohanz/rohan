@@ -72,6 +72,7 @@ test('classic theme links preserve the article through transit @smoke', async ({
   expect(await page.evaluate(() => performance.timeOrigin)).not.toBe(classicDocument);
   const transitDocument = await page.evaluate(() => performance.timeOrigin);
   await page.screenshot({ timeout: 5000 }); // A pending native transition used to stop frames here.
+  await page.locator('.tt-theme-box').click(); // transit's theme menu
   await expect(page.getByRole('link', { name: 'Classic Mode', exact: true })).toHaveAttribute('data-astro-reload', '');
   await page.getByRole('link', { name: 'Classic Mode', exact: true }).click();
   await expect(page).toHaveURL(/\/projects\/bqst\/?$/);
