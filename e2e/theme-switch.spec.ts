@@ -100,6 +100,43 @@ test('transit theme menu opens and closes by mouse and keyboard, as gallery\'s d
   }
 });
 
+test('classic rail switch is two by two like the social links above it; footer and home keep a row', async ({ page }) => {
+  for (const width of [1100, 1280, 1440, 1920, 2560]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of ['/projects', '/music']) {
+      await page.goto(path);
+      const r = await page.evaluate(() => {
+        const box = (el: Element) => el.getBoundingClientRect();
+        const cells = [...document.querySelectorAll('.sw-rail-links nav.sw-themes > *')];
+        const socials = [...document.querySelectorAll('.sw-rail-socials a')];
+        return {
+          order: cells.map((c) => c.textContent!.trim()),
+          cells: cells.map((c) => { const b = box(c); return [Math.round(b.left), Math.round(b.top), b.width, b.height]; }),
+          socials: socials.map((c) => { const b = box(c); return [Math.round(b.left), b.width, b.height]; }),
+          clipped: [...cells, ...socials].some((c) => c.scrollWidth > c.clientWidth),
+        };
+      });
+      const at = `${path} at ${width}`;
+      expect(r.order, at).toEqual(['classic', 'transit', 'blueprint', 'gallery']);
+      const [c, t, b, g] = r.cells;
+      expect([c[1] === t[1], b[1] === g[1], b[1] > c[1]], `${at}: classic, transit / blueprint, gallery`).toEqual([true, true, true]);
+      expect([c[0] === b[0], t[0] === g[0]], `${at}: two columns`).toEqual([true, true]);
+      for (const cell of r.cells) {
+        for (const social of r.socials) expect(Math.abs(cell[2] - social[1]), `${at}: as wide as every social cell`).toBeLessThanOrEqual(1);
+        expect(Math.abs(cell[3] - r.socials[0][2]), `${at}: as tall as a social cell`).toBeLessThanOrEqual(1);
+      }
+      expect([c[0], t[0]], `${at}: on the social links' columns`).toEqual([r.socials[0][0], r.socials[1][0]]);
+      expect(r.clipped, at).toBe(false);
+    }
+  }
+  await page.setViewportSize({ width: 1100, height: 900 });
+  for (const [path, where] of [['/projects/bqst', '.sw-footer'], ['/', '.sw-home-switch']]) {
+    await page.goto(path);
+    const tops = await page.locator(`${where} nav.sw-themes > *`).evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size);
+    expect(tops, `${where}: four in a row`).toBe(1);
+  }
+});
+
 test('transit sign title shows in full beside the back pill and the theme menu', async ({ page }) => {
   // the title is centred and capped (global.css, .sign-title); every sign name must fit from 1024px
   const slugs = readdirSync('src/content/projects').filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3));
