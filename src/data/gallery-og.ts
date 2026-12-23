@@ -36,7 +36,7 @@ export function galleryOgSections(
     // the home tile's figures, and the first four of the projects page's wall
     {
       slug: 'gallery/section-projects', card: 'section-projects', word: 'projects',
-      line: `${listed.length}+ projects, ${listed.filter((p) => p.data.award).length} hackathon placings`,
+      line: `${listed.length}+ projects, ${listed.filter((p) => p.data.award).length} hackathon wins`,
       paintings: listed.slice(0, 4).map((p) => p.id), cat: 'wall',
     },
     // the painting of the song the music page opens on
