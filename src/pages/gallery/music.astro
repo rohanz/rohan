@@ -35,7 +35,7 @@ const VIZ: [string, string, string][] = [
     <section class="m-panel m-index">
       <h1 class="m-word">music</h1>
       <ol class="m-list">
-        {songs.map((s, i) => <li><button type="button" data-go data-i={i} aria-current={i === 0 ? 'true' : 'false'}>{s.title}</button></li>)}
+        {songs.map((s, i) => <li><button type="button" id={`m-go-${i}`} data-go data-i={i} aria-current={i === 0 ? 'true' : 'false'}>{s.title}</button></li>)}
       </ol>
       <div class="m-player">
         <button type="button" class="m-play" data-play aria-pressed="false" aria-label="Play preview"><i></i></button>
@@ -46,7 +46,7 @@ const VIZ: [string, string, string][] = [
       </div>
       <div class="m-details">
         {songs.map((s, i) => (
-          <article class="m-song" data-i={i} data-at={Math.sign(i)} inert={i !== 0}>
+          <article class="m-song" data-i={i} data-at={Math.sign(i)} inert={i !== 0} aria-labelledby={`m-go-${i}`}>
             <p class="m-artist">{s.artist}</p>
             <p class="m-summary">{s.summary}</p>
             <p class="m-links">

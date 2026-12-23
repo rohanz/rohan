@@ -29,9 +29,11 @@ export function initLcmDemo({ root }: LcmDemoOptions): () => void {
         <div class="lcm-notes"></div>
         <div class="lcm-alts"></div>
       </div>
-      <div class="lcm-piano" role="region" tabindex="0" aria-label="Playable piano. Use the letter keys shown on the notes."></div>
+      <div class="lcm-piano" role="region" aria-label="Playable piano. Use the letter keys shown on the notes."></div>
     </div>`;
 
+  // Not a tab stop itself (its keys are buttons, also out of the tab order): the letter keys play it from anywhere
+  // while it is on screen (onKeyDown), so no focus is needed.
   const piano = placeholder.querySelector('.lcm-piano') as HTMLElement;
   const chordEl = placeholder.querySelector('.lcm-chord') as HTMLElement;
   const notesEl = placeholder.querySelector('.lcm-notes') as HTMLElement;

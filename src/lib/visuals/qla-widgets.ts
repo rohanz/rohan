@@ -313,8 +313,8 @@ function initRoster(node: HTMLElement, roster: Roster, options: QlaWidgetOptions
   ], swatchesFor(options)));
 
   const memoPane = el('div', 'qla-memo qla-roster-memo');
+  // a tab stop so the keyboard can scroll it; no aria-label, which a div without a role may not carry
   memoPane.setAttribute('tabindex', '0');
-  memoPane.setAttribute('aria-label', 'The selected model’s memo with verified and violating numbers highlighted');
   body.appendChild(memoPane);
 
   // Match the original exhibit's full-width height control. Pointer movement

@@ -476,3 +476,24 @@ test('a copied command is said through a polite live region, in the gallery\'s l
   await expect(region).toHaveText('copied');
   await expect(page.locator('.copy-line-btn').first()).toHaveAttribute('aria-label', 'copied');
 });
+
+test('a glossary term inside a link is not a second tab stop; focusing the link shows its note', async ({ page }) => {
+  await page.goto('/gallery/projects/quantlab-systems/');
+  const link = page.locator('[data-prose] a:has(.gloss-term)').first();
+  const term = link.locator('.gloss-term');
+  await expect(term).not.toHaveAttribute('tabindex');
+  await link.focus();
+  await expect(page.getByRole('tooltip')).toHaveText(await term.getAttribute('data-gloss') ?? '');
+  await expect(term).toHaveAttribute('aria-describedby', 'gloss-tooltip');
+});
+
+test('widget containers: the piano is no tab stop around its keys, and the memo pane carries no stray name', async ({ page }) => {
+  await page.goto('/gallery/projects/live-chord-monitor/');
+  const piano = page.getByRole('region', { name: /^Playable piano/ });
+  await expect(piano).toBeVisible();
+  await expect(piano).not.toHaveAttribute('tabindex');
+  await page.goto('/gallery/projects/quantlab-analyst/');
+  const memo = page.locator('.qla-roster-memo');
+  await expect(memo).toHaveAttribute('tabindex', '0'); // the keyboard scrolls it
+  await expect(memo).not.toHaveAttribute('aria-label');
+});

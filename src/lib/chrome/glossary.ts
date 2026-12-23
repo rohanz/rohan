@@ -55,6 +55,8 @@ export interface GlossaryHandle {
   destroy(): void;
 }
 
+const CONTROL = 'a[href], button';
+
 export function createGlossaryTooltip(options: CreateGlossaryOptions): GlossaryHandle {
   const {
     container,
@@ -87,9 +89,15 @@ export function createGlossaryTooltip(options: CreateGlossaryOptions): GlossaryH
   // classic's version relied on without actually doing (the source it was
   // grafted from just checked :focus-visible). Kept here so no theme
   // regresses on keyboard reachability.
+  // A term inside a link or button is not a second stop: the control is focused, and its term's note shown then.
   container.querySelectorAll<HTMLElement>(termSelector).forEach((term) => {
-    if (!term.hasAttribute('tabindex')) term.tabIndex = 0;
+    if (!term.hasAttribute('tabindex') && !term.closest(CONTROL)) term.tabIndex = 0;
   });
+  /** The term a focus event is about: the focused term, or the one inside a focused link or button. */
+  const focusedTerm = (target: EventTarget | null) => {
+    const el = target as HTMLElement;
+    return (el.closest?.(termSelector) ?? (el.matches?.(CONTROL) ? el.querySelector(termSelector) : null)) as HTMLElement | null;
+  };
 
   let activeTerm: HTMLElement | null = null;
   let activeFragTop: number | null = null;
@@ -218,7 +226,7 @@ export function createGlossaryTooltip(options: CreateGlossaryOptions): GlossaryH
   }) as EventListener);
 
   listen(document, 'focusin', ((event: FocusEvent) => {
-    const term = (event.target as HTMLElement).closest?.(termSelector) as HTMLElement | null;
+    const term = focusedTerm(event.target);
     if (!term || !inScope(term)) return;
     // Touch taps can move focus before their click arrives. Let the click
     // own that toggle; :focus-visible still covers an attached keyboard.
@@ -226,7 +234,7 @@ export function createGlossaryTooltip(options: CreateGlossaryOptions): GlossaryH
   }) as EventListener);
 
   listen(document, 'focusout', ((event: FocusEvent) => {
-    const term = (event.target as HTMLElement).closest?.(termSelector) as HTMLElement | null;
+    const term = focusedTerm(event.target);
     if (term) hideTooltip(term);
   }) as EventListener);
 
@@ -252,7 +260,14 @@ export function createGlossaryTooltip(options: CreateGlossaryOptions): GlossaryH
     }
   }) as EventListener);
 
-  const dismiss = () => hideTooltip();
+  // A scroll or resize hides the note, except one the keyboard opened: focusing a term (or its link) that is
+  // partly off screen scrolls the page to it, and that scroll must not take the note away at once. That note
+  // moves with its term instead.
+  const dismiss = () => {
+    const focused = document.activeElement;
+    if (activeTerm && focused && !isTouchLike() && focusedTerm(focused) === activeTerm) showTooltip(activeTerm);
+    else hideTooltip();
+  };
   listen(scrollTarget, 'scroll', dismiss, { passive: true });
   listen(window, 'resize', dismiss, { passive: true });
 

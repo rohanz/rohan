@@ -60,6 +60,18 @@ test.describe('gallery music, side by side', () => {
     expect(errors).toEqual([]);
   });
 
+  test('each song\'s details are named by its title in the list', async ({ page }) => {
+    await open(page);
+    // only the song shown is in the accessibility tree (the others are inert)
+    for (const i of [0, 2]) {
+      const go = page.locator(`[data-go][data-i="${i}"]`);
+      await go.click();
+      // the name is the title's text; Chromium applies the list's text-transform to it, so compare without case
+      const title = (await go.textContent())!.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      await expect(page.locator(`.m-song[data-i="${i}"]`)).toHaveAccessibleName(new RegExp(`^${title}$`, 'i'));
+    }
+  });
+
   test('focus in the details of a song that leaves goes to the song now shown, and Tab goes on into it', async ({ page }) => {
     await open(page);
     await page.locator('.m-song[data-i="0"] .m-pill').first().focus();
