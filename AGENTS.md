@@ -190,13 +190,13 @@ and the no-preference media state so all final drawing details are present.
 `/og/gallery/<card>` (`src/pages/og/gallery/[card].astro`, `components/gallery/OgCard.astro`,
 `styles/gallery/og.css`) into `public/assets/images/og/gallery/<slug|site|section-*>.png`, manifest
 keys `gallery/<name>` (`--only gallery/bqst`). Layout: the dawn ground, 40px margins, the painting
-(its largest WebP from `lib/gallery/art.ts`) on its paper at 440×550 beside a 24px gap and a panel
+on its paper at 440×550 beside a 24px gap and a panel
 in the project's category colour (`categoryOf`) with the black rohan.jk tag, the short name
 (`barTitle`) as large as its longest word allows, and the write-up's title under it at 34px, the
-size that still reads with the card shown 400px wide. A card with one painting captions it as the
-site does (`plateOf`, quoted, centred on the paper under the paint, 26px): the painting shrinks to
-90% inside its paper and its edge fades into the flat paper; the kite has no title and the wall
-no captions. Home is the kite on its paper with the name
+size that still reads with the card shown 400px wide. The painting side is the site's own markup: `GalleryPicture` (with its plate)
+in a `.painting.pg-art` box, so fit, paper and the plate's size and place follow shared.css;
+the kite has no title and the wall no captions. The placing, if any, is a second black tag on the
+rohan.jk tag's row. Home is the kite on its paper with the name
 and the home line; projects the first four listed paintings two by two; music the first song's
 painting; about the about painting (text and paintings: `src/data/gallery-og.ts`). Neue Montreal
 comes from the committed `.otf` through tokens.css; the generator waits for it like the other

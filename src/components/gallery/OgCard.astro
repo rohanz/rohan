@@ -2,9 +2,9 @@
 // One gallery share card, 1200x630 (styles/gallery/og.css): a painting (or the projects wall's four) on its
 // paper, and the colour panel with the rohan.jk tag, the word large and the line. Captured by
 // tools/generate-og.mjs from /og/gallery/<card>; see AGENTS.md, Share images.
+import GalleryPicture from './GalleryPicture.astro';
 import { art } from '../../lib/gallery/art';
 import type { GalleryOgCat } from '../../data/gallery-og';
-import { plateOf } from '../../data/gallery';
 import '../../styles/gallery/tokens.css';
 import '../../styles/gallery/shared.css';
 import '../../styles/gallery/og.css';
@@ -17,9 +17,11 @@ const pics = await Promise.all(paintings.map((name) => {
   return a;
 }));
 const layout = pics.length > 1 ? 'wall' : pics[0].width > pics[0].height ? 'wide' : 'tall';
-// A single painting carries its title under the paint, as on the site (plateOf: '' for one with none, the
-// kite); the projects wall's four do not.
-const plate = pics.length === 1 ? plateOf(paintings[0]) : '';
+// The painting as the site shows it: GalleryPicture inside a .painting.pg-art box (shared.css), as on the
+// projects wall and a write-up's cover, so its fit, paper and plate follow the site's own rules. A single
+// painting carries its plate (the kite has no title, so none); the wall's four do not, as on home's index.
+const plate = pics.length === 1;
+const sizes = layout === 'wall' ? '214px' : layout === 'wide' ? '536px' : '440px';
 const longest = Math.max(...word.split(' ').map((w) => w.length));
 ---
 <!doctype html>
@@ -36,10 +38,9 @@ const longest = Math.max(...word.split(' ').map((w) => w.length));
     <main class="og-card" data-layout={layout}>
       <div class="og-art">
         {pics.map((p) => (
-          <div class:list={['og-pic', { 'has-plate': plate }]} style={`--paper:${p.paper}`}>
-            <img src={p.src} width={p.width} height={p.height} alt="" />
-            {plate && <span class="og-plate">{plate}</span>}
-          </div>
+          <span class="painting pg-art" style={`--paper:${p.paper}`}>
+            <GalleryPicture name={p.name} alt="" sizes={sizes} loading="eager" fetchpriority="high" plate={plate} />
+          </span>
         ))}
       </div>
       <div class="og-panel" data-cat={cat} data-og-fit>

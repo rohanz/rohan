@@ -8,28 +8,16 @@ html.theme-gallery.gl-og {
   & body { margin: 0; }
   & .og-card { width: 1200px; height: 630px; padding: 40px; display: flex; gap: 24px; background: var(--ground); overflow: hidden; }
 
-  & .og-art { position: relative; flex: none; width: 440px; height: 550px; }
-  & .og-pic { background: var(--paper); height: 100%; overflow: hidden; }
-  & .og-pic img { width: 100%; height: 100%; object-fit: cover; }
-  /* the kite is wider than tall: shown whole on its paper, as the home page's first card shows it */
+  /* The painting side is the site's own: .painting.pg-art and GalleryPicture's .ph and .plate (shared.css). This
+     only sizes the slot: a 4:5 painting at the panel's height, whole, its plate on its own bottom paper. */
+  & .og-art { flex: none; width: 440px; height: 550px; }
+  & .og-art > .painting { height: 100%; }
+  /* the kite is wider than tall: whole on its paper, as the home page's first card shows it */
   & [data-layout="wide"] .og-art { width: 560px; }
-  & [data-layout="wide"] .og-pic { display: flex; align-items: center; padding: 0 12px; }
-  & [data-layout="wide"] .og-pic img { height: auto; object-fit: contain; }
-  /* the projects wall: four paintings, two by two, at the paintings' own 4:5 */
+  & [data-layout="wide"] .og-art > .painting { display: flex; align-items: center; padding: 0 12px; }
+  & [data-layout="wide"] .ph { width: 100%; }
+  /* the projects wall: four paintings, two by two */
   & [data-layout="wall"] .og-art { width: 443px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 16px; }
-  /* the painting's title, as shared.css's .plate sets it under the paint, at the card's scale: the painting
-     shrinks a little inside its paper so the title sits on the paper below it. 26px is about 9px at 400px wide,
-     the smallest that reads there, and still under the 34px line. */
-  & .og-pic.has-plate { position: relative; display: flex; flex-direction: column; align-items: center; }
-  /* The picture's own paper and the sampled flat one differ a little; its outer edge fades into the flat paper
-     so the shrunk picture shows no rectangle. Only paper lies in that band. */
-  & .og-pic.has-plate img {
-    width: 90%; height: auto; flex: none;
-    mask-image: linear-gradient(to right, transparent, #000 3.5%, #000 96.5%, transparent), linear-gradient(transparent, #000 2.5%, #000 95%, transparent);
-    mask-composite: intersect;
-  }
-  & [data-layout="wide"] .og-pic.has-plate { justify-content: center; }
-  & .og-plate { position: absolute; inset: auto 0 0 0; padding: 0 6% 20px; font: 500 26px/1.15 var(--grot); letter-spacing: -.03em; text-align: center; color: var(--card-ink); }
 
   & .og-panel {
     flex: 1; min-width: 0; height: 550px; padding: 40px 44px 44px;

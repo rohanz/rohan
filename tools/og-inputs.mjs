@@ -86,7 +86,7 @@ export async function readOgCards() {
 // the paper colour lib/gallery/art.ts samples from each painting (that module needs Vite to load); the
 // painting's bytes are, and the colour follows from them.
 const galleryTemplateFiles = [
-  'src/components/gallery/OgCard.astro', 'src/pages/og/gallery/[card].astro',
+  'src/components/gallery/OgCard.astro', 'src/components/gallery/GalleryPicture.astro', 'src/pages/og/gallery/[card].astro',
   'src/styles/gallery/og.css', 'src/styles/gallery/tokens.css', 'src/styles/gallery/shared.css',
   // gallery.ts: categories, and the painting titles the cards caption (PAINTING_TITLES, plateOf)
   'src/data/gallery-og.ts', 'src/data/gallery.ts', 'src/data/home.ts',
