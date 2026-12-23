@@ -62,7 +62,7 @@ export const songPainting = (audio: string): string | undefined => SONG_PAINTING
  * The home page's category for a project: its section on the home page, else this map, else
  * 'systems'.
  */
-const ELSEWHERE: Record<string, HomeSectionId> = {
+export const ELSEWHERE: Record<string, HomeSectionId> = {
   'quantlab-agentic': 'agents',
   'mle-agent': 'agents',
   yourcast: 'products',

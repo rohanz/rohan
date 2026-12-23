@@ -7,6 +7,7 @@ import { HOME_SECTIONS } from './home';
 import { SONGS } from './music';
 import {
   CARD_LINES,
+  ELSEWHERE,
   PAINTING_TITLES,
   cardLine,
   categoryOf,
@@ -31,6 +32,13 @@ describe('gallery data', () => {
     expect(plateOf(painting)).toMatch(/^“.+”$/);
     expect(categoryOf(slug)).toBeTruthy();
     expect(cardLine(slug, '')).not.toBe('');
+  });
+
+  // categoryOf falls back to 'systems', so a project nobody placed would be filed there silently.
+  it.each(listed)('$slug has a category chosen for it: a home section, or ELSEWHERE', ({ slug }) => {
+    const home = HOME_SECTIONS.some((s) => s.rows.some((r) => r.slug === slug));
+    expect(home || slug in ELSEWHERE).toBe(true);
+    expect(home && slug in ELSEWHERE, 'on the home page, so its ELSEWHERE entry is dead').toBe(false);
   });
 
   it('owns no card line the home page already has, and none for an unknown project', () => {
