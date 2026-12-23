@@ -114,7 +114,9 @@ const ogAbs = new URL(ogImage ?? '/assets/images/og/gallery/site.png', Astro.sit
         function show(img) {
           if (!img.classList.contains('ph-wait')) return;
           var quick = performance.now() - since.get(img) < 100;
-          if (!quick && !still.matches && img.checkVisibility({ visibilityProperty: true })) img.classList.add('ph-fade');
+          // checkVisibility is missing before Safari 17.4: there the picture is shown without the fade
+          var seen = typeof img.checkVisibility === 'function' && img.checkVisibility({ visibilityProperty: true });
+          if (!quick && !still.matches && seen) img.classList.add('ph-fade');
           img.classList.remove('ph-wait');
         }
         function settle(e) {
