@@ -28,6 +28,8 @@ async function expectConsistent(page: Page) {
   if (st.path !== '/transit') expect(st.cards).toBeGreaterThan(0);
 }
 
+// A scenario's own short waits are its timing (an interrupt at 90ms, 300ms ...); what it waits out afterwards is
+// the camera coming to rest (settle), not a fixed time.
 test.describe('interrupt / history / spam sequences land consistent', () => {
   type Scenario = [name: string, run: (p: Page) => Promise<void>];
   const scenarios: Scenario[] = [
@@ -39,7 +41,6 @@ test.describe('interrupt / history / spam sequences land consistent', () => {
         await clickLine(p, 'projects');
         await p.waitForTimeout(400);
         await p.goBack().catch(() => {});
-        await p.waitForTimeout(5000);
       },
     ],
     [
@@ -56,7 +57,6 @@ test.describe('interrupt / history / spam sequences land consistent', () => {
         await p.goForward().catch(() => {});
         await p.waitForTimeout(250);
         await p.goBack().catch(() => {});
-        await p.waitForTimeout(5000);
       },
     ],
     [
@@ -65,11 +65,11 @@ test.describe('interrupt / history / spam sequences land consistent', () => {
         await p.goto('/transit', { waitUntil: 'networkidle' });
         await p.waitForTimeout(500);
         await clickLine(p, 'music');
-        await p.waitForTimeout(5000);
+        await settle(p);
         await clickLine(p, 'about');
-        await p.waitForTimeout(5000);
+        await settle(p);
         await p.goBack().catch(() => {}); // -> music
-        await p.waitForTimeout(5000);
+        await settle(p);
         await p.goBack().catch(() => {}); // -> map
       },
     ],
@@ -83,7 +83,6 @@ test.describe('interrupt / history / spam sequences land consistent', () => {
         await clickLine(p, 'projects');
         await p.waitForTimeout(90);
         await clickLine(p, 'about');
-        await p.waitForTimeout(6000);
       },
     ],
     [
@@ -178,8 +177,7 @@ test.describe('skip-spam never lands an empty platform', () => {
         await page.waitForTimeout(gap);
         await page.click(`a[data-line="${to}"]`).catch(() => {});
         await settle(page, { stableMs: 500, maxMs: 14_000 });
-        await page.waitForTimeout(1600);
-        expect(await visCards(page, to)).toBeGreaterThanOrEqual(WANT[to]);
+        await expect.poll(() => visCards(page, to)).toBeGreaterThanOrEqual(WANT[to]); // the reveal's stagger
       });
     }
   }

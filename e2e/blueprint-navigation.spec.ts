@@ -20,8 +20,6 @@ test('boots cleanly and opens an article by clicking a workshop wall sheet @smok
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
-  // Analytics is external and irrelevant to boot correctness.
-  await page.route('**/gc.zgo.at/**', (route) => route.fulfill({ body: '', contentType: 'text/javascript' }));
   await page.goto('/blueprint/');
   await ready(page);
   await page.locator('#menu-projects').click();

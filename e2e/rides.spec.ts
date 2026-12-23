@@ -14,8 +14,8 @@ for (const line of LINES) {
     await page.waitForTimeout(500);
     await page.click(`a[data-line="${line}"]`);
     await settle(page, { stableMs: 500, maxMs: 14_000 });
-    await page.waitForTimeout(1700); // reveal stagger after camera stops
-    expect(await visCards(page, line)).toBe(WANT[line]);
+    // the cards reveal in a stagger after the camera stops
+    await expect.poll(() => visCards(page, line)).toBe(WANT[line]);
   });
 }
 
@@ -78,8 +78,7 @@ test('SPA ride syncs document.title and announces the route', async ({ page }) =
 
   await page.click('a[data-line="music"]');
   await settle(page, { stableMs: 500 });
-  await page.waitForTimeout(1600);
-  expect(await page.title()).toBe(staticTitle);
+  await expect.poll(() => page.title()).toBe(staticTitle);
   const announce = await page.evaluate(
     () => document.getElementById('routeAnnouncer')?.textContent ?? '',
   );
@@ -87,8 +86,7 @@ test('SPA ride syncs document.title and announces the route', async ({ page }) =
 
   await page.click('a[data-line="map"]');
   await settle(page, { stableMs: 500 });
-  await page.waitForTimeout(1600);
-  expect(await page.title()).toBe(homeTitle);
+  await expect.poll(() => page.title()).toBe(homeTitle);
 });
 
 // Each traversal has one owner: rides within this map, ClientRouter across

@@ -1,6 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
 const externalBaseURL = process.env.PW_BASE_URL;
+const STUB_PORT = 4399;
 
 // E2E suite runs against the PRODUCTION build (astro preview), not the dev
 // server — the camera-ride engine behaves identically but prod is what ships.
@@ -26,13 +27,18 @@ export default defineConfig({
   },
   // Muted: the sound tests play real audio, and must not come out of the owner's speakers while they run
   // (AGENTS.md, Sound). --mute-audio silences output only; pages, AudioContexts and their state are unchanged.
-  projects: [{ name: 'chromium', use: { browserName: 'chromium', launchOptions: { args: ['--mute-audio'] } } }],
-  webServer: externalBaseURL
-    ? undefined
-    : {
-        command: 'npm run build && npx astro preview --port 4340',
-        port: 4340,
-        reuseExistingServer: !process.env.CI,
-        timeout: 120_000,
-      },
+  // Offline: every host but this machine resolves to e2e/third-party-stub.mjs, which answers an empty 200. A slow
+  // analytics script (gc.zgo.at) held `load` back and failed tests that had nothing to do with it (Dec 2026).
+  projects: [{ name: 'chromium', use: { browserName: 'chromium', launchOptions: { args: ['--mute-audio', `--host-resolver-rules=MAP * 127.0.0.1:${STUB_PORT}, EXCLUDE localhost, EXCLUDE 127.0.0.1`] } } }],
+  webServer: [
+    { command: `node e2e/third-party-stub.mjs ${STUB_PORT}`, url: `http://127.0.0.1:${STUB_PORT}/`, reuseExistingServer: true },
+    ...(externalBaseURL
+      ? []
+      : [{
+          command: 'npm run build && npx astro preview --port 4340',
+          port: 4340,
+          reuseExistingServer: !process.env.CI,
+          timeout: 120_000,
+        }]),
+  ],
 });

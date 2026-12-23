@@ -254,7 +254,6 @@ test.describe('blueprint and gallery', () => {
 
   for (const path of PAGES) {
     test(`blueprint ${path} to gallery and back keeps the page and stores each choice`, async ({ page }) => {
-      await page.route('**/gc.zgo.at/**', (route) => route.fulfill({ body: '', contentType: 'text/javascript' }));
       const blueprint = path === '/' ? '/blueprint/' : `/blueprint${path}`;
       await page.goto(blueprint);
       await page.waitForFunction(() => Boolean((window as any).__proto));
