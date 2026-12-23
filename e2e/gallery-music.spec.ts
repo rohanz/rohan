@@ -140,7 +140,7 @@ test.describe('gallery music, side by side', () => {
     expect(await page.evaluate(() => (window as any).__draws), 'no frame loop left behind').toBe(n);
   });
 
-  test('a stop per song: one gesture one song, the ends, titles glide, what plays waits for rest', async ({ page, browserName }) => {
+  test('a stop per song: one gesture one song, the ends, titles glide, a scroll stops what plays once at rest', async ({ page, browserName }) => {
     // Known engine difference (AGENTS.md, gallery "WebKit"): a single wheel event and End snap differently there.
     test.fail(browserName === 'webkit', 'WebKit snaps a single wheel event and End differently (scroll-snap-stop: always)');
     await page.addInitScript(() => {
@@ -184,18 +184,47 @@ test.describe('gallery music, side by side', () => {
     await page.locator('[data-go][data-i="0"]').click();
     await at(page, 0, 'a click on the first title');
 
-    // playing: space plays without scrolling; End passes two songs and only the last is started, once at rest
+    // playing: space plays without scrolling; End passes two songs and none is started: the first stops at rest
+    const paused = () => page.evaluate(() => [...document.querySelectorAll('audio')].map((a) => a.paused).join());
     await page.evaluate(() => (document.activeElement as HTMLElement).blur());
     await page.keyboard.press(' ');
     await expect.poll(() => pressed(page)).toBe('true');
     await at(page, 0, 'space plays and does not scroll');
+    await page.waitForFunction(() => document.querySelectorAll('audio')[0].currentTime > 0.2);
     await page.keyboard.press('End');
     await at(page, 3, 'End while a song plays');
-    await page.waitForFunction(() => !document.querySelectorAll('audio')[3].paused);
-    expect(await page.evaluate(() => (window as any).__started), 'only the first and the last were ever started').toEqual(['0', '3']);
+    await expect.poll(paused).toBe('true,true,true,true');
+    expect(await pressed(page)).toBe('false');
+    expect(await page.evaluate(() => (window as any).__started), 'only the first was ever started').toEqual(['0']);
+    // a small scroll the snap pulls back leaves a song playing
+    await page.keyboard.press(' ');
+    await expect.poll(paused).toBe('true,true,true,false');
+    await wheel(page, -100);
+    await at(page, 3, 'a notch up, pulled back');
+    await page.waitForTimeout(400);
+    expect(await paused()).toBe('true,true,true,false');
     await wheel(page, -500);
     await at(page, 2, 'a scroll up while a song plays');
-    await page.waitForFunction(() => [...document.querySelectorAll('audio')].map((a) => a.paused).join() === 'true,true,false,true');
+    await expect.poll(paused).toBe('true,true,true,true');
+  });
+
+  test('a scroll to the next song stops the one playing and leaves the next one paused at its start', async ({ page }) => {
+    await open(page);
+    await page.locator('[data-play]').click();
+    await page.waitForFunction(() => document.querySelectorAll('audio')[0].currentTime > 0.3);
+    await wheel(page, 500);
+    await at(page, 1, 'a scroll while a song plays');
+    // the first fades out (FADE, 150ms) and goes back to its start; the second was never started
+    await page.waitForFunction(() => document.querySelectorAll('audio')[0].paused);
+    const after = await page.evaluate(() => { const [a, b] = document.querySelectorAll('audio'); return { a: [a.paused, a.currentTime], b: [b.paused, b.currentTime] }; });
+    expect(after).toEqual({ a: [true, 0], b: [true, 0] });
+    expect(await page.locator('[data-play]').getAttribute('aria-label')).toBe('Play preview');
+    expect(await pressed(page)).toBe('false');
+    expect(await page.evaluate(() => (document.querySelector('input.m-progress') as HTMLInputElement).disabled), 'the next song shows its start').toBe(true);
+    // play then starts the song shown
+    await page.locator('[data-play]').click();
+    await page.waitForFunction(() => document.querySelectorAll('audio')[1].currentTime > 0.2);
+    expect(await page.evaluate(() => document.querySelectorAll('audio')[0].paused)).toBe(true);
   });
 
   test('a snippet that failed to load plays at the next press once it can', async ({ page }) => {
@@ -376,5 +405,43 @@ test('gallery music, stacked on a phone: no stops, no snap, a title does not scr
   await page.waitForTimeout(400);
   expect(await current(page)).toBe(2);
   expect(await page.evaluate(() => scrollY)).toBe(0);
+  await context.close();
+});
+
+test('gallery music, stacked from 700px wide: the titles beside the cover over the painting, the drawings across both', async ({ browser }) => {
+  for (const viewport of [{ width: 768, height: 1024 }, { width: 844, height: 390 }]) {
+    const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true });
+    const page = await context.newPage();
+    await open(page);
+    const r = await page.evaluate(() => Object.fromEntries(['.mu', '.m-index', '.m-frame', '.m-art', '.m-scopes'].map((s) => {
+      const b = document.querySelector(s)!.getBoundingClientRect(); return [s, { l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width }];
+    })));
+    const what = `${viewport.width}x${viewport.height}`;
+    expect(r['.m-frame'].l, `${what}: the cover is beside the titles`).toBeGreaterThan(r['.m-index'].r);
+    expect(r['.m-art'].t, `${what}: the painting is under the cover`).toBeGreaterThan(r['.m-frame'].b);
+    expect(Math.abs(r['.m-art'].l - r['.m-frame'].l), `${what}: the cover and the painting share a column`).toBeLessThan(1);
+    expect(Math.abs(r['.m-index'].b - r['.m-art'].b), `${what}: the titles' panel is as tall as that column`).toBeLessThan(1);
+    expect(r['.m-scopes'].t, `${what}: the drawings come after both`).toBeGreaterThan(r['.m-art'].b);
+    expect(r['.m-scopes'].r - r['.m-scopes'].l, `${what}: the drawings run across both columns`).toBeCloseTo(r['.m-art'].r - r['.m-index'].l, 0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await context.close();
+  }
+});
+
+test('gallery music, on a phone: the links and the progress line reach 44px for a finger', async ({ browser }) => {
+  const context = await browser.newContext(phone);
+  const page = await context.newPage();
+  await open(page);
+  const reach = await page.evaluate(() => {
+    const song = document.querySelector('.m-song[data-at="0"]')!;
+    const pills = [...song.querySelectorAll<HTMLElement>('.m-pill')].map((a) => {
+      const b = a.getBoundingClientRect(), x = b.left + b.width / 2;
+      // the reach: what a touch 6px over and under the drawn pill lands on
+      return [b.top - 6, b.bottom + 6].every((y) => document.elementFromPoint(x, y)?.closest('.m-pill') === a);
+    });
+    return { pills, progress: document.querySelector<HTMLElement>('.m-progress')!.getBoundingClientRect().height };
+  });
+  expect(reach.pills).toEqual([true, true, true]);
+  expect(reach.progress).toBeGreaterThanOrEqual(44);
   await context.close();
 });
