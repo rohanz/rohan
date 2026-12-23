@@ -185,3 +185,15 @@ html.theme-gallery {
     & :is(.m-list button, .m-play) { -webkit-tap-highlight-color: transparent; }
   }
 }
+
+/* forced colours (Windows High Contrast): the band behind the current title and the play button's disc are
+   fills, and its triangle is a border trick that forced colours turn into a square. Both use system colours. */
+@media (forced-colors: active) {
+  html.theme-gallery[data-page="music"] {
+    & .m-list::before { forced-color-adjust: none; background: Highlight; }
+    & .m-list button[aria-current="true"] { forced-color-adjust: none; color: HighlightText; }
+    & .m-play { forced-color-adjust: none; background: ButtonText; }
+    & .m-play i { border-left-color: ButtonFace; }
+    & .m-play[aria-pressed="true"] i { border-right-color: ButtonFace; }
+  }
+}

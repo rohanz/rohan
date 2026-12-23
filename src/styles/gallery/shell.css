@@ -267,3 +267,16 @@ html.theme-gallery {
 @media print {
   html.theme-gallery :is(.gl-skip, .bar, .sitefoot, .copy-line-btn) { display: none !important; }
 }
+
+/* ================= forced colours (Windows High Contrast) =================
+   The bars mark the current page and the chosen palette with a fill, which forced colours replace with the
+   system Canvas: every link and both cells looked alike. Here the marks use the system's own selection
+   colours instead. */
+@media (forced-colors: active) {
+  html.theme-gallery {
+    & :is(.bar > a, .bar nav a, .theme-menu a, .theme-menu span)[aria-current] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+    & .themes button::before { forced-color-adjust: none; border-color: ButtonText; background: none; }
+    &[data-palette="dawn"] .themes button[data-palette="dawn"]::before,
+    &[data-palette="dusk"] .themes button[data-palette="dusk"]::before { background: ButtonText; }
+  }
+}

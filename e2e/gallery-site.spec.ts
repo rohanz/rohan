@@ -39,6 +39,28 @@ test('every gallery page has a title, a description and a share card that exists
   }
 });
 
+test('in forced colours the current page, the chosen palette, the current song and the play icon still show', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/gallery/music/');
+  const look = await page.evaluate(() => {
+    const bg = (el: Element | null, pseudo?: string) => getComputedStyle(el!, pseudo).backgroundColor;
+    const [dawn, dusk] = [...document.querySelectorAll('.themes button')];
+    const icon = getComputedStyle(document.querySelector('.m-play i')!);
+    return {
+      current: bg(document.querySelector('.bar nav a[aria-current]')), other: bg(document.querySelector('.bar nav a:not([aria-current])')),
+      chosen: bg(dawn, '::before'), unchosen: bg(dusk, '::before'),
+      band: bg(document.querySelector('.m-list'), '::before'), panel: bg(document.querySelector('.m-index')),
+      disc: bg(document.querySelector('.m-play')), triangle: [icon.borderLeftColor, icon.borderTopColor],
+    };
+  });
+  expect(look.current).not.toBe(look.other);
+  expect(look.chosen).not.toBe(look.unchosen);
+  expect(look.band).not.toBe(look.panel);
+  expect(look.disc).not.toBe(look.triangle[0]);
+  expect(look.triangle[1]).toBe('rgba(0, 0, 0, 0)'); // the triangle's slanted sides stay transparent
+});
+
 test('the palette is dawn by default and the stored one otherwise, also after a ClientRouter swap', async ({ page }) => {
   await page.goto('/gallery/');
   await expect(page.locator('html')).toHaveAttribute('data-palette', 'dawn');

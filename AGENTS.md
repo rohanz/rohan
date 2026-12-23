@@ -725,6 +725,13 @@ never copy their data (`src/data/shared-data.test.ts` fails on a copied literal)
   carry `data-astro-reload` and `data-theme-pref`, blueprint's also
   `data-astro-prefetch="false"`; on a phone the menu offers classic only. They
   make no sound.
+- A state shown only by a fill (current page, chosen palette, current song, a
+  disc or a CSS-border icon) disappears in forced colours (Windows High
+  Contrast), which replace backgrounds with Canvas. Give it a
+  `@media (forced-colors: active)` rule with system colours (Highlight,
+  ButtonText; see the ends of `shell.css` and `music.css`);
+  `gallery-site.spec.ts` checks the ones there. Print: `shell.css` hides the
+  bars and copy buttons.
 
 **Events.** Pages do not choose sounds. The sound script reads presses and
 hovers from the markup itself; a page dispatches an event on `document` only for
