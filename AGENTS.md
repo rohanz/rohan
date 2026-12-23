@@ -13,7 +13,7 @@ Before ANY work: `git fetch origin && git rebase origin/astro-site` (or branch
 from it). A stale local checkout has caused "old bugs reappeared" confusion
 before — always confirm you're on the origin tip.
 
-## Site structure — three themes, one domain
+## Site structure — four themes, one domain
 
 - **classic** (default, Swiss design) — Astro pages at `/`, `/music`,
   `/projects[/<slug>]`, `/about`. Layout: `src/layouts/SwissLayout.astro`,
@@ -25,17 +25,29 @@ before — always confirm you're on the origin tip.
 - **blueprint** — a self-contained three.js Vite SPA in `themes/blueprint/`,
   built separately and served under `/blueprint/*`. Desktop-only by design
   (as is transit); classic serves mobile.
-- **gallery** (in progress, hidden) — Astro pages under `/gallery/*`
-  (`src/pages/gallery/`, `GalleryLayout.astro`). `noindex,nofollow`, canonical
-  to classic, out of the sitemap and `llms.txt`, and not yet in any other
-  theme's switch. See "Gallery theme" below.
+- **gallery** — Astro pages under `/gallery/*` (`src/pages/gallery/`,
+  `GalleryLayout.astro`). Unlike transit and blueprint it works on phones and
+  tablets, so nothing sends a phone away from it. See "Gallery theme" below.
+
+Every non-default theme follows transit's policy: indexable (no robots meta),
+canonical and `og:url` on the classic page, out of the sitemap (the allowlist in
+`astro.config.mjs`), its own titles and share cards. Classic stays the default
+and the canonical home of the content. (Blueprint's crawler stubs differ in one
+point: their `og:url` is the blueprint page, so a share opens blueprint.)
+`e2e/theme-switch.spec.ts` and `e2e/gallery-site.spec.ts` pin it.
 
 Theme switching is the theme-paths convention (`src/lib/theme-paths.ts`,
-pref key `site:themePref` via `src/lib/theme-switch.ts`). Classic rails/footer
-and transit headers carry switch links; blueprint's
-top-right dropdown links back. The root theme preference is `default`.
-Theme hops are full-document navigations: both classic/transit switchers carry
-`data-astro-reload`; ClientRouter remains active for navigation within a theme.
+pref key `site:themePref` via `src/lib/theme-switch.ts`). Every theme's switch
+offers all the others, in the order classic, transit, blueprint, gallery (gallery's
+own menu lists itself first, as the current one), and keeps the page: classic's cells (rail on projects/music, footer, home's foot),
+transit's header pills ("Gallery Mode" after "Blueprint Mode"), blueprint's
+top-right dropdown, gallery's "theme: gallery" menu in its bottom bar. Gallery
+links carry the trailing slash (`galleryEntryFor`). The root theme preference is
+`default`; the preference is only stored (`default|transit|blueprint|gallery`),
+never read to redirect: a stored preference never moves a visitor off the
+address they asked for (`theme-switch.spec.ts`).
+Theme hops are full-document navigations: the classic, transit and gallery switch
+links carry `data-astro-reload`; ClientRouter remains active for navigation within a theme.
 Blueprint links also carry `data-astro-prefetch="false"` (its deep URLs are SPA
 routes, not files — prefetching them 404s).
 
@@ -49,8 +61,10 @@ containing only the native opt-in and an ordinary anchor reproduced it, without
 Astro, app scripts, or named groups; disabling the opt-in restored rendering.
 This isolates the failure to native cross-document transition/rendering in that
 browser, rather than the transit wipe. No `pageswap`/`pagereveal` workaround is
-installed. Blueprint's own opt-in alone cannot start a transition to/from a
-shell that opts out. In-theme ClientRouter fades and transit's streak still work.
+installed. Blueprint's shell opts out too: its opt-in alone did start one on
+the page a theme link arrived at, which then drew no frames (Dec 2026, caught by
+the blueprint-to-gallery round trip in `theme-switch.spec.ts`). In-theme
+ClientRouter fades and transit's streak still work.
 Keep the General Sans `font-display: fallback` mitigation in `fonts.css`.
 
 Transit rides preserve Astro's history state fields and all existing query/hash
@@ -205,8 +219,7 @@ dithered 256-colour PNG (about 150 KB instead of about 800 KB; same input, same 
 stay plain screenshots. Their stale guard hashes the gallery template files, the paintings' bytes
 and the text, not `art.ts` (it needs Vite): if its paper sampling changes, rerun `npm run og`.
 GalleryLayout falls back to the gallery home card when a page has none (`galleryOgImage`).
-The gallery's pages are still hidden (noindex, canonical and `og:url` to classic); only the images
-are its own.
+The gallery's canonical and `og:url` are classic's; the images and titles are its own.
 
 ## Build pipeline
 
@@ -251,9 +264,11 @@ puts the asked-for address back in the bar. `e2e/gallery-404.spec.ts`.
 ## Tests
 
 - `npm test` — vitest (includes theme-paths blueprint cases).
-- `npm run test:e2e` — Playwright (theme-switch specs assert BOTH pills:
-  classic+blueprint in transit headers, transit+blueprint in the classic
-  rails/footer). Extend these when touching theme controls.
+- `npm run test:e2e` — Playwright. `theme-switch.spec.ts` asserts every switch's
+  links (classic+blueprint+gallery pills in transit headers, transit+blueprint+
+  gallery in classic's switch) and round-trips each theme to gallery and back on
+  every kind of page, on desktop and a phone; its blueprint cases need
+  `PW_STATIC_BASE_URL`. Extend these when touching theme controls.
 
 ## Going live (the whole procedure)
 
@@ -275,7 +290,7 @@ arbitrary shas — instead revert the commit on astro-site, push, re-run).
 - **Analytics**: GoatCounter is wired inside the SPA (`themes/blueprint/index.html`
   loads the snippet with `no_onload`; `src/main.js` counts pageviews on every
   route change and fires the same named events as classic: `audio-play`,
-  `resume-download`; classic/transit also log `switch-to-blueprint`).
+  `resume-download`; classic, transit and gallery also log `switch-to-<theme>`).
 - **Fonts**: Be Vietnam Pro + Chillax + Kids Word live in
   `themes/blueprint/public/fonts/`. NOTE: Kids Word (the handwritten
   "try these!" note) is licensed personal-use-free / commercial-needs-license
@@ -309,7 +324,7 @@ arbitrary shas — instead revert the commit on astro-site, push, re-run).
   materials before they exist TDZ-crash the whole boot — after any change,
   load the page and check the console, a blank cream page means exactly this.
 - **Title/pref conventions**: tab titles follow "section - rohan.jk";
-  `site:themePref` gains the value `blueprint`.
+  `site:themePref` gains the value `blueprint` (and `gallery` from gallery links).
 - **Phone gate**: blueprint AND transit are desktop-only, so both run the
   same capability check (coarse pointer AND viewport < 1024px — no UA
   sniffing) and redirect phones to the CLASSIC equivalent path
@@ -561,9 +576,10 @@ designed page, approved as it is: change what it looks like only when asked.
 disc top right, then name, sentence, chips and scroll cue at the foot) and
 scrolls on from there, with no top bar. No theme switch, no filter chips,
 no card tags; socials only on home and about. Touch targets ≥ 44px
-and copy ≥ 16px are asserted by the mobile specs. The theme switch
-elsewhere is three equal cells (rail on projects/music, boxed in the
-footer), current one inked; the top nav keeps the underline.
+and copy ≥ 16px are asserted by the mobile specs. On desktop the theme switch
+is four equal cells (rail on projects/music, boxed in the footer and at home's
+foot), current one inked; the top nav keeps the underline. So a phone reaches
+gallery only by its address or a shared link, not from classic.
 
 **Adding a project.** The full list for every theme is "Adding a project: every theme" near the
 top; this is how the Swiss drawing is made. `src/lib/swiss/card-text.ts` holds the wordmark shown
@@ -658,10 +674,13 @@ iPhone 13 portrait and landscape before calling layout done.
 
 ## Gallery theme
 
-A fourth theme at `/gallery/*`, being built in slices. Until it is linked from the
-other themes it is hidden: every page is `noindex,nofollow` with its canonical on
-the classic URL, the sitemap allowlist leaves it out, and nothing outside it
-links to it. It works on phones too (no phone redirect).
+The fourth theme, at `/gallery/*`, released Dec 2026 as a visible theme. Every other theme's switch
+offers it and its menu offers them (Site structure above); it is indexable with its canonical and
+`og:url` on the classic page, out of the sitemap, and named in `llms.txt`, by the same policy as
+transit. Only its page-not-found page is `noindex` (GalleryLayout's `noindex` prop, as SwissLayout's).
+It works on phones and tablets: no phone redirect, and on a phone its menu offers classic only. Below
+700px its top bar spreads the wordmark and the three links margin to margin with equal gaps
+(`shell.css`; `gallery-nav.spec.ts`).
 
 **Namespace.** Everything gallery-only lives under these paths; nothing here is
 imported by another theme, and gallery imports no other theme's stylesheet.
@@ -767,7 +786,8 @@ never copy their data (`src/data/shared-data.test.ts` fails on a copied literal)
   `theme-paths.ts` (`defaultPathFor`, `transitPathFor`, `blueprintEntryFor`),
   carry `data-astro-reload` and `data-theme-pref`, blueprint's also
   `data-astro-prefetch="false"`; on a phone the menu offers classic only. They
-  make no sound.
+  make no sound. The other themes link here with `galleryEntryFor` and
+  `data-theme-pref="gallery"`.
 - A state shown only by a fill (current page, chosen palette, current song, a
   disc or a CSS-border icon) disappears in forced colours (Windows High
   Contrast), which replace backgrounds with Canvas. Give it a

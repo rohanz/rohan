@@ -14,8 +14,8 @@ import type { VisualPalette, VisualTones } from '../lib/visuals/palette';
 import { lcmDetectChord } from '../lib/chord-engine';
 import { createFontRedraw } from '../lib/visuals/font-redraw';
 
-// The chord engine lives in `src/lib/chord-engine.ts`, shared by all three
-// themes. The colocated `article-widgets.test.ts` is the corpus guard: it pins
+// The chord engine lives in `src/lib/chord-engine.ts`, shared by every
+// theme. The colocated `article-widgets.test.ts` is the corpus guard: it pins
 // the shared engine's output against the app's own corpus expectations for
 // this theme's import path.
 export { lcmDetectChord };
