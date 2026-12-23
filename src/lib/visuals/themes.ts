@@ -200,8 +200,8 @@ const luminance = (hex: string) => {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 /** Of ink and sheet, the one that reads better on `fill` (a series colour can be darker or lighter than either). */
-const textOn = (fill: string, t: VisualTones) =>
-  Math.abs(luminance(fill) - luminance(t.ink)) > Math.abs(luminance(fill) - luminance(t.sheet)) ? t.ink : t.sheet;
+const contrast = (a: string, b: string) => { const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+const textOn = (fill: string, t: VisualTones) => (contrast(fill, t.ink) >= contrast(fill, t.sheet) ? t.ink : t.sheet);
 
 export function galleryPalette(t: VisualTones, faces: { ui: string; figures: string }): VisualPalette {
   const ink = (a: number) => rgbaOf(t.ink, a);
@@ -257,13 +257,13 @@ export function galleryPalette(t: VisualTones, faces: { ui: string; figures: str
       wedgeGapLabelPx: 11,
       wedgeGapLabelDx: 12,
       selectionWindow: ink(0.08),
-      // buy and sell: series 1 and 2, not the good / bad pair (selling is no failure, and the systems write-up's
-      // red is a rejection)
-      bookBuy: t.series?.[0] ?? t.fill,
-      bookSell: t.series?.[1] ?? t.line,
+      // buy and sell: the trading convention, green and red (the owner's call). The one page where red means two
+      // things (sell; a rejection in the audit and risk gate), told apart by form: an outlined bar, a wash behind words
+      bookBuy: t.good ?? t.fill,
+      bookSell: t.bad ?? t.line,
       // text on a `fill` block: the darker of ink and sheet (the category colours stay pastel in dusk, as
       // --cat-ink does in CSS); on a series colour, whichever reads better
-      onFill: t.series ? textOn(t.series[0], t) : isDark(t.ink) ? t.ink : t.sheet,
+      onFill: t.good ? textOn(t.good, t) : isDark(t.ink) ? t.ink : t.sheet,
     },
   };
 }

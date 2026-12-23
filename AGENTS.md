@@ -858,10 +858,12 @@ reference; series colours mark lines and areas, never text (dawn's are not all 4
 and a state with words sits on its wash with ink text; the patterns stay, so forced
 colours (where everything reads as the system text colour) still separate series.
 One meaning per colour per write-up, listed in `SLOTS` in gallery-widgets.spec.ts
-(bqst: 2 cream, 5 grit, 3 bloom, 1 above Nyquist; research: 5 flawed; systems: 1 buy,
-2 sell, 5 rejected; agentic: 1 FP8, 4/5 pass/fail; analyst, mle: 4/5 good/bad; the
+(bqst: 2 cream, 5 grit, 3 bloom, 1 above Nyquist; research: 5 flawed; systems: 4 buy,
+5 sell and rejected; agentic: 1 FP8, 4/5 pass/fail; analyst, mle: 4/5 good/bad; the
 rest none), which reads every mark on the page, canvas pixels included: a new use of
-a colour goes in that list first. `gallery-series.test.ts` pins each colour 3:1 on its
+a colour goes in that list first. The order book follows the buy/sell convention (green
+filled, red outlined), the one place a page uses red for two meanings, told apart by form:
+a sell is an outlined bar, a rejection a pale wash behind its word. `gallery-series.test.ts` pins each colour 3:1 on its
 sheet and every pair apart under protan/deutan/tritan simulation; change the hexes
 only with it passing. Monochrome on purpose: bqst EQ, qla2-ladder, qla2-ratchet,
 qla-compound, qla-quant, qls-books, soundfeel, clickstream, lcm, room. Print: widgets

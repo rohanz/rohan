@@ -290,11 +290,12 @@ for (const palette of PALETTES) {
 
 // Series colours, write-up by write-up: within one write-up a colour means one thing, so each uses only the slots
 // listed here (bqst: 2 cream, 5 grit, 3 bloom, 1 the harmonics above Nyquist; research: 5 the flawed method;
-// systems: 1 buy, 2 sell, 5 rejected; agentic: 1 FP8, 4 pass, 5 fail or error; analyst and mle: 4 good, 5 bad), and
+// systems: 4 buy, 5 sell and rejected, the one documented double meaning, told apart by form (an outlined bar, a
+// wash behind a word); agentic: 1 FP8, 4 pass, 5 fail or error; analyst and mle: 4 good, 5 bad), and
 // the monochrome ones none. Read from every mark the widgets draw (canvas pixels, SVG fills and strokes, borders,
 // backgrounds, outlines, box shadows); a series colour is never a text colour.
 const SLOTS: Record<string, number[]> = {
-  bqst: [1, 2, 3, 5], 'quantlab-research': [5], 'quantlab-systems': [1, 2, 5], 'quantlab-agentic': [1, 4, 5],
+  bqst: [1, 2, 3, 5], 'quantlab-research': [5], 'quantlab-systems': [4, 5], 'quantlab-agentic': [1, 4, 5],
   'quantlab-analyst': [4, 5], 'mle-agent': [4, 5], 'clickstream-engine': [], soundfeel: [], room: [], 'live-chord-monitor': [],
 };
 for (const palette of PALETTES) {
@@ -331,6 +332,10 @@ for (const palette of PALETTES) {
       });
       expect(found.onText, 'text in a series colour').toEqual([]);
       for (const [slot, where] of found.used) expect(SLOTS[slug], `${slug} uses series ${slot}: ${where}`).toContain(slot);
+      // and every listed meaning is there as loaded (the legends carry most), so the list pins the assignment; the
+      // agentic page's fail red shows only once its failure run is chosen
+      const later = slug === 'quantlab-agentic' ? [5] : [];
+      expect(found.used.map(([slot]) => slot), `${slug}: the series it shows`).toEqual(SLOTS[slug].filter((n) => !later.includes(n)));
     });
   }
 }
