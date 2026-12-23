@@ -12,6 +12,9 @@ html.theme-gallery.gl-og {
      only sizes the slot: a 4:5 painting at the panel's height, whole, its plate on its own bottom paper. */
   & .og-art { flex: none; width: 440px; height: 550px; }
   & .og-art > .painting { height: 100%; }
+  /* The one departure from the site: its caption size (about 16px here) is unreadable when a chat app shows the
+     card 400px wide, so the card sets it larger. Fit, paper and position stay the site's. */
+  & .og-art .plate { font-size: 24px; }
   /* the kite is wider than tall: whole on its paper, as the home page's first card shows it */
   & [data-layout="wide"] .og-art { width: 560px; }
   & [data-layout="wide"] .og-art > .painting { display: flex; align-items: center; padding: 0 12px; }
