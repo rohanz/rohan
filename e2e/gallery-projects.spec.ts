@@ -38,7 +38,9 @@ test('every listed project has a card, in the collection order, and no unlisted 
   expect(slugs).toEqual([...listed].sort((a, b) => order(a) - order(b)));
   // each card links its write-up; paintings below the first row are lazy
   for (const slug of slugs) await expect(page.locator(`.pj-item[data-slug="${slug}"] .pj-card`)).toHaveAttribute('href', `/gallery/projects/${slug}/`);
-  const loading = await page.$$eval('.pj-item img', (imgs) => imgs.map((img) => (img as HTMLImageElement).loading));
+  // as served: the look-ahead (projects.ts) asks for the next cards once the page runs
+  const served = await (await page.request.get(PATH)).text();
+  const loading = await page.evaluate((html) => [...new DOMParser().parseFromString(html, 'text/html').querySelectorAll('.pj-item img')].map((img) => img.getAttribute('loading')), served);
   expect(loading.slice(0, 3).every((l) => l === 'eager')).toBe(true);
   expect(loading.slice(3).every((l) => l === 'lazy')).toBe(true);
   // the first card's painting is the page's largest first-screen picture (its LCP): it alone has high priority
@@ -274,4 +276,98 @@ test('arrived at by the router the page works, and after leaving it a hash chang
   await page.evaluate(() => { location.hash = 'audio'; });
   await page.waitForTimeout(100);
   expect(errors).toEqual([]);
+});
+
+// The paintings' reveal (GalleryLayout's head script, "Reading order"): a decoded picture on screen waits for the
+// ones before it that are on screen and still loading, at most HOLD (250ms), and pictures freed together fade in
+// 55ms apart. Images are held at the network, keyed by the painting's name (the file name's first part).
+test.describe('paintings: reading order, the deadline, the look-ahead', () => {
+  const IMAGES = /\/_astro\/[^/]+\.(avif|webp)(\?|$)/;
+  const nameOf = (url: string) => url.split('/').pop()!.split('.')[0];
+  async function holdByName(page: Page) {
+    const held = new Map<string, { continue: () => Promise<void> }[]>();
+    await page.route(IMAGES, (route) => {
+      const n = nameOf(route.request().url());
+      held.set(n, [...(held.get(n) ?? []), route]);
+    });
+    return async (name: string) => { for (const r of held.get(name) ?? []) await r.continue().catch(() => {}); held.delete(name); };
+  }
+  /** Records, per painting, when its picture stopped waiting and with what fade delay; and the layout shift. */
+  async function watch(page: Page) {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __shown: Record<string, { t: number; delay: string }>; __cls: number };
+      w.__shown = {}; w.__cls = 0;
+      new PerformanceObserver((l) => { for (const e of l.getEntries() as unknown as { value: number; hadRecentInput: boolean }[]) if (!e.hadRecentInput) w.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true });
+      new MutationObserver((ms) => {
+        for (const m of ms) {
+          const img = m.target as HTMLImageElement;
+          if (m.oldValue?.includes('ph-wait') && !img.classList.contains('ph-wait')) w.__shown[img.dataset.art!] = { t: performance.now(), delay: img.style.transitionDelay };
+        }
+      }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+    });
+  }
+  const shownAt = (page: Page) => page.evaluate(() => (window as unknown as { __shown: Record<string, { t: number; delay: string }> }).__shown);
+  const firstRow = (page: Page) => page.$$eval('.pj-item img', (els) => els.slice(0, 3).map((el) => (el as HTMLImageElement).dataset.art!));
+
+  test('a row whose pictures arrive out of order is shown in reading order, together; nothing shifts', async ({ page }) => {
+    await page.setViewportSize(VIEWPORTS.laptop);
+    await watch(page);
+    const release = await holdByName(page);
+    await page.goto(PATH, { waitUntil: 'domcontentloaded' });
+    const [a, b, c] = await firstRow(page);
+    await page.waitForTimeout(300);
+    await release(c);
+    await page.waitForTimeout(60);
+    await release(b);
+    await page.waitForTimeout(60);
+    await release(a);
+    await expect.poll(async () => Object.keys(await shownAt(page))).toEqual(expect.arrayContaining([a, b, c]));
+    const s = await shownAt(page);
+    // c and b were decoded first but waited for a: the three are freed at once, faded in left to right
+    expect(Math.max(s[a].t, s[b].t, s[c].t) - Math.min(s[a].t, s[b].t, s[c].t)).toBeLessThan(50);
+    expect([s[a].delay, s[b].delay, s[c].delay]).toEqual(['', '55ms', '110ms']);
+    expect(await page.evaluate(() => (window as unknown as { __cls: number }).__cls)).toBeLessThan(0.001);
+  });
+
+  test('a picture waits for an earlier one at most a quarter of a second', async ({ page }) => {
+    await page.setViewportSize(VIEWPORTS.laptop);
+    await watch(page);
+    const release = await holdByName(page);
+    await page.goto(PATH, { waitUntil: 'domcontentloaded' });
+    const [a, , c] = await firstRow(page);
+    await page.waitForTimeout(300);
+    const t0 = await page.evaluate(() => performance.now());
+    await release(c);
+    await expect.poll(async () => (await shownAt(page))[c]?.t, { timeout: 3000 }).toBeGreaterThan(0);
+    const waited = (await shownAt(page))[c].t - t0;
+    expect(waited, 'held back for the earlier pictures').toBeGreaterThan(200);
+    expect(waited, 'but not for long').toBeLessThan(700);
+    expect((await shownAt(page))[a], 'the first is still loading').toBeUndefined();
+    await expect(page.locator(`img[data-art="${a}"]`)).toHaveClass(/ph-wait/);
+  });
+
+  test('the cards within two window heights below are fetched before any scroll, not the whole wall on a phone', async ({ browser }) => {
+    for (const size of [VIEWPORTS.wide, PHONE.viewport]) {
+      const context = await browser.newContext({ viewport: size });
+      const page = await context.newPage();
+      // on a fast-4G-like line the browser's own lazy margin is about 1250px (unthrottled it is wider)
+      const cdp = await context.newCDPSession(page);
+      await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 60, downloadThroughput: 1_000_000, uploadThroughput: 200_000 });
+      const asked = new Set<string>();
+      page.on('request', (r) => { if (IMAGES.test(r.url())) asked.add(nameOf(r.url())); });
+      await page.goto(PATH, { waitUntil: 'load' });
+      await page.waitForTimeout(500);
+      const cards = await page.$$eval('.pj-item img', (els) => els.map((el) => ({ name: (el as HTMLImageElement).dataset.art!, top: el.getBoundingClientRect().top, loading: (el as HTMLImageElement).loading })));
+      const h = size.height;
+      for (const c of cards.filter((c) => c.top < 2.9 * h)) expect(asked.has(c.name), `${c.name} (${Math.round(c.top)}px) at ${size.width}`).toBe(true);
+      if (size === PHONE.viewport) {
+        // a phone's wall is about four and a half windows tall: the look-ahead leaves what lies past three to the
+        // browser's own lazy loading (whose margin is the browser's, so this reads the attribute, not the requests)
+        const far = cards.filter((c) => c.top > 3.1 * h);
+        expect(far.length).toBeGreaterThan(0);
+        for (const c of far) expect(c.loading, `${c.name} far down on a phone`).toBe('lazy');
+      }
+      await context.close();
+    }
+  });
 });

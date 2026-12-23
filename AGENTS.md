@@ -732,6 +732,18 @@ never copy their data (`src/data/shared-data.test.ts` fails on a copied literal)
   unless it came within 100ms, is not rendered or motion is reduced. A complete
   (cached) picture is never touched, and with no script nothing is hidden.
   `e2e/gallery-home.spec.ts` ("paintings while they load") pins it.
+  Reading order (Dec 2026, after "cards show up in blocks randomly" on a cold load): a
+  decoded picture on screen waits for earlier ones in the document that are on screen and
+  still loading, at most 250ms (HOLD), and pictures freed together fade in 55ms apart (the
+  arrival's step), so a grid comes in left to right, row by row, not in network order.
+  The projects grid also asks for the cards within two window heights below the window
+  (`projects.ts`, look-ahead: the browser's own lazy margin, about 1250px on a fast line, is
+  under two rows at 2560 wide, so later rows arrived during the scroll).
+  `e2e/gallery-projects.spec.ts` ("paintings: reading order, the deadline, the look-ahead").
+  The placeholder stays the paper colour (a tiny blurred preview costs about 150 bytes a
+  painting but was turned down: it does not respect the painted edge). On a slow line a Mac
+  first paints the text in Helvetica Neue Light (measured, 2026-12), as wide as Neue Montreal within 1%, so the
+  swap changes the weight only, nothing moves.
   A picture in a layout CSS hides must be `loading="lazy"`, except two copies
   that share `sizes` and so one file (home's kite, the LCP in every window).
   `fetchpriority="high"` only on a page's largest first-screen picture. Each
