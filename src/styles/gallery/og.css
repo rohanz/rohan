@@ -17,6 +17,19 @@ html.theme-gallery.gl-og {
   & [data-layout="wide"] .og-pic img { height: auto; object-fit: contain; }
   /* the projects wall: four paintings, two by two, at the paintings' own 4:5 */
   & [data-layout="wall"] .og-art { width: 443px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 16px; }
+  /* the painting's title, as shared.css's .plate sets it under the paint, at the card's scale: the painting
+     shrinks a little inside its paper so the title sits on the paper below it. 26px is about 9px at 400px wide,
+     the smallest that reads there, and still under the 34px line. */
+  & .og-pic.has-plate { position: relative; display: flex; flex-direction: column; align-items: center; }
+  /* The picture's own paper and the sampled flat one differ a little; its outer edge fades into the flat paper
+     so the shrunk picture shows no rectangle. Only paper lies in that band. */
+  & .og-pic.has-plate img {
+    width: 90%; height: auto; flex: none;
+    mask-image: linear-gradient(to right, transparent, #000 3.5%, #000 96.5%, transparent), linear-gradient(transparent, #000 2.5%, #000 95%, transparent);
+    mask-composite: intersect;
+  }
+  & [data-layout="wide"] .og-pic.has-plate { justify-content: center; }
+  & .og-plate { position: absolute; inset: auto 0 0 0; padding: 0 6% 20px; font: 500 26px/1.15 var(--grot); letter-spacing: -.03em; text-align: center; color: var(--card-ink); }
   /* the placing, as a card's slip on the projects page */
   & .og-slip { position: absolute; top: 20px; right: 20px; font-size: 21px; padding: 7px 13px 8px; }
 

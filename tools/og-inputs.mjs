@@ -88,6 +88,7 @@ export async function readOgCards() {
 const galleryTemplateFiles = [
   'src/components/gallery/OgCard.astro', 'src/pages/og/gallery/[card].astro',
   'src/styles/gallery/og.css', 'src/styles/gallery/tokens.css', 'src/styles/gallery/shared.css',
+  // gallery.ts: categories, and the painting titles the cards caption (PAINTING_TITLES, plateOf)
   'src/data/gallery-og.ts', 'src/data/gallery.ts', 'src/data/home.ts',
   'public/fonts/gallery/NeueMontreal-Regular.otf',
   'tools/og-inputs.mjs', 'tools/generate-og.mjs',
