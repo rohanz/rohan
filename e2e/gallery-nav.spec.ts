@@ -92,7 +92,7 @@ test.describe('menu bar', () => {
       a.id = 'go';
       document.querySelector('main')!.append(a);
     }, `/gallery/projects/${slug}`);
-    // by keyboard: on the stub pages the fixed bar lies over the top of <main>
+    // by keyboard: the fixed bar can lie over the top of <main>, so a click could land on it
     await page.focus('#go');
     await page.keyboard.press('Enter');
     await page.waitForURL(new RegExp(`/gallery/projects/${slug}/?$`));
@@ -148,7 +148,7 @@ test.describe('menu bar', () => {
         (window as unknown as { first: string }).first = getComputedStyle(document.querySelector('.bar')!).opacity;
       }), { once: true });
     });
-    // by keyboard: on the stub pages the fixed bar lies over the top of <main>
+    // by keyboard: the fixed bar can lie over the top of <main>, so a click could land on it
     await page.focus('#go');
     await page.keyboard.press('Enter');
     await page.waitForURL(/\/gallery\/about\/?$/);
@@ -445,8 +445,8 @@ test.describe('a finger on a phone', () => {
 });
 
 test.describe('where the bars sit', () => {
-  // The panels do not exist yet: the edges are checked against the measure the panels will use (shell.css),
-  // computed here from the prototype's formulas independently of the stylesheet.
+  // The edges are checked against the panels' measure (shell.css), computed here from the design's formulas
+  // independently of the stylesheet, so a change to either one alone fails.
   for (const [name, vp] of Object.entries(VIEWPORTS)) {
     test(`${name} ${vp.width}x${vp.height}: bar ends, and the switch and theme box on the left panel's edges`, async ({ browser }) => {
       const context = await browser.newContext({ viewport: vp });

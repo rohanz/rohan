@@ -99,7 +99,7 @@ test('the palette is dawn by default and the stored one otherwise, also after a 
   await page.evaluate(() => { (window as unknown as { kept: boolean }).kept = true; });
   const link = page.locator('a[href^="/gallery/projects/"]').first();
   const to = (await link.getAttribute('href'))!;
-  // by keyboard: on the stub pages the fixed bar lies over this link (the article slice gives it room)
+  // by keyboard: the fixed bar can lie over this link, so a click could land on the bar
   await link.focus();
   await page.keyboard.press('Enter');
   await page.waitForURL(new RegExp(`${to}/?$`));
