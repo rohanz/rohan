@@ -20,9 +20,9 @@ soundfeel is a TypeScript library for adding organic (and controllable!) UI soun
 
 It comes with 163 sounds. Eighty of those are struck objects, and each comes in ten materials, so there are 883 distinct sounds to choose from. It is MIT licensed and the source is on [GitHub](https://github.com/rohanz/soundfeel). It is on npm:
 
-```sh
-npm install soundfeel
-```
+<div class="copy-lines">
+  <div class="copy-line"><pre><code>npm install soundfeel</code></pre><button type="button" class="copy-line-btn" aria-label="Copy command"></button></div>
+</div>
 
 Setting it up on a page is one call and one button:
 

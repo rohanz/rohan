@@ -280,7 +280,7 @@ function mountStrike(node: HTMLElement, options: DemoOptions, player: Player, cl
   const grid = el('div', 'snd-layers');
   const rows: Array<{ toggle: HTMLButtonElement; canvas: HTMLCanvasElement; group: HTMLElement | null }> = [];
   const sum = canvasBox('', () => 132, drawSum, options, cleanups);
-  const sumLabel = el('span', 'snd-sum-label', 'the sum, as played');
+  const sumLabel = el('span', 'snd-sum-label', 'the sum');
   const legend = el('p', 'snd-legend');
   body.append(pick.bar, about, sliders, actions, hint, grid, legend);
 
@@ -406,7 +406,7 @@ function mountStrike(node: HTMLElement, options: DemoOptions, player: Player, cl
 
 function mountFold(node: HTMLElement, options: DemoOptions, player: Player, cleanups: Cleanups) {
   const { notes, seconds, level } = FOLD;
-  const body = shell(node, 'the fold, stage by stage', `chord ${notes.map(noteName).join(' ')} · ${Math.round(seconds * 1000)} ms`, options, cleanups);
+  const body = shell(node, 'stages of the fold', `chord ${notes.map(noteName).join(' ')} · ${Math.round(seconds * 1000)} ms`, options, cleanups);
   const sounds = FOLD_STAGES.map(({ stage }) => renderFold(notes, seconds, level, SR, stage));
   let current = 1; // 'reversed': soundfeel's fold as it is now
 

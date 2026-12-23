@@ -145,5 +145,8 @@ export const HOVER_TIERS: ReadonlyArray<readonly [selector: string, small: boole
  *  (to another theme of the site: Rohan wanted no sound there). */
 export const NO_PRESS =
   '.lcm-key, .m-progress, [data-play], [data-go], #bqst-audio-demo button, .stage a[href^="#"], .theme-menu a, [data-astro-reload]';
+/** Inside these the interface makes no sound at all, hover, press or slider: they are soundfeel's own demos, and
+ *  an interface sound over a demo's sound would be heard as part of it. */
+export const QUIET = '.snd-widget';
 /** While one of these is there (a song or the BQST player playing), nothing sounds at all. */
 export const PLAYING = '.m-play[aria-pressed="true"], .bqst-audio-play[aria-pressed="true"]';

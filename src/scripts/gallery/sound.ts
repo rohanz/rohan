@@ -23,7 +23,7 @@
 // (e2e/gallery-sound.spec.ts reads both).
 import type { PlayOptions } from 'soundfeel/core'; // types only: soundfeel itself is imported below, when needed
 import { inGallery } from './here';
-import { CHORDS, DEFINED, HOVER_TIERS, KEY, MATERIAL, NO_PRESS, PLAYING, TABLE, TIMING, type Go, type Sound } from '../../data/gallery-sound';
+import { CHORDS, DEFINED, HOVER_TIERS, KEY, MATERIAL, NO_PRESS, PLAYING, QUIET, TABLE, TIMING, type Go, type Sound } from '../../data/gallery-sound';
 import { onPage } from './ready';
 
 type Soundfeel = typeof import('soundfeel/core');
@@ -166,6 +166,7 @@ const moved = (e: PointerEvent) => {
   return true;
 };
 const hoverOf = (target: Element): [Element | null, boolean | null] => {
+  if (target.closest(QUIET)) return [null, null];
   for (const [selector, small] of HOVER_TIERS) {
     const el = target.closest(selector);
     if (el) return [el, small];
@@ -228,7 +229,7 @@ const CONTROL = 'a[href], button, [role="button"], [data-step]';
 /** What pressing `t` is, or null for what is silent or sounds elsewhere: the switch (above), a copy button and a
  *  picture that opens (their results sound), the silent list. `feel`: the feel of pressing, at button-down. */
 function pressOf(t: Element | null): Hit | null {
-  if (!t || t.closest(':disabled') || t.matches(`[data-sound-toggle], .copy-line-btn, .pp-zoom, ${NO_PRESS}`)) return null;
+  if (!t || t.closest(':disabled') || t.closest(QUIET) || t.matches(`[data-sound-toggle], .copy-line-btn, .pp-zoom, ${NO_PRESS}`)) return null;
   if (t.matches('.themes button')) {
     const b = t as HTMLElement;
     return { event: 'palette', sound: TABLE.palette(b.dataset.palette ?? '', b.getAttribute('aria-pressed') === 'true'), feel: false };
@@ -314,7 +315,7 @@ listen(document, 'gl:error', () => play('error', TABLE.error()));
 let slid = -1e9;
 listen(document, 'input', (e) => {
   const r = e.target;
-  if (!(r instanceof HTMLInputElement) || !r.matches('.pp-prose input[type="range"]') || e.timeStamp - slid < TIMING.slideEvery) return;
+  if (!(r instanceof HTMLInputElement) || !r.matches('.pp-prose input[type="range"]') || r.closest(QUIET) || e.timeStamp - slid < TIMING.slideEvery) return;
   const low = Number(r.min) || 0;
   const high = r.max === '' ? 100 : Number(r.max);
   if (play('slide', TABLE.slide((Number(r.value) - low) / (high - low || 1)))) slid = e.timeStamp;

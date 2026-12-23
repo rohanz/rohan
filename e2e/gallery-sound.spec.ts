@@ -837,3 +837,23 @@ test('on before soundfeel arrives, arriving too late to start: the next press on
   expect(askedIn(lines, from, { hovers: false })).toEqual(['soundOn bloom {"note":1,"level":0.8}']);
   expect(playedIn(lines, from)).toContain('bloom');
 });
+
+// soundfeel's own demos make the sounds they are about: the interface adds none over them (QUIET).
+test('the soundfeel write-up\'s demos: no hover, press or slider sound from the interface', async ({ page }) => {
+  await setUp(page, { sound: 'on' });
+  await page.goto('/gallery/projects/soundfeel/');
+  await page.locator('.snd-widget button').first().waitFor();
+  await wake(page);
+  for (const id of ['#snd-strike', '#snd-fold']) {
+    await page.locator(id).scrollIntoViewIfNeeded();
+    await page.waitForTimeout(700);
+    const from = await mark(page);
+    const buttons = page.locator(`${id} .snd-widget button:not(:disabled)`);
+    await hover(page, `${id} .snd-widget button:not(:disabled)`);
+    await buttons.first().click();
+    const range = page.locator(`${id} input[type="range"]`).first();
+    if (await range.count()) { await range.focus(); await page.keyboard.press('ArrowRight'); }
+    await page.waitForTimeout(400);
+    expect(await asked(page, from, { hovers: true }), id).toEqual([]);
+  }
+});
