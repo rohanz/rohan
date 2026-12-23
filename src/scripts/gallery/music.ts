@@ -86,6 +86,7 @@ function init() {
   const time = main.querySelector<HTMLElement>('.m-time')!;
   const playButton = main.querySelector<HTMLButtonElement>('[data-play]')!;
   const say = main.querySelector<HTMLElement>('.m-say')!;
+  const failNote = main.querySelector<HTMLElement>('.m-fail')!;
   const audios = [...main.querySelectorAll<HTMLAudioElement>('audio[data-i]')];
   const canvases = [...main.querySelectorAll<HTMLCanvasElement>('canvas[data-viz]')];
   const font = getComputedStyle(document.documentElement).getPropertyValue('--grot');
@@ -116,7 +117,7 @@ function init() {
       if (getComputedStyle(now).visibility === 'visible') take();
       else now.addEventListener('transitionend', take, { once: true });
     }
-    if (cur !== was) say.textContent = `${SONGS[cur].title}, ${SONGS[cur].artist}`;
+    if (cur !== was) { failNote.hidden = true; say.textContent = `${SONGS[cur].title}, ${SONGS[cur].artist}`; }
     band();
     cover(cur); painting(cur);
     if (!playing) { tell(audios[cur]); drawIdle(); } // a paused song keeps its place
@@ -308,8 +309,16 @@ function init() {
   }
   // The page follows each element, not only its own button: the snippet's end, a pause from outside (media keys,
   // a headset, an interruption) and a failed file arrive as `pause` and `error`; a song started from outside as `play`.
+  /** Song i's snippet could not be loaded: if it is the one shown, the player says so, in words and aloud. */
+  function failed(i: number) {
+    if (i !== cur) return;
+    failNote.hidden = false;
+    say.textContent = failNote.textContent;
+  }
   audios.forEach((audio, i) => {
     for (const type of ['pause', 'error']) on(audio, type, () => { if (playing?.audio === audio && (audio.paused || audio.error)) pause(); });
+    // a file asked for (preload is none, so only by a press) that did not arrive
+    on(audio, 'error', () => failed(i));
     // only an element playing now: a quick change of song may have paused it before its `play` arrived
     on(audio, 'play', () => { if (!audio.paused && !audio.ended && !audio.error) began(i); });
     // progress and time come from the element, so they also run under reduced motion
@@ -370,6 +379,7 @@ function init() {
     // An element whose file failed to load (a dropped connection, the server restarting) refuses every later
     // play() until it is loaded again: without this the song stayed silent until the page was reloaded.
     if (audio.error) audio.load();
+    failNote.hidden = true;
     player(i);
     ctx?.resume().catch(() => {}); // refused: play() is refused too, and its catch puts the button back
     if (!resume || audio.ended) audio.currentTime = 0;

@@ -33,6 +33,8 @@ export interface BqstAudioDemoOptions {
   playhead?: boolean;
   /** Called when the takes fail to load (gallery sounds its error from it). */
   onLoadError?: () => void;
+  /** Shown and announced (role=status) when the takes fail to load; each theme's own casing. */
+  errorText?: string;
   /** Optional: subscribe a redraw to palette changes (the waveform is a canvas). Absent: drawn once per paint/resize as before. */
   onThemeChange?: (redraw: () => void) => () => void;
 }
@@ -453,11 +455,13 @@ export function initBqstAudioDemo(options: BqstAudioDemoOptions): () => void {
   const PAUSE = '<span aria-hidden="true">❚❚</span>';
   // while the takes are fetched after the first press (aria-busy says the same to a screen reader)
   const LOADING = '<span aria-hidden="true">…</span>';
+  const errorText = options.errorText ?? "Couldn't load the audio. Try again.";
 
   placeholder.innerHTML = `
     <div class="bqst-audio-demo">
       <div class="bqst-audio-demo-header">
         <span class="bqst-lab-kicker">drum loop a/b test</span>
+        <span class="bqst-audio-status" role="status"></span>
         ${settings || drive ? `<span class="bqst-lab-meta">${settingsFor('cream')}</span>` : ''}
       </div>
       <div class="bqst-audio-demo-body">
@@ -482,6 +486,12 @@ export function initBqstAudioDemo(options: BqstAudioDemoOptions): () => void {
   const progress = root.querySelector('.bqst-audio-wave i') as HTMLElement;
   const playhead = root.querySelector<HTMLElement>('.bqst-audio-head');
   const meta = root.querySelector<HTMLElement>('.bqst-lab-meta');
+  // The failure message: a polite live region that is always in the tree. Empty, it is clipped out of the layout
+  // (a box there would move the header's other items in every theme); with words it is shown in place.
+  const status = root.querySelector('.bqst-audio-status') as HTMLElement;
+  const CLIPPED = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
+  const say = (text: string) => { status.textContent = text; status.style.cssText = text ? '' : CLIPPED; };
+  say('');
   const setLoading = (yes: boolean) => {
     root.classList.toggle('is-loading', yes);
     if (yes) { playButton.setAttribute('aria-busy', 'true'); playButton.innerHTML = LOADING; }
@@ -647,12 +657,14 @@ export function initBqstAudioDemo(options: BqstAudioDemoOptions): () => void {
     },
     onReady() {
       root.classList.remove('is-error'); // a retry succeeded — clear the failure badge
+      say('');
       setLoading(false);
       drawWaveform();
     },
     onLoadError() {
       root.classList.add('is-error');
       setLoading(false);
+      say(errorText);
       options.onLoadError?.();
     },
     onPlayStateChange(isPlaying) {
@@ -750,6 +762,7 @@ export function initBqstAudioDemo(options: BqstAudioDemoOptions): () => void {
     drawWaveform();
     if (engine.isPlaying) engine.pause();
     else {
+      say('');
       if (!engine.isReady) setLoading(true);
       void engine.start();
     }

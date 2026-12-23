@@ -466,3 +466,13 @@ test('leaving a write-up by the router takes its note and picture box with it', 
   await expect(page.locator('#gloss-tooltip')).toHaveCount(0);
   await expect(page.locator('.gl-lightbox')).toHaveCount(0);
 });
+
+test('a copied command is said through a polite live region, in the gallery\'s lower case', async ({ page }) => {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/gallery/projects/room/');
+  const region = page.locator('body > .copy-lines-status[role="status"]');
+  await expect(region).toHaveText('');
+  await page.locator('.copy-line-btn').first().click();
+  await expect(region).toHaveText('copied');
+  await expect(page.locator('.copy-line-btn').first()).toHaveAttribute('aria-label', 'copied');
+});

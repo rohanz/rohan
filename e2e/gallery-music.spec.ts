@@ -265,8 +265,13 @@ test.describe('gallery music, side by side', () => {
     await page.locator('[data-play]').click();
     await page.waitForFunction(() => document.querySelector('audio')!.error !== null);
     await expect.poll(() => pressed(page)).toBe('false');
+    // said in words beside the player and through the polite live region
+    await expect(page.locator('.m-fail')).toBeVisible();
+    await expect(page.locator('.m-fail')).toHaveText("couldn't load this preview. try again.");
+    await expect(page.locator('.m-say[aria-live="polite"]')).toHaveText("couldn't load this preview. try again.");
     down = false;
     await page.locator('[data-play]').click();
+    await expect(page.locator('.m-fail')).toBeHidden();
     await page.waitForFunction(() => document.querySelector('audio')!.currentTime > 0.3, null, { timeout: 5000 });
     expect(await pressed(page)).toBe('true');
   });

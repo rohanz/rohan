@@ -36,6 +36,8 @@ interface Mount {
   onThemeChange: (cb: () => void) => () => void;
   /** The BQST player's takes failed to load. */
   onLoadError?: () => void;
+  /** The BQST player's failure message, in the theme's casing (the widget's default otherwise). */
+  bqstErrorText?: string;
   /** The palette can change under the mounted widgets (gallery's dawn/dusk switch): the families that
    *  otherwise draw once and never again subscribe to `onThemeChange` too. Off for classic and transit,
    *  which keep their behaviour exactly. */
@@ -56,7 +58,7 @@ export const FAMILIES: Array<{ mounts: string[]; start: Start }> = [
   },
   {
     mounts: ['bqst-audio-demo'],
-    start: async (o) => (await import('../lib/visuals/bqst-widgets')).initBqstAudioDemo({ root: o.root, palette: o.palette, dpr: deviceDpr, playhead: true, onLoadError: o.onLoadError, ...(o.paletteSwitches ? { onThemeChange: o.onThemeChange } : {}) }),
+    start: async (o) => (await import('../lib/visuals/bqst-widgets')).initBqstAudioDemo({ root: o.root, palette: o.palette, dpr: deviceDpr, playhead: true, onLoadError: o.onLoadError, errorText: o.bqstErrorText, ...(o.paletteSwitches ? { onThemeChange: o.onThemeChange } : {}) }),
   },
   { mounts: ['lcm-demo'], start: async ({ root }) => (await import('../lib/visuals/lcm-demo')).initLcmDemo({ root }) },
   {
@@ -192,6 +194,7 @@ export function initGalleryWidgets(sheet: HTMLElement, prose: HTMLElement): () =
     palette: () => current,
     onThemeChange,
     paletteSwitches: true,
+    bqstErrorText: "couldn't load the audio. try again.",
     onLoadError: () => {
       if (!pressed) return;
       pressed = false;

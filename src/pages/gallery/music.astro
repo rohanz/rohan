@@ -41,6 +41,8 @@ const VIZ: [string, string, string][] = [
         <button type="button" class="m-play" data-play aria-pressed="false" aria-label="Play preview"><i></i></button>
         <input class="m-progress" type="range" min="0" max="1" step="any" value="0" aria-label="Position in the preview" aria-valuetext="not started" disabled />
         <span class="m-time" aria-hidden="true">0:00</span>
+        {/* shown when the current song's snippet failed to load; the words are also said through .m-say */}
+        <p class="m-fail" hidden>couldn't load this preview. try again.</p>
       </div>
       <div class="m-details">
         {songs.map((s, i) => (

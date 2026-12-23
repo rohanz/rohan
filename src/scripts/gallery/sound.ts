@@ -79,6 +79,11 @@ const load = () => (loading ??= import('soundfeel/core').then((m) => {
   return m;
 }, () => {
   loading = undefined; // no sound code, no sound: a later press tries again
+  // and the switch says so: shown on (a press, or on from an earlier visit), it goes back to off. The stored
+  // choice is kept, so a failed fetch (offline for a moment) does not undo it for later visits.
+  wanted = false;
+  greet = false;
+  show();
   return null;
 }));
 if (wanted) void load();

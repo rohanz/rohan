@@ -155,6 +155,25 @@ test('sound off: nothing is asked for and soundfeel is not fetched; on and off a
   expect(await asked(page, from)).toEqual([]);
 });
 
+test('sound code that cannot be fetched: the switch goes back to off, and a later press tries again', async ({ page }) => {
+  await setUp(page);
+  let down = true;
+  // soundfeel's code is the only script with "[soundfeel]" in it (setUp)
+  await page.route('**/_astro/*.js', async (route) => {
+    if (!down) return route.continue();
+    const response = await route.fetch();
+    const body = await response.text();
+    return body.includes('[soundfeel]') ? route.abort() : route.fulfill({ response, body });
+  });
+  await page.goto('/gallery/projects/');
+  await wake(page);
+  const sound = page.locator('.bar-sound');
+  await sound.click();
+  await expect(sound).toHaveAttribute('aria-pressed', 'false');
+  down = false;
+  await soundOn(page);
+});
+
 // ---------------------------------------------------------------- one page's controls
 test('the table on the projects page: the switch, hover, filters, palette, the end, the bottom bar, the theme picker', async ({ page }) => {
   await setUp(page);

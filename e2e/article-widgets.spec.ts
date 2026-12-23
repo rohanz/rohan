@@ -396,3 +396,25 @@ for (const theme of ['', '/gallery']) test(`${theme || 'classic'} soundfeel widg
 
   expect(errors).toEqual([]);
 });
+
+for (const [theme, words] of [['', "Couldn't load the audio. Try again."], ['/gallery', "couldn't load the audio. try again."]]) {
+  test(`${theme || 'classic'} BQST says so, in words and to a screen reader, when its takes fail to load`, async ({ page }) => {
+    await page.route('**/assets/audio/bqst/**', (route) => route.abort());
+    await page.goto(`${theme}/projects/bqst/`);
+    const demo = page.locator('#bqst-audio-demo');
+    const status = demo.locator('.bqst-audio-status[role="status"]');
+    await expect(status).toHaveText('');
+    await demo.locator('.bqst-audio-play').click();
+    await expect(status).toHaveText(words);
+    await expect(status).toBeVisible();
+    await expect(demo.locator('.bqst-audio-play')).not.toHaveAttribute('aria-busy');
+  });
+}
+
+test('classic: a copied command is said through a polite live region, in its sentence case', async ({ page }) => {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/projects/room/');
+  const region = page.locator('body > .copy-lines-status[role="status"]');
+  await page.locator('.copy-line-btn').first().click();
+  await expect(region).toHaveText('Copied');
+});
