@@ -581,6 +581,10 @@ function drawSurvivorshipToned(
 
   path(ctx, n, x, y, rsp);
   stroke(ctx, c.rsp, 2);
+  // the survivors' line runs along the wedge's own edge: a band of the sheet under it parts it from the wedge
+  // (in dusk the accent line and the wedge's pastel were nearly one colour)
+  path(ctx, n, x, y, survivors);
+  stroke(ctx, palette.tones!.sheet, 5);
   path(ctx, n, x, y, survivors);
   stroke(ctx, c.survivors, 2, DASH_FLAWED);
 

@@ -241,7 +241,8 @@ function drawRatchetGallery(
     const last = i === runs.length - 1;
     if (last) block(ctx, palette, cx - barW / 2, y0 - bh, barW, bh);
     else {
-      ctx.fillStyle = palette.ink(0.22);
+      // earlier runs: a quiet ink that still keeps 3:1 on the sheet in both palettes (0.22 was 1.6:1)
+      ctx.fillStyle = palette.ink(0.5);
       ctx.fillRect(cx - barW / 2, y0 - bh, barW, bh);
     }
     ctx.textAlign = 'center';
@@ -490,7 +491,7 @@ function drawPromotionGallery(
   ctx.beginPath(); ctx.moveTo(pad.l, y0 + 0.5); ctx.lineTo(w - pad.r, y0 + 0.5); ctx.stroke();
   groups.forEach((grp, i) => {
     const cx = Math.round(pad.l + gw * i + gw / 2);
-    ctx.fillStyle = palette.ink(0.22);
+    ctx.fillStyle = palette.ink(0.5); // as the ratchet's earlier runs: 3:1 on the sheet
     ctx.fillRect(cx - barW - gap, y0 - scale(grp.a), barW, scale(grp.a));
     block(ctx, palette, cx + gap, y0 - scale(grp.b), barW, scale(grp.b));
     ctx.textAlign = 'center';

@@ -32,18 +32,23 @@ function galleryType(palette: VisualPalette) {
 interface Stroke { color: string; width: number; dash: number[] }
 type SeriesName = 'dry' | 'cream' | 'grit' | 'bloom' | 'hardware' | 'cut';
 /**
- * Gallery's series strokes. Its palette draws three series in two tones (cream
- * in ink, bloom and the references in `soft`), so they are told apart by dash
- * and weight as well; the legend draws its keys from the same table.
+ * Gallery's series strokes. Its five tones give lines only two lightness levels
+ * that stand clearly apart (ink, and a mid tone: the accent and `soft` are 1.0
+ * to 2.0:1 from each other), so a series is never told from its neighbour by
+ * colour alone: the main series is ink and solid, the comparison the accent and
+ * long-dashed, the third (bloom) a heavy solid mid tone, and a reference thin
+ * and dotted. The legend draws its keys from the same table.
  */
 const GALLERY_SERIES: Record<SeriesName, { role: 'seriesPrimary' | 'seriesComparison' | 'seriesBloom' | 'seriesReference'; width: number; dash: number[] }> = {
-  dry: { role: 'seriesReference', width: 1.5, dash: [5, 5] },
-  cream: { role: 'seriesPrimary', width: 2.5, dash: [] },
-  grit: { role: 'seriesComparison', width: 2.5, dash: [10, 4] },
-  bloom: { role: 'seriesBloom', width: 3, dash: [] },
+  dry: { role: 'seriesReference', width: 1.5, dash: [1.5, 3.5] },
+  cream: { role: 'seriesPrimary', width: 2.25, dash: [] },
+  grit: { role: 'seriesComparison', width: 2.5, dash: [9, 4] },
+  bloom: { role: 'seriesBloom', width: 4, dash: [] },
   hardware: { role: 'seriesReference', width: 2, dash: [6, 4] },
-  cut: { role: 'seriesReference', width: 2, dash: [5, 5] },
+  cut: { role: 'seriesReference', width: 1.75, dash: [1.5, 3.5] },
 };
+/** Gallery's high-shelf fan: the comparison's long dash, so it parts from the ink fan where they cross. */
+const GALLERY_HIGH_SHELF_DASH = [8, 3];
 const galleryStroke = (name: SeriesName, palette: VisualPalette): Stroke =>
   ({ ...GALLERY_SERIES[name], color: palette.bqst[GALLERY_SERIES[name].role] });
 
@@ -110,11 +115,11 @@ export function drawEq(ctx: CanvasRenderingContext2D, { w, palette }: BqstDrawOp
   ctx.fillText('gain (dB)', 0, 0);
   ctx.restore();
 
-  function plotCurve(kind: string, f0: number, gainDb: number, color: string, alpha: number, width = 2.0, dash = false) {
+  function plotCurve(kind: string, f0: number, gainDb: number, color: string, alpha: number, width = 2.0, dash: boolean | number[] = false) {
     ctx.strokeStyle = color;
     ctx.globalAlpha = alpha;
     ctx.lineWidth = width;
-    ctx.setLineDash(dash ? [5, 5] : []);
+    ctx.setLineDash(Array.isArray(dash) ? dash : dash ? [5, 5] : []);
     ctx.beginPath();
     for (let i = 0; i <= 360; i++) {
       const f = Math.pow(10, Math.log10(minF) + (i / 360) * (Math.log10(maxF) - Math.log10(minF)));
@@ -129,15 +134,22 @@ export function drawEq(ctx: CanvasRenderingContext2D, { w, palette }: BqstDrawOp
   }
 
   [74, 84, 98, 116, 131, 166, 230, 361].forEach((f, i, all) => {
-    const alpha = 0.94 - (i / Math.max(1, all.length - 1)) * 0.44;
+    // gallery: a narrower fan, so the palest position keeps 3:1 on the sheet
+    const alpha = 0.94 - (i / Math.max(1, all.length - 1)) * (g ? 0.24 : 0.44);
     plotCurve('low', f, 6, p.seriesPrimary, alpha, f === 131 ? 2.8 : g ? 1.6 : 1.9);
   });
   [1600, 1800, 2100, 2500, 3400, 4800, 7100, 18000].forEach((f, i, all) => {
-    const alpha = 0.50 + (i / Math.max(1, all.length - 1)) * 0.44;
-    plotCurve('high', f, 6, p.seriesComparison, alpha, f === 4800 ? 2.8 : g ? 1.6 : 1.9);
+    const alpha = (g ? 0.70 : 0.50) + (i / Math.max(1, all.length - 1)) * (g ? 0.24 : 0.44);
+    plotCurve('high', f, 6, p.seriesComparison, alpha, f === 4800 ? 2.8 : g ? 1.6 : 1.9, g ? GALLERY_HIGH_SHELF_DASH : false);
   });
-  plotCurve('low', 131, -6, p.seriesReference, p.seriesReferenceAlpha, 2.0, true);
-  plotCurve('high', 4800, -6, p.seriesReference, p.seriesReferenceAlpha, 2.0, true);
+  if (g) {
+    const cut = galleryStroke('cut', palette);
+    plotCurve('low', 131, -6, cut.color, p.seriesReferenceAlpha, cut.width, cut.dash);
+    plotCurve('high', 4800, -6, cut.color, p.seriesReferenceAlpha, cut.width, cut.dash);
+  } else {
+    plotCurve('low', 131, -6, p.seriesReference, p.seriesReferenceAlpha, 2.0, true);
+    plotCurve('high', 4800, -6, p.seriesReference, p.seriesReferenceAlpha, 2.0, true);
+  }
 
   ctx.fillStyle = g?.axisColor ?? textColor(0.82);
   ctx.font = g?.title ?? `600 ${w < 520 ? 12 : 14}px ${palette.fonts.title}`;
@@ -157,7 +169,9 @@ export function drawTransfer(
   const tickFont = `600 12px ${palette.fonts.ui}`;
   const g = galleryType(palette);
   const h = BQST_TRANSFER_HEIGHT;
-  const pad = { l: 62, r: 24, t: 30, b: 52 };
+  // gallery names each curve where it leaves the plot, when the chart is wide enough for the margin that needs
+  const endLabels = !!g && w >= 420;
+  const pad = { l: 62, r: endLabels ? 58 : 24, t: 30, b: 52 };
   const plotW = w - pad.l - pad.r;
   const plotH = h - pad.t - pad.b;
   const xFor = (x: number) => pad.l + ((x + 1.5) / 3) * plotW;
@@ -199,6 +213,30 @@ export function drawTransfer(
     line(transferCurve('bloom', driveDb), { color: p.seriesBloom, width: 3, dash: [] });
   }
   ctx.restore();
+  if (g && endLabels) {
+    // Each curve is named where it leaves the plot: beside its exit when that is through the top or bottom, else
+    // in the right margin at its height, those stepped apart where they meet.
+    ctx.fillStyle = g.axisColor;
+    ctx.font = g.axis;
+    const right: Array<{ name: string; y: number }> = [];
+    ([['dry', [[-1.5, -1.5], [1.5, 1.5]]], ['cream', transferCurve('cream', driveDb)], ['grit', transferCurve('grit', driveDb)], ['bloom', transferCurve('bloom', driveDb)]] as Array<[string, Array<[number, number]>]>)
+      .forEach(([name, pts]) => {
+        const exit = pts.find(([x, y]) => x > 0 && Math.abs(y) > 1.35);
+        if (exit && exit[0] < 1.25) {
+          ctx.textAlign = 'left';
+          ctx.fillText(name, xFor(exit[0]) + 7, exit[1] > 0 ? pad.t + 12 : pad.t + plotH - 4);
+        } else {
+          right.push({ name, y: yFor(Math.max(-1.35, Math.min(1.35, pts[pts.length - 1][1]))) });
+        }
+      });
+    right.sort((a, b) => a.y - b.y);
+    const gap = 15;
+    right.forEach((e, i) => { if (i > 0) e.y = Math.max(e.y, right[i - 1].y + gap); });
+    const below = right.length ? right[right.length - 1].y - (pad.t + plotH) : 0;
+    if (below > 0) right.forEach((e) => { e.y -= below; });
+    ctx.textAlign = 'left';
+    right.forEach((e) => ctx.fillText(e.name, pad.l + plotW + 7, e.y + 4));
+  }
 
   ctx.fillStyle = g?.tickColor ?? textColor(0.58);
   ctx.font = g?.tick ?? tickFont;
@@ -268,8 +306,27 @@ export function drawHarmonics(
     const x = pad.l + i * groupW + groupW * 0.5;
     series.forEach(([levels, color], k) => {
       const y = yFor(levels[i]);
+      const bx = x + (k - 1.5) * barW + (k - 1) * 2;
+      if (g && k > 0) {
+        // gallery: three patterns, since its tones cannot keep three bars apart by colour (GALLERY_SERIES):
+        // cream filled, grit hatched in its accent, bloom outlined
+        const bh = Math.max(0, pad.t + plotH - y);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(bx + 0.75, y + 0.75, barW - 1.5, Math.max(0, bh - 0.75));
+        if (k === 1) {
+          ctx.save();
+          ctx.beginPath(); ctx.rect(bx, y, barW, bh); ctx.clip();
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          for (let d = -barW; d < bh; d += 4) { ctx.moveTo(bx, y + d + barW); ctx.lineTo(bx + barW, y + d); }
+          ctx.stroke();
+          ctx.restore();
+        }
+        return;
+      }
       ctx.fillStyle = color;
-      ctx.fillRect(x + (k - 1.5) * barW + (k - 1) * 2, y, barW, pad.t + plotH - y);
+      ctx.fillRect(bx, y, barW, pad.t + plotH - y);
     });
     ctx.fillStyle = g?.tickColor ?? textColor(0.62);
     ctx.font = g?.tick ?? `12px ${palette.fonts.ui}`;
@@ -567,9 +624,20 @@ export function legendForBqstVisual(type: string, palette: VisualPalette): strin
   const p = palette.bqst;
   if (palette.tones) {
     // the shelves' widths are not GALLERY_SERIES's: drawEq draws them as a fan
-    const shelf = (color: string, label: string) =>
-      `<span><svg width="24" height="8" aria-hidden="true"><line x1="0" y1="4" x2="24" y2="4" stroke="${color}" stroke-width="2"/></svg>${label}</span>`;
-    if (type === 'eq') return shelf(p.seriesPrimary, 'low shelf positions') + shelf(p.seriesComparison, 'high shelf positions') + lineKey('cut', palette, 'cut reference');
+    const shelf = (color: string, label: string, dash: number[] = []) =>
+      `<span><svg width="24" height="8" aria-hidden="true"><line x1="0" y1="4" x2="24" y2="4" stroke="${color}" stroke-width="2" stroke-dasharray="${dash.join(' ')}"/></svg>${label}</span>`;
+    if (type === 'eq') return shelf(p.seriesPrimary, 'low shelf positions') + shelf(p.seriesComparison, 'high shelf positions', GALLERY_HIGH_SHELF_DASH) + lineKey('cut', palette, 'cut reference');
+    if (type === 'harmonics') {
+      // each key drawn as its bars are (drawHarmonics): filled, hatched, outlined; data-pattern names it for the tests
+      const bar = (color: string, label: string, pattern: 'filled' | 'hatched' | 'outlined') => {
+        const mark = pattern === 'filled'
+          ? `<rect width="10" height="10" fill="${color}"/>`
+          : `<rect x="0.75" y="0.75" width="8.5" height="8.5" fill="none" stroke="${color}" stroke-width="1.5"/>`
+            + (pattern === 'hatched' ? `<path d="M0 6L6 0M0 10L10 0M4 10L10 4" stroke="${color}" stroke-width="1.25"/>` : '');
+        return `<span><svg width="10" height="10" aria-hidden="true" data-pattern="${pattern}" data-paint="${color}">${mark}</svg>${label}</span>`;
+      };
+      return bar(p.seriesPrimary, 'cream', 'filled') + bar(p.seriesComparison, 'grit', 'hatched') + bar(p.seriesBloom, 'bloom', 'outlined');
+    }
     if (type === 'transfer') return lineKey('dry', palette, 'dry signal') + lineKey('cream', palette, 'cream') + lineKey('grit', palette, 'grit') + lineKey('bloom', palette, 'bloom');
     if (type === 'match') return lineKey('hardware', palette, 'hardware') + lineKey('cream', palette, 'cream');
   }
