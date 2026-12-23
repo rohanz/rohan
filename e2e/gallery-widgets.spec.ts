@@ -94,7 +94,7 @@ test.describe('every family, both palettes', () => {
   test.use({ viewport: VIEWPORTS.desktop });
   for (const [slug, ids] of ARTICLES) {
     for (const palette of PALETTES) {
-      test(`${slug} in ${palette}: mounted, AA as loaded and once every button has been pressed`, async ({ page }) => {
+      test(`${slug} in ${palette}: mounted, AA as loaded and once every button has been pressed${slug === 'bqst' ? ' @core' : ''}`, async ({ page }) => {
         test.setTimeout(120_000);
         await usePalette(page, palette);
         const errors = await open(page, slug, ids);
@@ -241,7 +241,8 @@ function seriesKeys(type: string) {
 // lightness (gallery's tones, or two of its series colours, which differ by hue), drawn in a different pattern.
 // And each BQST mode is one colour in every chart and signal chain that names it.
 for (const palette of PALETTES) {
-  test(`BQST charts in ${palette}: every series 3:1 on the sheet, neighbours apart by tone or by pattern`, async ({ page }) => {
+  // core: the one test that fails when a chart draws a colour off its page's list (mutation check, Dec 2026)
+  test(`BQST charts in ${palette}: every series 3:1 on the sheet, neighbours apart by tone or by pattern @core`, async ({ page }) => {
     await page.setViewportSize(VIEWPORTS.desktop);
     await usePalette(page, palette);
     await open(page, 'bqst', ['bqst-eq-visual', 'bqst-transfer-visual', 'bqst-harmonics-visual', 'bqst-match-visual']);
@@ -262,7 +263,7 @@ for (const palette of PALETTES) {
     }
   });
 
-  test(`the sheet's series colours in ${palette}: each 3:1 on the sheet, and all different`, async ({ page }) => {
+  test(`the sheet's series colours in ${palette}: each 3:1 on the sheet, and all different @core`, async ({ page }) => {
     await usePalette(page, palette);
     await page.goto(url('bqst'), { waitUntil: 'networkidle' });
     const found = await page.evaluate(() => {
@@ -300,7 +301,7 @@ const SLOTS: Record<string, number[]> = {
 };
 for (const palette of PALETTES) {
   for (const [slug, ids] of ARTICLES) {
-    test(`series colours in ${slug} (${palette}): one meaning each, never on text`, async ({ page }) => {
+    test(`series colours in ${slug} (${palette}): one meaning each, never on text${slug === 'bqst' ? ' @core' : ''}`, async ({ page }) => {
       expect(SLOTS[slug], `${slug} is listed in SLOTS`).toBeDefined();
       await page.setViewportSize(VIEWPORTS.desktop);
       await usePalette(page, palette);
@@ -341,34 +342,32 @@ for (const palette of PALETTES) {
 }
 
 // The signal chains (.bqst-chain, the article's own HTML): every one spans the text column exactly. Their labels
-// are fixed text (no control changes them), so one state per size is all there is.
+// are fixed text (no control changes them), so one state per size is all there is; and one palette, as the palettes
+// change colours only (styles/gallery/tokens.css). Their words' contrast in both: gallery-article.spec.ts.
 const CHAIN_SIZES = [VIEWPORTS.laptop, VIEWPORTS.desktop, VIEWPORTS.wide, { width: 768, height: 1024 }, { width: 390, height: 844 }];
 for (const viewport of CHAIN_SIZES) {
-  for (const palette of PALETTES) {
-    test(`BQST signal chains span the column at ${viewport.width}x${viewport.height} in ${palette}`, async ({ browser }) => {
-      const context = await browser.newContext(viewport.width < 500 ? { ...PHONE, viewport } : { viewport });
-      const page = await context.newPage();
-      await usePalette(page, palette);
-      await page.goto(url('bqst'), { waitUntil: 'networkidle' });
-      await page.evaluate(() => document.fonts.ready);
-      const found = await page.evaluate(() => [...document.querySelectorAll('[data-prose] .bqst-chain')].map((chain) => {
-        const column = chain.parentElement!.querySelector(':scope > p')!.getBoundingClientRect();
-        const box = chain.getBoundingClientRect();
-        const out = [...chain.querySelectorAll('*')].map((el) => el.getBoundingClientRect()).filter((r) => r.width && (r.left < column.left - 1 || r.right > column.right + 1));
-        const font = Math.min(...[...chain.querySelectorAll<HTMLElement>('.bqst-chain-block')].map((el) => parseFloat(getComputedStyle(el).fontSize)));
-        return { left: Math.round(box.left - column.left), right: Math.round(box.right - column.right), outside: out.length, font,
-          // the content reaches both edges (a chain that stops short leaves the right edge empty)
-          reach: Math.round(Math.max(...[...chain.children].map((c) => c.getBoundingClientRect().right)) - column.right) };
-      }));
-      expect(found.length).toBe(3);
-      for (const [i, c] of found.entries()) {
-        expect(Math.abs(c.left), `chain ${i} left`).toBeLessThanOrEqual(1);
-        expect(Math.abs(c.right), `chain ${i} right`).toBeLessThanOrEqual(1);
-        expect(Math.abs(c.reach), `chain ${i} content reaches the right edge`).toBeLessThanOrEqual(1);
-        expect(c.outside, `chain ${i} parts outside the column`).toBe(0);
-        expect(c.font, `chain ${i} label size`).toBeGreaterThanOrEqual(12);
-      }
-      await context.close();
-    });
-  }
+  test(`BQST signal chains span the column at ${viewport.width}x${viewport.height}`, async ({ browser }) => {
+    const context = await browser.newContext(viewport.width < 500 ? { ...PHONE, viewport } : { viewport });
+    const page = await context.newPage();
+    await page.goto(url('bqst'), { waitUntil: 'networkidle' });
+    await page.evaluate(() => document.fonts.ready);
+    const found = await page.evaluate(() => [...document.querySelectorAll('[data-prose] .bqst-chain')].map((chain) => {
+      const column = chain.parentElement!.querySelector(':scope > p')!.getBoundingClientRect();
+      const box = chain.getBoundingClientRect();
+      const out = [...chain.querySelectorAll('*')].map((el) => el.getBoundingClientRect()).filter((r) => r.width && (r.left < column.left - 1 || r.right > column.right + 1));
+      const font = Math.min(...[...chain.querySelectorAll<HTMLElement>('.bqst-chain-block')].map((el) => parseFloat(getComputedStyle(el).fontSize)));
+      return { left: Math.round(box.left - column.left), right: Math.round(box.right - column.right), outside: out.length, font,
+        // the content reaches both edges (a chain that stops short leaves the right edge empty)
+        reach: Math.round(Math.max(...[...chain.children].map((c) => c.getBoundingClientRect().right)) - column.right) };
+    }));
+    expect(found.length).toBe(3);
+    for (const [i, c] of found.entries()) {
+      expect(Math.abs(c.left), `chain ${i} left`).toBeLessThanOrEqual(1);
+      expect(Math.abs(c.right), `chain ${i} right`).toBeLessThanOrEqual(1);
+      expect(Math.abs(c.reach), `chain ${i} content reaches the right edge`).toBeLessThanOrEqual(1);
+      expect(c.outside, `chain ${i} parts outside the column`).toBe(0);
+      expect(c.font, `chain ${i} label size`).toBeGreaterThanOrEqual(12);
+    }
+    await context.close();
+  });
 }

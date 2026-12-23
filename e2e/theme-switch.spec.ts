@@ -40,7 +40,7 @@ test('transit to default preserves the current path and is never captured by the
   await expect.poll(() => pref(page)).toBe('default');
 });
 
-test('transit detail header: the back pill, then one theme menu listing the four themes', async ({ page }) => {
+test('transit detail header: the back pill, then one theme menu listing the four themes @core', async ({ page }) => {
   await page.goto('/transit/projects/careersphere');
   const actions = page.locator('.sign-header-actions');
   for (const preference of ['default', 'blueprint', 'gallery']) await expect(page.locator(`[data-theme-pref="${preference}"]`)).toHaveCount(1);
@@ -67,7 +67,7 @@ test('transit detail header: the back pill, then one theme menu listing the four
   }
 });
 
-test('transit theme menu opens and closes by mouse and keyboard, as gallery\'s does', async ({ page }) => {
+test('transit theme menu opens and closes by mouse and keyboard, as gallery\'s does @core', async ({ page }) => {
   for (const path of ['/transit/', '/transit/projects/bqst']) {
     await page.goto(path);
     const box = page.locator('.tt-theme-box');
@@ -100,7 +100,7 @@ test('transit theme menu opens and closes by mouse and keyboard, as gallery\'s d
   }
 });
 
-test('classic rail switch is two by two like the social links above it; footer and home keep a row', async ({ page }) => {
+test('classic rail switch is two by two like the social links above it; footer and home keep a row @core', async ({ page }) => {
   for (const width of [1100, 1280, 1440, 1920, 2560]) {
     await page.setViewportSize({ width, height: 900 });
     for (const path of ['/projects', '/music']) {
@@ -137,7 +137,7 @@ test('classic rail switch is two by two like the social links above it; footer a
   }
 });
 
-test('transit sign title shows in full beside the back pill and the theme menu', async ({ page }) => {
+test('transit sign title shows in full beside the back pill and the theme menu @core', async ({ page }) => {
   // the title is centred and capped (global.css, .sign-title); every sign name must fit from 1024px
   const slugs = readdirSync('src/content/projects').filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3));
   for (const width of [1024, 1100, 1280, 1440]) {
@@ -160,14 +160,14 @@ test('transit sign title shows in full beside the back pill and the theme menu',
   }
 });
 
-test('stored transit preference never auto-redirects a default entry', async ({ page }) => {
+test('stored transit preference never auto-redirects a default entry @core', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('site:themePref', 'transit'));
   await page.goto('/');
   await expect(page).toHaveURL(/\/$/);
   await expect(page.locator('html')).toHaveClass(/theme-swiss/);
 });
 
-test('stored gallery preference never auto-redirects a default entry, on desktop or a phone', async ({ browser }) => {
+test('stored gallery preference never auto-redirects a default entry, on desktop or a phone @core', async ({ browser }) => {
   for (const options of [{}, devices['iPhone 13']]) {
     const context = await browser.newContext(options);
     const page = await context.newPage();
@@ -204,7 +204,7 @@ async function galleryMenuTo(page: import('@playwright/test').Page, theme: strin
 
 // classic's about page carries no theme switch (no rail links, no footer), for any theme
 for (const path of PAGES.filter((p) => p !== '/about')) {
-  test(`classic ${path} to gallery and back keeps the page and stores each choice`, async ({ page }) => {
+  test(`classic ${path} to gallery and back keeps the page and stores each choice @core`, async ({ page }) => {
     await page.goto(path);
     // home's switch sits at the foot of the page; elsewhere the rail (projects, music) and the footer carry one
     const link = page.locator('nav.sw-themes:visible').first().getByRole('link', { name: 'gallery', exact: true });
@@ -226,7 +226,7 @@ for (const path of PAGES.filter((p) => p !== '/about')) {
 
 for (const path of PAGES) {
   const transit = path === '/' ? '/transit' : `/transit${path}`;
-  test(`transit ${path} to gallery and back keeps the page and stores each choice`, async ({ page }) => {
+  test(`transit ${path} to gallery and back keeps the page and stores each choice @core`, async ({ page }) => {
     await page.goto(transit);
     await expect(page.locator('.gallery-theme-switch')).toHaveCount(1);
     const pill = await transitMenu(page, 'gallery');
@@ -253,8 +253,7 @@ test.describe('blueprint and gallery', () => {
   test.use({ baseURL: staticBase, viewport: { width: 1440, height: 900 } });
 
   for (const path of PAGES) {
-    test(`blueprint ${path} to gallery and back keeps the page and stores each choice`, async ({ page }) => {
-      await page.route('**/gc.zgo.at/**', (route) => route.fulfill({ body: '', contentType: 'text/javascript' }));
+    test(`blueprint ${path} to gallery and back keeps the page and stores each choice @core`, async ({ page }) => {
       const blueprint = path === '/' ? '/blueprint/' : `/blueprint${path}`;
       await page.goto(blueprint);
       await page.waitForFunction(() => Boolean((window as any).__proto));
@@ -283,7 +282,7 @@ test.describe('phones', () => {
   const base = process.env.PW_STATIC_BASE_URL ?? process.env.PW_BASE_URL ?? 'http://localhost:4340';
 
   for (const path of PAGES) {
-    test(`iPhone 13: gallery ${path} stays on gallery and its menu reaches classic with the page kept`, async ({ browser }) => {
+    test(`iPhone 13: gallery ${path} stays on gallery and its menu reaches classic with the page kept @core`, async ({ browser }) => {
       const context = await browser.newContext({ ...devices['iPhone 13'], baseURL: base });
       const page = await context.newPage();
       // even after choosing transit (whose own pages send a phone to classic), a gallery address stays put
@@ -306,7 +305,7 @@ test.describe('phones', () => {
   }
 
   for (const theme of ['transit', 'blueprint']) {
-    test(`iPhone 13 with ?desktop: ${theme}'s switch offers gallery too`, async ({ browser }) => {
+    test(`iPhone 13 with ?desktop: ${theme}'s switch offers gallery too @core`, async ({ browser }) => {
       test.skip(theme === 'blueprint' && !process.env.PW_STATIC_BASE_URL, 'blueprint needs the built SPA (PW_STATIC_BASE_URL)');
       const context = await browser.newContext({ ...devices['iPhone 13'], baseURL: base });
       const page = await context.newPage();
@@ -342,7 +341,7 @@ test('default, transit and gallery pages publish the classic canonical and og:ur
   }
 });
 
-test('sitemap contains canonical routes only', async () => {
+test('sitemap contains canonical routes only @core', async () => {
   const xml = readFileSync('dist/sitemap-0.xml', 'utf8');
   const projects = readdirSync('src/content/projects').filter((file) => file.endsWith('.md'));
   const listedPaths = projects.filter((file) => {
@@ -358,7 +357,7 @@ test('sitemap contains canonical routes only', async () => {
 });
 
 for (const theme of ['transit', 'blueprint']) {
-  test(`iPhone 13 ${theme} article entry lands on classic`, async ({ browser }) => {
+  test(`iPhone 13 ${theme} article entry lands on classic @core`, async ({ browser }) => {
     const context = await browser.newContext({ ...devices['iPhone 13'], baseURL: process.env.PW_STATIC_BASE_URL ?? process.env.PW_BASE_URL ?? 'http://localhost:4340' });
     const page = await context.newPage();
     await page.goto(`/${theme}/projects/bqst`);
@@ -370,7 +369,7 @@ for (const theme of ['transit', 'blueprint']) {
 }
 
 for (const route of ['', '/projects', '/projects/bqst', '/music', '/about', '/swatches']) {
-  test(`legacy Swiss ${route || '/'} redirects to classic`, async ({ page }) => {
+  test(`legacy Swiss ${route || '/'} redirects to classic @core`, async ({ page }) => {
     await page.goto(`/swiss${route}`);
     await expect.poll(() => new URL(page.url()).pathname.replace(/\/$/, '') || '/').toBe(route || '/');
     await expect(page.locator('html')).toHaveClass(/theme-swiss/);

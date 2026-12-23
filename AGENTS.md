@@ -265,8 +265,42 @@ puts the asked-for address back in the bar. `e2e/gallery-404.spec.ts`.
 
 ## Tests
 
-- `npm test` — vitest (includes theme-paths blueprint cases).
-- `npm run test:e2e` — Playwright. `theme-switch.spec.ts` asserts every switch's
+- `npm test` — vitest, about 3 s (includes theme-paths blueprint cases).
+- Browser tests (Playwright, one Chromium, one worker, muted) come in tiers, picked by tags in the test titles:
+
+  | Command | Runs | Time (local) | When |
+  |---|---|---|---|
+  | `npm run test:e2e:smoke` | `@smoke` (41 tests) | about 1.5 min | what CI's push and deploy gate runs |
+  | `npm run test:e2e:core` | `@core` and `@smoke` (about 150) | about 3-4 min | after any change, before every commit |
+  | `npm run test:e2e` | everything but `@slow` (about 590) | about 25 min | before shipping, and after the changes listed below |
+  | `npm run test:e2e:all` | everything, the `@slow` fuzz too | about 30 min | nightly in CI (`nightly.yml`, four shards) |
+
+  Core is a smoke of every route in every theme (`swiss.spec.ts` for classic, `routes.spec.ts` for transit,
+  gallery and blueprint, with no sideways scroll on a desktop or a phone), every widget mount filled in every
+  write-up in classic, transit and gallery (`routes.spec.ts`), every theme switch (`theme-switch.spec.ts`), the
+  gallery's site rules (`gallery-site.spec.ts`: indexable, slashes, links that stay in gallery), and one test of
+  each gallery page's key interaction and fit. Tag a new test `@core` only if it is quick and guards something
+  every change could break; everything else belongs in the full tier.
+
+  Run the full tier (or at least the spec files named) after a change to:
+  - the transit engine, rides, the map or its cards: `rides`, `robustness`, `layout-shift`, `layout`,
+    `room-diagram`, `a11y-motion`;
+  - classic's home, sound or touch: `swiss-*`, `mobile-classic`, `default-theme`;
+  - a widget or chart (`src/lib/visuals`, `src/scripts/article-widgets.ts`): `article-widgets`, `gallery-widgets`,
+    `layout-shift`;
+  - gallery: the `gallery-*` spec for the page touched, and `gallery-sound` after any sound or press handling;
+  - theme controls or routing: `theme-switch` (all of it is core), `blueprint-navigation`.
+- Locally: `npm run build`, serve `dist` on a port of your own (`npx astro preview --port 4471`), and set
+  `PW_BASE_URL=http://localhost:4471 PW_STATIC_BASE_URL=http://localhost:4471` so the config starts no server and
+  the blueprint tests run (without `PW_STATIC_BASE_URL` they skip; `astro preview` serves blueprint's deep links).
+- Offline by design: `playwright.config.ts` points every host but this machine at `e2e/third-party-stub.mjs`, which
+  answers an empty 200 (it starts as a webServer). A test never waits on the internet; GoatCounter's script is the
+  stub's empty file. Use `page.route` in a test only when it needs a third-party response of its own
+  (`analytics.spec.ts`); route turns the HTTP cache off for that page.
+- A wait in a test waits for a condition (`expect.poll`, `waitForFunction`, an animation's `finished`), not a
+  fixed time, unless the time is what is under test (an interrupt 90 ms into a ride, a press inside the first-press
+  window, "nothing played within 300 ms").
+- `theme-switch.spec.ts` asserts every switch's
   links (classic+blueprint+gallery in transit's theme menu, which it also drives by
   mouse and keyboard; transit+blueprint+gallery in classic's switch, and the rail's
   two-by-two grid) and round-trips each theme to gallery and back on
@@ -276,7 +310,7 @@ puts the asked-for address back in the bar. `e2e/gallery-404.spec.ts`.
 ## Going live (the whole procedure)
 
 1. Work on `astro-site` (rebased on origin tip). Run `npm run build`,
-   `npm test`, `npm run test:e2e` locally — all green before shipping.
+   `npm test`, `npm run test:e2e` (the full tier) locally — all green before shipping.
 2. `git push origin astro-site`
 3. Trigger the deploy: `gh workflow run deploy.yml --ref astro-site`
    (or GitHub → Actions → "Deploy to Pages" → Run workflow from astro-site).

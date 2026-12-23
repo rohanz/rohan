@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 // before it paints, to gallery's own (pages/gallery/404.astro), which puts the address asked for back in the bar.
 // astro preview and the Pages-like server both serve dist/404.html for a missing address.
 
-test('a missing gallery address shows gallery\'s 404, links home to /gallery/, and keeps the address', async ({ page }) => {
+test('a missing gallery address shows gallery\'s 404, links home to /gallery/, and keeps the address @core', async ({ page }) => {
   // no flash of classic's page: the served file hides the page and leaves before <html>, so before any style or body
   const served = await (await page.request.get('/gallery/projects/no-such-page/')).text();
   const branch = served.indexOf("location.replace('/gallery/404/?'");
@@ -22,7 +22,7 @@ test('a missing gallery address shows gallery\'s 404, links home to /gallery/, a
   expect(painted).toContain('/gallery/404/');
 });
 
-test('classic keeps its own 404 for every other missing address', async ({ page }) => {
+test('classic keeps its own 404 for every other missing address @core', async ({ page }) => {
   const response = await page.goto('/projects/no-such-page/');
   expect(response?.status()).toBe(404);
   await expect(page.locator('html')).toHaveClass(/theme-swiss/);

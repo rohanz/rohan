@@ -1,10 +1,10 @@
 // The gallery projects page (pages/gallery/projects/index.astro, scripts/gallery/projects.ts,
 // styles/gallery/projects.css): the listed set, the filters and Back, the cards' arrival order, the tilt, and the
-// fit at the theme's window sizes in both palettes.
+// fit at the theme's window sizes.
 import { readFileSync } from 'node:fs';
 import { parseFrontmatter } from '@astrojs/markdown-remark';
 import { expect, test, type Page } from '@playwright/test';
-import { PALETTES, PHONE, PHONE_LANDSCAPE, VIEWPORTS, projectSlugs, usePalette } from './gallery-helpers';
+import { PHONE, PHONE_LANDSCAPE, VIEWPORTS, projectSlugs } from './gallery-helpers';
 import { matchesFilter, visibleProjectFilters } from '../src/data/project-filters';
 
 const PATH = '/gallery/projects/';
@@ -26,7 +26,7 @@ async function open(page: Page, hash = '') {
   await page.waitForFunction(() => !!document.querySelector<HTMLElement>('.pj')?.style.getPropertyValue('--row-h'));
 }
 
-test('every listed project has a card, in the collection order, and no unlisted one does', async ({ page }) => {
+test('every listed project has a card, in the collection order, and no unlisted one does @core', async ({ page }) => {
   const { all, listed } = projectSlugs();
   await open(page);
   const slugs = await page.$$eval('.pj-item', (els) => els.map((el) => (el as HTMLElement).dataset.slug));
@@ -48,7 +48,7 @@ test('every listed project has a card, in the collection order, and no unlisted 
   expect(priority.map((p) => p === 'high')).toEqual(priority.map((_, k) => k === 0));
 });
 
-test('the filters are the site\'s, and each shows exactly the projects it matches', async ({ page }) => {
+test('the filters are the site\'s, and each shows exactly the projects it matches @core', async ({ page }) => {
   const tech = listedTech();
   const filters = visibleProjectFilters(Object.values(tech).flat());
   await open(page);
@@ -174,29 +174,27 @@ async function checkFit(page: Page, desktop: boolean) {
   expect(Math.abs(end.ctl.right - end.cover.right)).toBeLessThanOrEqual(1);
 }
 
-for (const palette of PALETTES) {
-  for (const [name, size] of Object.entries(VIEWPORTS)) {
-    test(`fits at ${name} ${size.width}x${size.height} in ${palette}`, async ({ page }) => {
-      await usePalette(page, palette);
-      await page.setViewportSize(size);
-      await open(page);
-      await checkFit(page, true);
-    });
-  }
-  for (const [name, device] of [['portrait', PHONE], ['landscape', PHONE_LANDSCAPE]] as const) {
-    test(`fits on an iPhone 13 ${name} in ${palette}`, async ({ browser }) => {
-      const { defaultBrowserType: _, ...options } = device;
-      const context = await browser.newContext(options);
-      const page = await context.newPage();
-      await usePalette(page, palette);
-      await open(page);
-      await checkFit(page, false);
-      // the filters are one line, scrolled sideways
-      const row = await page.locator('.pj-filters').evaluate((el) => ({ wide: el.scrollWidth > el.clientWidth }));
-      if (name === 'portrait') expect(row.wide).toBe(true);
-      await context.close();
-    });
-  }
+// In one palette: the palettes change colours only (styles/gallery/tokens.css), never a size, so a fit holds in both.
+// Their colours are checked by the contrast and series tests.
+for (const [name, size] of Object.entries(VIEWPORTS)) {
+  test(`fits at ${name} ${size.width}x${size.height}${name === 'laptop' ? ' @core' : ''}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await open(page);
+    await checkFit(page, true);
+  });
+}
+for (const [name, device] of [['portrait', PHONE], ['landscape', PHONE_LANDSCAPE]] as const) {
+  test(`fits on an iPhone 13 ${name}${name === 'portrait' ? ' @core' : ''}`, async ({ browser }) => {
+    const { defaultBrowserType: _, ...options } = device;
+    const context = await browser.newContext(options);
+    const page = await context.newPage();
+    await open(page);
+    await checkFit(page, false);
+    // the filters are one line, scrolled sideways
+    const row = await page.locator('.pj-filters').evaluate((el) => ({ wide: el.scrollWidth > el.clientWidth }));
+    if (name === 'portrait') expect(row.wide).toBe(true);
+    await context.close();
+  });
 }
 
 for (const [name, device] of [['portrait', PHONE], ['landscape', PHONE_LANDSCAPE]] as const) {

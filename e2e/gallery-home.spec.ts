@@ -20,7 +20,8 @@ const WEBKIT_SNAP = 'WebKit snaps a single wheel event and End differently (scro
 
 /** The stop the stage shows, and where the page is scrolled to, in stops. */
 const at = (page: Page) => page.evaluate(() => ({
-  shown: [...document.querySelector('.stage [data-frame="centre"]')!.children].findIndex((s) => (s as HTMLElement).dataset.at === '0'),
+  // -1 while there is no stage (a page arriving by the router may not be swapped in yet)
+  shown: [...(document.querySelector('.stage [data-frame="centre"]')?.children ?? [])].findIndex((s) => (s as HTMLElement).dataset.at === '0'),
   page: +(scrollY / innerHeight).toFixed(2),
   path: location.pathname,
 }));
@@ -35,15 +36,28 @@ async function recordStops(page: Page) {
 }
 const stopsSent = (page: Page) => page.evaluate(() => (window as unknown as { __stops: { forward: boolean; opens: boolean; group: number }[] }).__stops);
 
+/** Resolves once every finite CSS animation and transition running on the page has ended (arrival, a stop's
+ *  entrances, a colour fade), and two frames more; at most 3s, as a paused one never ends. For page.evaluate. */
+const still = () => Promise.race([
+  Promise.all(document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))),
+  new Promise((r) => setTimeout(r, 3000)),
+]).then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+
 async function open(page: Page, url = HOME) {
   await page.goto(url, { waitUntil: 'load' });
-  await page.waitForTimeout(900);
+  await page.evaluate(still);
+}
+
+/** Waits for the page to rest on stop `n`: the stage shows it and the page is scrolled to it, its motion over. */
+async function restOn(page: Page, n: number) {
+  await expect.poll(async () => { const s = await at(page); return [s.shown, s.page]; }, { timeout: 6000 }).toEqual([n, n]);
+  await page.evaluate(still);
 }
 
 /** Puts stop `n` in the window at once (no smooth scroll), and waits for the stage to follow. */
-async function jumpTo(page: Page, n: number, settle = 450) {
+async function jumpTo(page: Page, n: number) {
   await page.evaluate((n) => document.querySelectorAll('.stop')[n].scrollIntoView({ behavior: 'instant' }), n);
-  await page.waitForTimeout(settle);
+  await restOn(page, n);
 }
 
 /** The rail's ink line, 0 to 1. */
@@ -70,13 +84,12 @@ test.describe('desktop', () => {
     test(`ten stops down and back by key (motion: ${reducedMotion})`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion });
       await open(page);
-      const seen: number[] = [];
-      for (const key of [...Array(9).fill('PageDown'), ...Array(9).fill('PageUp')]) {
+      // each press moves exactly one stop: the page comes to rest on the next one before the next press
+      const want = [1, 2, 3, 4, 5, 6, 7, 8, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0];
+      for (const [i, key] of [...Array(9).fill('PageDown'), ...Array(9).fill('PageUp')].entries()) {
         await page.keyboard.press(key);
-        await page.waitForTimeout(1100); // the snap takes its time under reduced motion too
-        seen.push((await at(page)).shown);
+        await restOn(page, want[i]);
       }
-      expect(seen.join()).toBe('1,2,3,4,5,6,7,8,9,8,7,6,5,4,3,2,1,0');
     });
   }
 
@@ -84,9 +97,9 @@ test.describe('desktop', () => {
     await recordStops(page);
     await open(page);
     expect(await stopsSent(page), 'nothing on load').toEqual([]);
-    for (const key of ['PageDown', 'PageDown', 'PageDown', 'PageUp']) {
+    for (const [key, n] of [['PageDown', 1], ['PageDown', 2], ['PageDown', 3], ['PageUp', 2]] as const) {
       await page.keyboard.press(key);
-      await page.waitForTimeout(1100);
+      await restOn(page, n);
     }
     expect(await stopsSent(page)).toEqual([
       { forward: true, opens: true, group: 1 }, // the first screen to agents' first project
@@ -102,41 +115,38 @@ test.describe('desktop', () => {
     const other = await page.context().newPage();
     await recordStops(other);
     await other.goto(`${HOME}#home-systems-2`, { waitUntil: 'load' });
-    await other.waitForTimeout(900);
+    await other.evaluate(still);
     expect((await at(other)).shown).toBe(6);
     expect(await stopsSent(other)).toEqual([]);
     expect(Math.abs((await other.evaluate(railNow)) - 6 / 9)).toBeLessThan(1e-3);
   });
 
-  test('a far jump (a rail tick, a first-screen drawing) is one change, both ways, ending on its stop', async ({ page }) => {
+  test('a far jump (a rail tick, a first-screen drawing) is one change, both ways, ending on its stop @core', async ({ page }) => {
     await recordStops(page);
     await open(page);
     await page.locator('.stage .rail a').nth(8).click({ force: true });
-    await page.waitForTimeout(2200);
-    expect((await at(page)).shown).toBe(8);
+    await restOn(page, 8);
     expect(await stopsSent(page)).toEqual([{ forward: true, opens: true, group: 4 }]);
     await page.locator('.stage .rail a').nth(1).click({ force: true });
-    await page.waitForTimeout(2200);
-    expect(await at(page)).toMatchObject({ shown: 1, page: 1 });
+    await restOn(page, 1);
     expect((await stopsSent(page)).length).toBe(2);
     // from the first screen, the fourth drawing goes to audio's first project; every stroke ends drawn
-    await jumpTo(page, 0, 900);
+    await jumpTo(page, 0);
     await page.locator('.stage .cover-drawings a').nth(3).click();
-    await page.waitForTimeout(2400);
-    expect((await at(page)).shown).toBe(7);
+    await restOn(page, 7);
     const undrawn = await page.evaluate(() => [...document.querySelectorAll('.stage [data-frame="left"] > [data-at="0"] .motif > *')]
       .filter((s) => parseFloat(getComputedStyle(s).strokeDashoffset) > 0.001).length);
     expect(undrawn).toBe(0);
   });
 
-  test('a closed menu row opens its stop on this page; an open row goes to its project', async ({ page }) => {
+  test('a closed menu row opens its stop on this page; an open row goes to its project @core', async ({ page }) => {
     await open(page);
     await page.keyboard.press('PageDown');
-    await page.waitForTimeout(1200);
+    await restOn(page, 1);
     for (const want of [2, 1]) {
       await page.locator('.stage .layer[data-at="0"] .dish:not(.is-open) .dish-name a').click();
-      await page.waitForTimeout(1500);
-      expect(await at(page)).toEqual({ shown: want, page: want, path: HOME });
+      await restOn(page, want);
+      expect((await at(page)).path).toBe(HOME);
     }
     const href = await page.locator('.stage .layer[data-at="0"] .dish.is-open .dish-name a').getAttribute('href');
     expect(href).toMatch(/^\/gallery\/projects\/[a-z-]+\/$/); // with its slash: Pages redirects the bare address
@@ -178,16 +188,16 @@ test.describe('desktop', () => {
   test('focus on something that leaves with its stop goes to the stage, and Tab goes on into the stop shown', async ({ page, browserName }) => {
     await open(page);
     await page.keyboard.press('PageDown');
-    await page.waitForTimeout(1200);
+    await restOn(page, 1);
     await page.focus('.stage .layer[data-at="0"] .dish.is-open .more');
     await page.keyboard.press('PageDown');
-    await page.waitForTimeout(1200);
+    await restOn(page, 2);
     expect(await page.evaluate(() => document.activeElement!.classList.contains('stage'))).toBe(true);
     await page.keyboard.press(tab(browserName));
     expect(await page.evaluate(() => !!document.activeElement!.closest('.stage') && !document.activeElement!.closest('[inert]'))).toBe(true);
   });
 
-  test('hovering the filled chip leaves its words the ground colour, in both palettes', async ({ page }) => {
+  test('hovering the filled chip leaves its words the ground colour, and its focus ring can be seen, in both palettes', async ({ page }) => {
     for (const palette of ['dawn', 'dusk'] as Palette[]) {
       await usePalette(page, palette);
       await open(page);
@@ -197,13 +207,7 @@ test.describe('desktop', () => {
       await chip.hover();
       await page.waitForTimeout(300); // past any colour transition
       expect(await colour()).toBe(before);
-    }
-  });
-
-  test('the chip\'s focus ring can be seen on the ground, in both palettes', async ({ page }) => {
-    for (const palette of ['dawn', 'dusk'] as Palette[]) {
-      await usePalette(page, palette);
-      await open(page);
+      await page.mouse.move(1, 1);
       await page.keyboard.press('Tab'); // keyboard modality, so :focus-visible applies
       await page.focus('.stage .chip:not(.hint)');
       const c = await page.evaluate(() => {
@@ -234,7 +238,7 @@ test.describe('desktop', () => {
     await open(page);
     const wrong: string[] = [];
     for (let stop = 1; stop < 9; stop++) {
-      await jumpTo(page, stop, 500);
+      await jumpTo(page, stop);
       wrong.push(...await page.evaluate((stop) => [...document.querySelectorAll<HTMLElement>('.stage [data-frame="right"] > [data-at="0"] .dish[data-row]')].flatMap((row) => {
         const isOpen = row.classList.contains('is-open'), name = row.querySelector('.dish-name a')!, parts = [...row.querySelectorAll<HTMLElement>('.dish-more')];
         const out: string[] = [];
@@ -291,7 +295,7 @@ test.describe('desktop', () => {
     const lens: number[] = [];
     for (let i = 2; i <= 9; i++) {
       await page.keyboard.press('PageDown');
-      await page.waitForTimeout(1100);
+      await restOn(page, i);
       lens.push(Math.round((await page.evaluate(railNow)) * 9));
     }
     expect(lens.join()).toBe('2,3,4,5,6,7,8,9');
@@ -314,7 +318,7 @@ test.describe('desktop', () => {
         });
       });
       expect((await ticks()).join(), `${palette}, first stop`).toBe(['ink', ...Array(9).fill('faint')].join());
-      await jumpTo(page, 3, 1200);
+      await jumpTo(page, 3);
       expect((await ticks()).join(), `${palette}, stop 3`).toBe([...Array(4).fill('ink'), ...Array(6).fill('faint')].join());
       await context.close();
     }
@@ -433,7 +437,7 @@ test.describe('fit', () => {
   // line, and the menu bar's ends are on the panels' outer edges (the wordmark's box on the left one; the sound
   // switch a padding in from the right one). The sizes the prototype's check used.
   for (const [w, h] of [[1180, 1640], [1200, 1920], [1101, 800], [1101, 600], [1280, 640], [1440, 900], [1920, 1080], [2560, 1300]]) {
-    test(`the stage fits its panels at ${w}x${h}`, async ({ page }) => {
+    test(`the stage fits its panels at ${w}x${h}${w === 1280 ? ' @core' : ''}`, async ({ page }) => {
       await page.setViewportSize({ width: w, height: h });
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await open(page);
@@ -507,14 +511,14 @@ test.describe('arrival', () => {
     }
     await page.evaluate(() => { (window as unknown as { __stops: unknown[] }).__stops = []; });
     await page.keyboard.press('PageDown');
-    await page.waitForTimeout(1200);
+    await restOn(page, 1);
     expect(await stopsSent(page)).toEqual([{ forward: true, opens: true, group: 1 }]);
   });
 
   // Was broken in WebKit: home measured its stops before the router's newly added stylesheet applied, and the
   // stage then followed the scroll at a seventh of its pace; and in both engines the restored scroll glided from
   // the top through every stop, each one announced.
-  test('back to home by the router: the page jumps to where it was, and the stage shows that stop and follows on', async ({ page }) => {
+  test('back to home by the router: the page jumps to where it was, and the stage shows that stop and follows on @core', async ({ page }) => {
     await recordStops(page);
     await open(page);
     await jumpTo(page, 3);
@@ -524,12 +528,10 @@ test.describe('arrival', () => {
     await page.evaluate(() => { (window as unknown as { __stops: unknown[] }).__stops = []; });
     await page.goBack();
     await page.waitForURL((u) => u.pathname === '/gallery' || u.pathname === HOME);
-    await page.waitForTimeout(900);
-    expect(await at(page)).toMatchObject({ shown: 3, page: 3 });
+    await restOn(page, 3);
     expect(await stopsSent(page), 'no stop passed on the way').toEqual([]);
     await page.keyboard.press('PageDown');
-    await page.waitForTimeout(1200);
-    expect(await at(page)).toMatchObject({ shown: 4, page: 4 });
+    await restOn(page, 4);
   });
 });
 
@@ -590,15 +592,13 @@ test.describe("first screen's bottom bar and chip", () => {
     await page.setViewportSize(DESKTOP);
     await open(page);
     await page.click('.stage .chip:not(.hint)');
-    await page.waitForTimeout(1300);
-    expect(await at(page)).toMatchObject({ shown: 1, page: 1 });
+    await restOn(page, 1);
     const hint = page.locator('.stage .chip.hint');
     await expect(hint).toBeVisible(); // held: at once after the first screen's chip
     await hint.click();
-    await page.waitForTimeout(1300);
+    await restOn(page, 2);
     await hint.click();
-    await page.waitForTimeout(1300);
-    expect(await at(page)).toMatchObject({ shown: 3, page: 3 });
+    await restOn(page, 3);
     // scrolling hides it until the visitor is still again
     await page.mouse.move(700, 400);
     await page.mouse.wheel(0, 900);
@@ -607,8 +607,7 @@ test.describe("first screen's bottom bar and chip", () => {
     await expect(hint).toBeVisible({ timeout: 4000 });
     // never on the last stop
     await page.keyboard.press('End');
-    await page.waitForTimeout(2600);
-    expect((await at(page)).shown).toBe(9);
+    await restOn(page, 9);
     await expect(hint).toBeHidden();
   });
 });
@@ -623,7 +622,7 @@ test.describe('palettes', () => {
         await open(page);
         const low = new Map<string, string>();
         for (let stop = 0; stop < STOPS; stop++) {
-          await jumpTo(page, stop, 350);
+          await jumpTo(page, stop);
           for (const f of await page.evaluate(contrastAudit, {})) low.set(`${f.text} ${f.ratio}`, `"${f.text}" ${f.ratio}:1 (needs ${f.need}, ${f.size}px)`);
         }
         expect([...low.values()]).toEqual([]);
@@ -631,7 +630,7 @@ test.describe('palettes', () => {
     }
   }
 
-  test('switching palette on a stop: the ground and the chip change, the category panels keep their colours', async ({ page }) => {
+  test('switching palette on a stop: the ground and the chip change, the category panels keep their colours @core', async ({ page }) => {
     await page.setViewportSize(DESKTOP);
     await open(page);
     await jumpTo(page, 3);
@@ -640,7 +639,8 @@ test.describe('palettes', () => {
       chip: getComputedStyle(document.querySelector('.stage .chip')!).backgroundColor,
       cover: getComputedStyle(document.querySelector('.stage [data-frame="left"] > [data-at="0"]')!).backgroundColor,
       menu: getComputedStyle(document.querySelector('.stage [data-frame="right"] > [data-at="0"]')!).backgroundColor,
-      shown: [...document.querySelector('.stage [data-frame="centre"]')!.children].findIndex((s) => (s as HTMLElement).dataset.at === '0'),
+      // -1 while there is no stage (a page arriving by the router may not be swapped in yet)
+  shown: [...(document.querySelector('.stage [data-frame="centre"]')?.children ?? [])].findIndex((s) => (s as HTMLElement).dataset.at === '0'),
     }));
     const dawn = await read();
     await setPalette(page, 'dusk');
@@ -702,7 +702,7 @@ test.describe('stacked on a phone', () => {
   // start, each a 44px target, and the name is still the largest type on it. PHONE's own viewport (390x664) is
   // the iPhone 13's window with Safari's bars shown.
   for (const [w, h] of [[390, 844], [375, 667], [360, 740], [430, 932], [844, 390], [768, 1024], [1024, 768], [390, 664], [320, 568]] as const) {
-    test(`${w}x${h}: projects, music and about are on the first screen, 44px tall, under a name larger than them`, async ({ browser }) => {
+    test(`${w}x${h}: projects, music and about are on the first screen, 44px tall, under a name larger than them${w === 390 && h === 844 ? ' @core' : ''}`, async ({ browser }) => {
       const context = await browser.newContext({ ...PHONE, viewport: { width: w, height: h } });
       const page = await context.newPage();
       await open(page);

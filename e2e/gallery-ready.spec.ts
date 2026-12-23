@@ -17,7 +17,7 @@ async function holdPictures(page: Page) {
   };
 }
 
-test('with the paintings held back, the theme menu opens and home\'s stage follows the scroll', async ({ page }) => {
+test('with the paintings held back, the theme menu opens and home\'s stage follows the scroll @core', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS.desktop);
   const pictures = await holdPictures(page);
   await page.goto('/gallery/', { waitUntil: 'domcontentloaded' });
@@ -34,7 +34,7 @@ test('with the paintings held back, the theme menu opens and home\'s stage follo
   await pictures.release();
 });
 
-test('the late load event does not set a page up a second time', async ({ page }) => {
+test('the late load event does not set a page up a second time @core', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS.desktop);
   const pictures = await holdPictures(page);
   await page.goto('/gallery/projects/', { waitUntil: 'domcontentloaded' });
@@ -49,7 +49,7 @@ test('the late load event does not set a page up a second time', async ({ page }
   await expect(page).toHaveURL(new RegExp(`${await filter.getAttribute('href')}$`));
 });
 
-test('without checkVisibility (Safari before 17.4) a painting still appears, without the fade, and nothing throws', async ({ page }) => {
+test('without checkVisibility (Safari before 17.4) a painting still appears, without the fade, and nothing throws @core', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => { delete (Element.prototype as { checkVisibility?: unknown }).checkVisibility; });

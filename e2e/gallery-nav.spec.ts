@@ -71,7 +71,7 @@ async function arriveOn(page: Logged, on: Section) {
 test.describe('menu bar', () => {
   test.use({ viewport: VIEWPORTS.desktop });
 
-  test('navigation keeps the bar and moves the current-page mark', async ({ page }) => {
+  test('navigation keeps the bar and moves the current-page mark @core', async ({ page }) => {
     await page.goto(PATH.projects);
     await page.evaluate(() => { (document.querySelector('.bar') as HTMLElement & { kept?: boolean }).kept = true; });
     const current = () => page.evaluate(() => [...document.querySelectorAll('.bar a')].map((a) => `${a.textContent}:${a.getAttribute('aria-current') ?? '-'}`).join(' '));
@@ -92,7 +92,7 @@ test.describe('menu bar', () => {
       a.id = 'go';
       document.querySelector('main')!.append(a);
     }, `/gallery/projects/${slug}`);
-    // by keyboard: on the stub pages the fixed bar lies over the top of <main>
+    // by keyboard: the fixed bar can lie over the top of <main>, so a click could land on it
     await page.focus('#go');
     await page.keyboard.press('Enter');
     await page.waitForURL(new RegExp(`/gallery/projects/${slug}/?$`));
@@ -148,7 +148,7 @@ test.describe('menu bar', () => {
         (window as unknown as { first: string }).first = getComputedStyle(document.querySelector('.bar')!).opacity;
       }), { once: true });
     });
-    // by keyboard: on the stub pages the fixed bar lies over the top of <main>
+    // by keyboard: the fixed bar can lie over the top of <main>, so a click could land on it
     await page.focus('#go');
     await page.keyboard.press('Enter');
     await page.waitForURL(/\/gallery\/about\/?$/);
@@ -230,7 +230,7 @@ test.describe('reduced motion', () => {
 test.describe('palette switch', () => {
   test.use({ viewport: VIEWPORTS.laptop });
 
-  test('dawn/dusk: sets <html>, is stored, and holds across swaps and a reload', async ({ page }) => {
+  test('dawn/dusk: sets <html>, is stored, and holds across swaps and a reload @core', async ({ page }) => {
     await page.goto(PATH.about);
     const pressed = () => page.evaluate(() => [...document.querySelectorAll('.themes button')].map((b) => `${b.textContent}:${b.getAttribute('aria-pressed')}`).join(' '));
     // the cells read light and dark (their words); the stored and attribute names stay dawn and dusk
@@ -287,7 +287,7 @@ test.describe('theme menu', () => {
   ];
 
   for (const [path, classic, transit, blueprint] of cases) {
-    test(`links to this page in the other themes: ${path}`, async ({ page }) => {
+    test(`links to this page in the other themes: ${path} @core`, async ({ page }) => {
       await page.goto(path);
       await page.click('.theme-box');
       const items = await page.evaluate(() => [...document.querySelectorAll('.theme-menu li:not([hidden]) > *')].map((x) => [
@@ -303,7 +303,7 @@ test.describe('theme menu', () => {
     });
   }
 
-  test('opens and closes by mouse and keyboard', async ({ page }) => {
+  test('opens and closes by mouse and keyboard @core', async ({ page }) => {
     await page.goto('/gallery/about/');
     const state = () => page.evaluate(() => ({
       expanded: document.querySelector('.theme-box')!.getAttribute('aria-expanded'),
@@ -340,7 +340,7 @@ test.describe('theme menu', () => {
   });
 });
 
-test('iPhone 13: the theme menu offers only classic; both bars are there, the sound switch is not', async ({ browser }) => {
+test('iPhone 13: the theme menu offers only classic; both bars are there, the sound switch is not @core', async ({ browser }) => {
   const context = await browser.newContext({ ...PHONE });
   const page = await context.newPage();
   await page.goto('/gallery/projects/');
@@ -395,7 +395,7 @@ test.describe('a finger on a phone', () => {
     });
   }
 
-  test('the menu bar spreads its items margin to margin, evenly, on one line', async ({ browser }) => {
+  test('the menu bar spreads its items margin to margin, evenly, on one line @core', async ({ browser }) => {
     for (const [width, height] of [[320, 640], [360, 740], [390, 844], [430, 932]]) {
       const context = await browser.newContext({ ...PHONE, viewport: { width, height } });
       const page = await context.newPage();
@@ -445,8 +445,8 @@ test.describe('a finger on a phone', () => {
 });
 
 test.describe('where the bars sit', () => {
-  // The panels do not exist yet: the edges are checked against the measure the panels will use (shell.css),
-  // computed here from the prototype's formulas independently of the stylesheet.
+  // The edges are checked against the panels' measure (shell.css), computed here from the design's formulas
+  // independently of the stylesheet, so a change to either one alone fails.
   for (const [name, vp] of Object.entries(VIEWPORTS)) {
     test(`${name} ${vp.width}x${vp.height}: bar ends, and the switch and theme box on the left panel's edges`, async ({ browser }) => {
       const context = await browser.newContext({ viewport: vp });

@@ -24,7 +24,7 @@ async function prefer(page: Page, reducedMotion: 'reduce' | 'no-preference') {
 }
 
 for (const [name, options] of SIZES) {
-  test(`${name}: the cover and the words panel fit, the cover line is one line`, async ({ browser }) => {
+  test(`${name}: the cover and the words panel fit, the cover line is one line${(name === 'laptop' || name === 'iPhone 13') ? ' @core' : ''}`, async ({ browser }) => {
     const context = await browser.newContext(options);
     const page = await context.newPage();
     await page.goto(URL);
@@ -72,7 +72,7 @@ for (const [name, options] of SIZES) {
   });
 }
 
-test('the page reads its data: bio, figures, stack, every testimony', async ({ page }) => {
+test('the page reads its data: bio, figures, stack, every testimony @core', async ({ page }) => {
   await page.goto(URL);
   await expect(page.locator('.pg-bio p').first()).toHaveText(/^i build/);
   await expect(page.locator('.ab-figs p')).toHaveCount(3);
