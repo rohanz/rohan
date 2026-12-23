@@ -692,10 +692,18 @@ never copy their data (`src/data/shared-data.test.ts` fails on a copied literal)
   `.pg-cover`, `.pg-btn`, type classes) for projects, write-ups and about.
 - Paintings: `components/gallery/GalleryPicture.astro` (`name`, `alt`, a real
   `sizes`, `loading`, `fetchpriority`, `plate`) over `lib/gallery/art.ts`
-  (AVIF/WebP at 480, 800 and full width made by `astro:assets`, paper colour and
-  blurred preview sampled with sharp). Masters: `src/assets/gallery/art/<name>.jpg`.
-  A picture in a layout CSS hides must be `loading="lazy"`. Each painting costs
-  build time (about 27 s cold for all 24).
+  (AVIF/WebP at 480, 800 and full width made by `astro:assets`, paper colour
+  sampled with sharp). Masters: `src/assets/gallery/art/<name>.jpg`.
+  While a painting loads its box shows only its paper (no blurred preview); the
+  head script in GalleryLayout hides an `img[data-fade]` it finds still loading
+  (`.ph-wait`) and shows it once decoded, faded (`.ph-fade`, opacity only, .32s)
+  unless it came within 100ms, is not rendered or motion is reduced. A complete
+  (cached) picture is never touched, and with no script nothing is hidden.
+  `e2e/gallery-home.spec.ts` ("paintings while they load") pins it.
+  A picture in a layout CSS hides must be `loading="lazy"`, except two copies
+  that share `sizes` and so one file (home's kite, the LCP in every window).
+  `fetchpriority="high"` only on a page's largest first-screen picture. Each
+  painting costs build time (about 27 s cold for all 24).
 - Data: `src/data/gallery.ts` (painting titles, project and song paintings,
   categories, card lines), every lookup tolerant of a missing entry. Tolerant at run
   time only: `gallery.test.ts` fails for a listed project missing any of them (a new
