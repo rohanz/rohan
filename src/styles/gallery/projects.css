@@ -117,3 +117,8 @@ html.theme-gallery {
     & .pj-filters { font-size: clamp(15px, var(--h) * .026, 20px); }
   }
 }
+
+/* Without scripts the filters do nothing (scripts/gallery/projects.ts runs them): not shown, and every card is. */
+@media (scripting: none) {
+  html.theme-gallery .pj-filters { display: none; }
+}

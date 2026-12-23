@@ -187,6 +187,18 @@ html.theme-gallery {
   }
 }
 
+/* Without scripts: the song buttons and the player do nothing, so they are not shown; the four songs' details
+   are, one under the other, each under its title (.m-name, otherwise not shown: the list names the song). */
+html.theme-gallery[data-page="music"] .m-name { display: none; }
+@media (scripting: none) {
+  html.theme-gallery[data-page="music"] {
+    & .m-list, & .m-player { display: none; }
+    & .m-details { gap: 28px; }
+    & .m-song { grid-area: auto; opacity: 1; visibility: visible; }
+    & .m-name { display: block; margin-bottom: 6px; font: 300 clamp(24px, 7cqw, 34px)/1.05 var(--grot); letter-spacing: -.03em; text-transform: lowercase; }
+  }
+}
+
 /* forced colours (Windows High Contrast): the band behind the current title and the play button's disc are
    fills, and its triangle is a border trick that forced colours turn into a square. Both use system colours. */
 @media (forced-colors: active) {

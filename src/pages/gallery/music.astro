@@ -44,9 +44,12 @@ const VIZ: [string, string, string][] = [
         {/* shown when the current song's snippet failed to load; the words are also said through .m-say */}
         <p class="m-fail" hidden>couldn't load this preview. try again.</p>
       </div>
+      {/* No song is inert here: music.ts makes all but the one shown inert (the CSS hides them till then), and
+          without scripts all four are shown, with their titles (music.css, "without scripts"). */}
       <div class="m-details">
         {songs.map((s, i) => (
-          <article class="m-song" data-i={i} data-at={Math.sign(i)} inert={i !== 0} aria-labelledby={`m-go-${i}`}>
+          <article class="m-song" data-i={i} data-at={Math.sign(i)} aria-labelledby={`m-go-${i}`}>
+            <h2 class="m-name">{s.title}</h2>
             <p class="m-artist">{s.artist}</p>
             <p class="m-summary">{s.summary}</p>
             <p class="m-links">
