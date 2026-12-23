@@ -4,11 +4,12 @@ import { spawn } from 'node:child_process';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { chromium } from '@playwright/test';
+import sharp from 'sharp';
 import { ogDirectory, ogImagePath, readOgCards, repoRoot } from './og-inputs.mjs';
 
 const args = process.argv.slice(2);
-if (args.length && !(args.length === 2 && args[0] === '--only' && /^[a-z0-9-]+$/.test(args[1]))) {
-  console.error('Usage: npm run og [-- --only <slug|site|section-projects|section-music|section-about>]');
+if (args.length && !(args.length === 2 && args[0] === '--only' && /^(gallery\/)?[a-z0-9-]+$/.test(args[1]))) {
+  console.error('Usage: npm run og [-- --only <slug|site|section-projects|section-music|section-about|gallery/<any of those>>]');
   process.exit(1);
 }
 const only = args[1];
@@ -67,7 +68,7 @@ async function main() {
     }
   }
 
-  await mkdir(ogDirectory, { recursive: true });
+  await mkdir(resolve(ogDirectory, 'gallery'), { recursive: true });
   const manifestPath = resolve(ogDirectory, 'manifest.json');
   let manifest = {};
   try { manifest = JSON.parse(await readFile(manifestPath, 'utf8')); }
@@ -94,6 +95,7 @@ async function main() {
         document.fonts.load('500 76px "Chillax"'),
         document.fonts.load('500 22px "General Sans"'),
         document.fonts.load('550 14px "General Sans"'),
+        document.fonts.load('400 34px "Neue Montreal"'),
       ]);
       await document.fonts.ready;
       await Promise.all(Array.from(document.images, (image) => image.decode()));
@@ -104,10 +106,21 @@ async function main() {
         const element = document.querySelector(selector);
         if (element && element.scrollWidth > element.clientWidth + 1) throw new Error(`${selector} overflows the safe area`);
       }
+      for (const element of document.querySelectorAll('[data-og-fit]')) {
+        if (element.scrollWidth > element.clientWidth + 1 || element.scrollHeight > element.clientHeight + 1) {
+          throw new Error(`${element.className} overflows its box`);
+        }
+      }
     });
     if (errors.length) throw new Error(`${slug}: ${errors.join('\n')}`);
     const output = ogImagePath(slug);
-    const png = await page.screenshot({ type: 'png', animations: 'disabled' });
+    const shot = await page.screenshot({ type: 'png', animations: 'disabled' });
+    // Gallery cards are mostly painting: a plain screenshot of one is 700 KB to 1 MB. A 256-colour palette,
+    // dithered, keeps them near 200 KB and looks the same at the sizes a card is shown. Same input, same bytes.
+    // Classic's flat cards stay plain screenshots.
+    const png = slug.startsWith('gallery/')
+      ? await sharp(shot).png({ palette: true, colours: 256, dither: 1, effort: 10, compressionLevel: 9 }).toBuffer()
+      : shot;
     let previous;
     try { previous = await readFile(output); } catch (error) { if (error.code !== 'ENOENT') throw error; }
     const different = !previous?.equals(png);

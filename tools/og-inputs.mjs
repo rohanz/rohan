@@ -75,7 +75,44 @@ export async function readOgCards() {
   }));
   // The default card uses the same played website drawing as its project.
   const siteDrawing = await readFile(resolve(repoRoot, 'src/drawings/swiss/this-website.svg'), 'utf8');
-  return [...cards, ...sections, { slug: 'site', route: '/og/site', hash: sha256(JSON.stringify({ templateVersion, site: true, drawing: siteDrawing, frame: headerViewBoxFor('this-website') })) }];
+  return [
+    ...cards, ...sections,
+    { slug: 'site', route: '/og/site', hash: sha256(JSON.stringify({ templateVersion, site: true, drawing: siteDrawing, frame: headerViewBoxFor('this-website') })) },
+    ...await galleryOgCards(projects),
+  ];
+}
+
+// The gallery theme's cards (AGENTS.md, Share images): its own template and the paintings' bytes. Not hashed:
+// the paper colour lib/gallery/art.ts samples from each painting (that module needs Vite to load); the
+// painting's bytes are, and the colour follows from them.
+const galleryTemplateFiles = [
+  'src/components/gallery/OgCard.astro', 'src/pages/og/gallery/[card].astro',
+  'src/styles/gallery/og.css', 'src/styles/gallery/tokens.css', 'src/styles/gallery/shared.css',
+  'src/data/gallery-og.ts', 'src/data/gallery.ts', 'src/data/home.ts',
+  'public/fonts/gallery/NeueMontreal-Regular.otf',
+  'tools/og-inputs.mjs', 'tools/generate-og.mjs',
+];
+
+async function galleryOgCards(projects) {
+  const sources = await Promise.all(galleryTemplateFiles.map(async (file) =>
+    [file, sha256(await readFile(resolve(repoRoot, file)))]));
+  const templateVersion = sha256(JSON.stringify(sources));
+  const painting = async (name) => sha256(await readFile(resolve(repoRoot, 'src/assets/gallery/art', `${name}.jpg`)));
+  const [{ galleryOgSections }, { STREAMS_STAT }, { BIO_INTRO }] = await Promise.all([
+    importData('src/data/gallery-og.ts'), importData('src/data/stats.ts'), importData('src/data/bio.ts'),
+  ]);
+  const own = await Promise.all(projects.map(async ({ id, data }) => ({
+    slug: `gallery/${id}`, route: `/og/gallery/${id}`,
+    hash: sha256(JSON.stringify({
+      templateVersion, name: data.barTitle ?? data.title, title: data.title, award: data.award ?? null,
+      painting: await painting(id),
+    })),
+  })));
+  const sections = await Promise.all(galleryOgSections(projects, STREAMS_STAT, BIO_INTRO).map(async (section) => ({
+    slug: section.slug, route: `/og/gallery/${section.card}`,
+    hash: sha256(JSON.stringify({ templateVersion, section, paintings: await Promise.all(section.paintings.map(painting)) })),
+  })));
+  return [...own, ...sections];
 }
 
 export function ogImagePath(slug) {
