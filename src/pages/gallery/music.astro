@@ -6,7 +6,7 @@
 import GalleryLayout from '../../layouts/GalleryLayout.astro';
 import { galleryOgImage } from '../../lib/project-og';
 import GalleryPicture from '../../components/gallery/GalleryPicture.astro';
-import { SONGS } from '../../data/music';
+import { SONGS, COVER_PX } from '../../data/music';
 import { STREAMS_STAT } from '../../data/stats';
 import { MUSIC_DESCRIPTION } from '../../data/page-meta';
 import { plateOf, songPainting } from '../../data/gallery';
@@ -73,7 +73,7 @@ const VIZ: [string, string, string][] = [
       <div class="m-frame" aria-hidden="true">
         {songs.map((s, i) => (
           <span class:list={['m-cover', { 'is-in': i === 0 }]} data-i={i}>
-            <img src={s.cover} alt="" draggable="false" decoding="async" data-fade fetchpriority={i ? 'low' : 'high'} />
+            <img src={s.cover} alt="" width={COVER_PX} height={COVER_PX} draggable="false" decoding="async" data-fade fetchpriority={i ? 'low' : 'high'} />
           </span>
         ))}
       </div>

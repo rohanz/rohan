@@ -32,6 +32,9 @@ export interface Song {
   blueprint: { cover: string; audio: string };
 }
 
+/** Every cover's side in pixels (they are square), the <img> width and height. music.test.ts checks the files. */
+export const COVER_PX = 800;
+
 export const SONGS: Song[] = [
   {
     title: 'LOOSE ENDS',
