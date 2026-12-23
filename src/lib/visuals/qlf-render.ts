@@ -479,7 +479,8 @@ function drawLookaheadToned(
 
   const curves = [
     { eq: holdEq, color: c.hold, text: t.soft, width: 1.5, dash: DOTS, label: labels?.hold },
-    { eq: cheatEq, color: c.cheat, text: c.cheat, width: 2, dash: DASH_FLAWED, label: labels?.cheat },
+    // a series colour (t.bad) is for marks, not all of them 4.5:1: the name is ink beside its curve's end
+    { eq: cheatEq, color: c.cheat, text: t.bad ? t.ink : c.cheat, width: 2, dash: DASH_FLAWED, label: labels?.cheat },
     { eq: honestEq, color: c.honest, text: c.honest, width: 2.25, dash: [], label: labels?.honest },
   ];
   curves.forEach((s) => { path(ctx, n, x, y, s.eq); stroke(ctx, s.color, s.width, s.dash); });

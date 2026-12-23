@@ -54,6 +54,16 @@ export interface VisualTones {
   fill: string;
   /** The same accent made strong enough for a thin line or small text. */
   line: string;
+  /**
+   * Optional: series colours for marks (lines, bars, outlines), in the order a
+   * chart gives them out; each 3:1 on `sheet` and apart from the others and
+   * from `ink` under the common colour-vision deficiencies. Not for text.
+   * Absent: a renderer tells series apart by tone and pattern only.
+   */
+  series?: string[];
+  /** Optional, with `series`: the good / bad pair (buy / sell, honest / flawed), two of `series`. */
+  good?: string;
+  bad?: string;
 }
 
 export interface BqstPalette {
@@ -82,6 +92,12 @@ export interface BqstPalette {
   waveProcessed: string;
   /** The A/B demo's Grit waveform, when the demo has a grit take. */
   waveGrit: string;
+  /**
+   * Optional (gallery): one colour per saturation mode, the same in every chart
+   * that names a mode (transfer, harmonics, hardware match). Absent: those
+   * series use `seriesPrimary` / `seriesComparison` / `seriesBloom` as always.
+   */
+  modes?: { cream: string; grit: string; bloom: string };
 }
 
 export interface QlaPalette {

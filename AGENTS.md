@@ -821,7 +821,16 @@ once. Widget styling for gallery: `styles/gallery/widgets/*.css`.
 Gallery's tones give only two lightness levels that stand clearly apart, so
 neighbouring series in a chart differ by dash or fill pattern as well as tone,
 and every series keeps 3:1 against the sheet (the series threshold test in
-`e2e/gallery-widgets.spec.ts`). The BQST visualizer's control is the plugin's
+`e2e/gallery-widgets.spec.ts`). A proposal (Dec 2026, on a branch until the owner
+decides) adds series colours: `--series-1..5`, `--series-good`/`--series-bad` on
+`.pp-sheet` (article.css), read into the optional `tones.series`/`good`/`bad`, so far
+used by BQST's modes (`bqst.modes`: transfer, harmonics, match, the signal chains'
+`data-mode`), the lookahead cheat and the order book. Rules: ink is the primary or
+sound series, `--soft` the reference; series colours mark lines and areas, never
+text (dawn's are not all 4.5:1); the patterns stay; slots are given in order and an
+entity keeps its colour across a write-up. `gallery-series.test.ts` pins each colour
+3:1 on its sheet and every pair apart under protan/deutan/tritan simulation; change
+the hexes only with it passing. Widgets not yet moved keep tones and patterns. The BQST visualizer's control is the plugin's
 own knob art on the stage classic and transit use.
 
 **Ownership while it is built.** One integrator owns and commits the shared files:
