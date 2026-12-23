@@ -241,7 +241,8 @@ function seriesKeys(type: string) {
 // lightness (gallery's tones, or two of its series colours, which differ by hue), drawn in a different pattern.
 // And each BQST mode is one colour in every chart and signal chain that names it.
 for (const palette of PALETTES) {
-  test(`BQST charts in ${palette}: every series 3:1 on the sheet, neighbours apart by tone or by pattern`, async ({ page }) => {
+  // core: the one test that fails when a chart draws a colour off its page's list (mutation check, Dec 2026)
+  test(`BQST charts in ${palette}: every series 3:1 on the sheet, neighbours apart by tone or by pattern @core`, async ({ page }) => {
     await page.setViewportSize(VIEWPORTS.desktop);
     await usePalette(page, palette);
     await open(page, 'bqst', ['bqst-eq-visual', 'bqst-transfer-visual', 'bqst-harmonics-visual', 'bqst-match-visual']);
