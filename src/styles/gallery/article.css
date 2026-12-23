@@ -233,18 +233,17 @@ html.theme-gallery {
   @media (max-width: 700px) { .pp-prose .copy-line pre { font-size: .78em; } }
   @media (pointer: coarse) { .copy-line-btn { width: 44px; height: 44px; } }
 
-  /* Three pictures in a row (three small parts with a line under each; three screenshots): no chip, it would
-     cover most of a small picture. Stacked on a phone where they are screenshots. */
-  .bqst-asset-strip, .article-triptych { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-block: 2.2rem; }
-  & :is(.bqst-asset-strip, .article-triptych) .pp-zoom::after { display: none; }
-  .pp-prose .article-triptych > p { margin: 0; }
+  /* Small pictures together: three parts in a row with a line under each (.bqst-asset-strip), or screenshots two
+     by two (.article-shots), stacked on a phone. No chip: it would cover most of a small picture. */
+  .bqst-asset-strip, .article-shots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-block: 2.2rem; }
+  .article-shots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  & :is(.bqst-asset-strip, .article-shots) .pp-zoom::after { display: none; }
+  .pp-prose .article-shots > p { margin: 0; }
   .bqst-asset-card { display: grid; justify-items: center; align-content: start; gap: 12px; padding: 20px 12px 16px; border: 1px solid var(--rule); }
   .bqst-asset-card .pp-zoom { width: min(72%, 150px); }
   .pp-prose .bqst-asset-card img { aspect-ratio: 1; object-fit: contain; outline: 0; }
   .bqst-asset-card span { font-size: .83em; line-height: 1.3; color: var(--soft); text-align: center; }
-  /* a fourth picture: two by two (:has() counts them); phones keep one column (next rule) */
-  @media (min-width: 701px) { .article-triptych:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 700px) { .article-triptych { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 700px) { .article-shots { grid-template-columns: minmax(0, 1fr); } }
   /* the article's row of figures, plainly: large light numbers between two rules */
   .article-stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 22px 32px; margin-block: 2.4rem; padding-block: 26px; border-block: 1px solid var(--rule); }
   .article-stat-card { display: grid; align-content: start; gap: 8px; }

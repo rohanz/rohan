@@ -78,8 +78,7 @@ export const categoryOf = (slug: string): HomeSectionId =>
 
 /**
  * One line for a project card, for projects the home page has no sentence for, written from each
- * project's `summary`. `this-website`'s is a placeholder until that article is rewritten. The home
- * page's own sentences (HOME_SECTIONS) win over these.
+ * project's `summary`. The home page's own sentences (HOME_SECTIONS) win over these.
  */
 export const CARD_LINES: Record<string, string> = {
   'quantlab-agentic': 'a 9-billion-parameter open model that answers investment-research questions from sec filings and cites the evidence for every number.',
@@ -88,7 +87,7 @@ export const CARD_LINES: Record<string, string> = {
   yourcast: 'personalized 3-5 minute ai-narrated podcasts on topics you choose, from 200+ rss feeds and 16,000+ articles a day.',
   'datacenter-atlas': 'an automated pipeline that finds new and planned data centers in news and reports and maps 10,578 sites worldwide.',
   'tesla-feed': 'a data pipeline that snapshots all 10,000+ tesla supercharger sites and logs exactly what changed at each one between runs.',
-  'this-website': 'my portfolio, rebuilt as an astro site with three complete themes over one source of content.', // placeholder
+  'this-website': 'my portfolio as an astro site with four complete themes over one source of content: an editorial grid, a metro map, a three.js floor plan and painted panels.',
   'live-chord-monitor': 'names the chord you play in real time, with correct enharmonic spelling, as a signed macos app.',
 };
 

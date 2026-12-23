@@ -103,6 +103,13 @@ for (const slug of ['bqst', 'room', 'mle-agent', 'quantlab-systems']) {
   });
 }
 
+test('an article link to another theme keeps its own address', async ({ page }) => {
+  await page.goto('/blueprint/projects/this-website?desktop');
+  await ready(page);
+  await expect(page.locator('.article-body a', { hasText: /^gallery$/ })).toHaveAttribute('href', '/gallery/');
+  await expect(page.locator('.article-body a', { hasText: /^soundfeel$/ })).toHaveAttribute('href', '/blueprint/projects/soundfeel');
+});
+
 test('desktop override bypasses the phone gate through listed and unlisted redirects', async ({ browser }) => {
   const context = await browser.newContext({ baseURL: staticBase, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const page = await context.newPage();

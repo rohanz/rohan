@@ -595,6 +595,11 @@ const sections = firstH2 === -1 ? [] : h2h3.slice(firstH2);
   .bqst-asset-card .article-zoom::after { right: 0.35rem; bottom: 0.35rem; padding: 0.26rem 0.38rem; font-size: 0.6rem; }
   .bqst-asset-card span { color: var(--muted); font-size: 0.8rem; font-weight: 600; letter-spacing: 0.04em; text-align: center; }
   @media (max-width: 560px) { .bqst-asset-strip { grid-template-columns: 1fr; } }
+  /* A set of screenshots (this-website's four home pages): two by two. */
+  .article-shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 1.5rem 0; }
+  .article-shots > p { margin: 0; }
+  .article-shots :is(img, .article-zoom) { margin: 0; width: 100%; max-width: none; }
+  .article-shots .article-zoom::after { display: none; }
 
   /* Image lightbox */
   .image-lightbox {
