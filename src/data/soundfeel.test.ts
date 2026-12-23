@@ -4,10 +4,9 @@
 import { keyNote, noteHz, renderSound, sounds } from 'soundfeel/core';
 import { system } from 'soundfeel/more/system';
 import { describe, expect, it } from 'vitest';
-import { FIELDS, KEY, MONITOR_DEGREES, ROLES, SECTIONS, rippleDegree } from './soundfeel';
+import { FIELDS, KEY, ROLES, SECTIONS, rippleDegree } from './soundfeel';
 
 const cents = (a: number, b: number) => Math.abs(1200 * Math.log2(a / b));
-const TINE_LOW = 698.46; // soundfeel's tine register (degree 1 is C6 in C)
 const CHIME_LOW = 466.16; // the tinkle's (degree 1 is C5)
 
 // The old engine's chords, in Hz.
@@ -27,7 +26,6 @@ const OLD_FIELDS = [
 ];
 const oldRipple = (f: (typeof OLD_FIELDS)[number], k: number) =>
   f.root * 2 ** (Math.floor(k / f.tones.length) + f.tones[k % f.tones.length] / 12);
-const OLD_MONITOR = [0, 4, 7, 11, 12, 16, 19]; // Cmaj7 as semitones above C5
 
 describe('the site’s sound keeps the pitches Rohan chose', () => {
   it('section chords', () => {
@@ -45,12 +43,6 @@ describe('the site’s sound keeps the pitches Rohan chose', () => {
       for (let k = 0; k < 14; k++) {
         expect(cents(keyNote(KEY, rippleDegree(field, k), CHIME_LOW), oldRipple(OLD_FIELDS[i], k))).toBeLessThan(1);
       }
-    });
-  });
-
-  it('the chord monitor’s music box', () => {
-    MONITOR_DEGREES.forEach((d, i) => {
-      expect(cents(keyNote(KEY, d, TINE_LOW), 523.25 * 2 ** (OLD_MONITOR[i] / 12))).toBeLessThan(1);
     });
   });
 

@@ -27,8 +27,6 @@
 .sw-home .sw-home-purple { --field: var(--accent); --m: var(--ink); --hot: var(--paper); --soft: var(--paper); background: var(--accent); color: var(--paper); }
 .sw-home .sw-home-ink { --field: var(--ink); --m: var(--accent); --hot: var(--paper); --soft: #c9c6bf; background: var(--ink); color: var(--paper); }
 .sw-home .sw-home-purple .sw-home-art { --accent: var(--ink); --card-surface: var(--field); }
-/* the chord monitor's pressed keys fill white on purple, not ink: Rohan's choice */
-.sw-home .sw-home-purple .sw-home-art .swiss-chord-key { --accent: var(--paper); }
 .sw-home .sw-home-ink .sw-home-art { --accent: var(--accent-on-ink); --card-surface: var(--field); }
 html.theme-swiss .sw-home .sw-label { color: inherit; }
 /* Project drawings at this size: the strokes are thinned so they keep the hairline weight of a card instead of

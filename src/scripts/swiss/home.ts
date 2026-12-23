@@ -48,8 +48,6 @@
 export type HomeField = { open: number; reach: number | null; quiet: boolean };
 /** 'sw-home-hit', sent from a field as it starts to open: the ball meeting its checkpoint. */
 export type HomeHit = { quiet: boolean };
-/** 'sw-home-play', sent from a card's drawing as it starts to play. */
-export type HomePlay = { quiet: boolean };
 /** 'sw-home-tick', sent from a project card: the ball has lit it (`on`) or gone back above it. */
 export type HomeTick = { on: boolean; quiet: boolean };
 
@@ -68,9 +66,8 @@ const lerp = (a: number, b: number, x: number) => a + (b - a) * x;
 const onFrame = new Set<(y: number) => void>();
 let frameRaf = 0;
 const frame = () => { frameRaf = 0; const y = window.scrollY; onFrame.forEach((draw) => draw(y)); };
-let scrolledAt = -1e9; // when the page last scrolled
 const wake = () => { frameRaf ||= requestAnimationFrame(frame); };
-const onScroll = () => { scrolledAt = performance.now(); wake(); };
+const onScroll = () => wake();
 
 function initScroll(): () => void {
   if (reduce()) return () => {};
@@ -412,9 +409,6 @@ function initRows(): () => void {
   // .is-hover is the class the project drawings animate on (src/styles/swiss-cards.css and each drawing's own CSS).
   const play = (art: HTMLElement) => {
     art.classList.add('is-hover');
-    // A drawing only starts because of a scroll (the ball, coming into view, its field opening), a frame or two
-    // after it. One that starts otherwise (the page set up again, a resize) is quiet: its sounds are not wanted.
-    art.dispatchEvent(new CustomEvent<HomePlay>('sw-home-play', { bubbles: true, detail: { quiet: performance.now() - scrolledAt > 400 } }));
     // Once the class has started its transitions and animations, retime them all by one factor, so the drawing keeps its own rhythm.
     requestAnimationFrame(() => {
       const anims = art.getAnimations({ subtree: true }).filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime as number));
@@ -555,7 +549,6 @@ const stop = () => {
 const start = () => {
   stop();
   if (!document.body.classList.contains('sw-home')) return;
-  scrolledAt = -1e9; // a new page: nothing has been scrolled to yet
   cleanups = [initScroll(), initRows(), initBar()];
   window.addEventListener('scroll', onScroll, { passive: true });
 };

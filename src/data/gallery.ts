@@ -70,7 +70,7 @@ const ELSEWHERE: Record<string, HomeSectionId> = {
   'quantlab-research': 'systems',
   'datacenter-atlas': 'systems',
   'tesla-feed': 'systems',
-  soundfeel: 'audio',
+  'live-chord-monitor': 'audio',
 };
 
 export const categoryOf = (slug: string): HomeSectionId =>
@@ -89,7 +89,7 @@ export const CARD_LINES: Record<string, string> = {
   'datacenter-atlas': 'an automated pipeline that finds new and planned data centers in news and reports and maps 10,578 sites worldwide.',
   'tesla-feed': 'a data pipeline that snapshots all 10,000+ tesla supercharger sites and logs exactly what changed at each one between runs.',
   'this-website': 'my portfolio, rebuilt as an astro site with three complete themes over one source of content.', // placeholder
-  soundfeel: 'an open-source library of interface sounds for the web, each calculated in the browser at the moment it plays.',
+  'live-chord-monitor': 'names the chord you play in real time, with correct enharmonic spelling, as a signed macos app.',
 };
 
 /** A project's card line: the home sentence, else CARD_LINES, else `fallback` (its title). */

@@ -49,7 +49,7 @@ export const HOME_SECTIONS: HomeSection[] = [
     statement: 'dsp, plugins and music software',
     rows: [
       { slug: 'bqst', text: 'a mastering plugin in c++/juce with custom dsp, saturation, oversampling and a hardware-inspired interface.' },
-      { slug: 'live-chord-monitor', text: 'names the chord you play in real time, with correct enharmonic spelling, as a signed macos app.' },
+      { slug: 'soundfeel', text: 'an open-source library of interface sounds for the web, each calculated in the browser at the moment it plays.' },
     ],
   },
 ];
