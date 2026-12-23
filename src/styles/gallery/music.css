@@ -70,10 +70,11 @@ html.theme-gallery {
     transition: background-color .15s linear, color .15s linear;
   }
   & .m-pill svg { flex: none; width: 9px; height: 9px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.2; transition: translate .25s var(--out); }
-  & .m-pill:focus-visible { outline-offset: -1px; background: var(--on-mint); color: var(--mint); }
+  /* filled with the panel's dark ink, words white: the same as home's .more and .pg-btn */
+  & .m-pill:focus-visible { outline-offset: -1px; background: var(--on-mint); color: #fff; }
   & .m-pill:focus-visible svg { translate: 2px -2px; }
   @media (hover: hover) {
-    & .m-pill:hover { background: var(--on-mint); color: var(--mint); }
+    & .m-pill:hover { background: var(--on-mint); color: #fff; }
     & .m-pill:hover svg { translate: 2px -2px; }
   }
   & .m-facts { font: 300 var(--note)/1.3 var(--grot); letter-spacing: -.01em; opacity: var(--dim); text-wrap: balance; }

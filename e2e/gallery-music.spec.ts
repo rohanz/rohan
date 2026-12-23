@@ -509,3 +509,13 @@ test('gallery music, on a phone: a tapped title stops the song playing and waits
   expect(await page.evaluate(() => { const a = document.querySelectorAll('audio'); return [a[0].currentTime, a[1].paused, a[1].currentTime]; })).toEqual([0, true, 0]);
   await context.close();
 });
+
+test('a hovered pill on the music page fills with dark ink and its words are white', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('/gallery/music/');
+  const pill = page.locator('.m-pill:visible').first();
+  await pill.hover();
+  await expect(pill).toHaveCSS('color', 'rgb(255, 255, 255)');
+  const [r, g, b] = (await pill.evaluate((el) => getComputedStyle(el).backgroundColor)).match(/\d+/g)!.map(Number);
+  expect(Math.max(r, g, b), 'the fill is dark').toBeLessThan(90);
+});
