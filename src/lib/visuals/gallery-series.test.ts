@@ -81,8 +81,9 @@ describe('galleryPalette and the series colours', () => {
     // quantlab-research: every flawed method is the bad colour, the sound ones ink
     expect([p.qlf.cheat, p.qlf.ols, p.qlf.survivors]).toEqual([series[4], series[4], series[4]]);
     expect([p.qlf.honest, p.qlf.kalman, p.qlf.rsp]).toEqual([base.ink, base.ink, base.ink]);
-    // quantlab-systems: buy and sell are 1 and 2 (its red is a rejection), text on the buy block the sheet
-    expect([p.qlf.bookBuy, p.qlf.bookSell, p.qlf.onFill]).toEqual([series[0], series[1], base.sheet]);
+    // quantlab-systems: buy and sell follow the trading convention, green and red (red is also its rejection,
+    // told apart by form); text on the green buy block is ink
+    expect([p.qlf.bookBuy, p.qlf.bookSell, p.qlf.onFill]).toEqual([series[3], series[4], base.ink]);
     // quantlab-agentic: the benchmark's second series is 1
     expect(p.qla.agentComparison).toBe(series[0]);
   });
