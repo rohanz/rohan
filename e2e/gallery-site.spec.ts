@@ -17,17 +17,6 @@ test('gallery home loads indexable, with the classic canonical @smoke', async ({
   await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', /^https:\/\/www\.rohanjk\.xyz\/$/);
 });
 
-test('every gallery page is indexable, with canonical and og:url on its classic page', async ({ page }) => {
-  const { all } = projectSlugs();
-  for (const path of [...GALLERY_SECTIONS, ...all.map((slug) => `/gallery/projects/${slug}/`)]) {
-    await page.goto(path, { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('meta[name="robots"]'), path).toHaveCount(0);
-    const classic = path.replace(/^\/gallery/, '').replace(/\/$/, '') || '/';
-    const href = await page.locator('link[rel="canonical"]').getAttribute('href');
-    expect(new URL(href!).pathname.replace(/(.)\/$/, '$1'), path).toBe(classic);
-    expect(await page.locator('meta[property="og:url"]').getAttribute('content'), path).toBe(href);
-  }
-});
 
 test('gallery\'s page-not-found page stays out of search, as classic\'s does', async ({ page }) => {
   await page.goto('/gallery/404/');
@@ -41,10 +30,17 @@ test('llms.txt names gallery among the themes and lists classic URLs only', asyn
   expect(text).not.toMatch(/\]\(https:\/\/www\.rohanjk\.xyz\/gallery/);
 });
 
-test('every gallery page has a title, a description and a share card that exists at 1200x630, with its alt', async ({ page }) => {
+// One pass over every page for its head: indexable, canonical and og:url on its classic page, a title, a description,
+// and a share card that exists at 1200x630 with its alt.
+test('every gallery page is indexable, with canonical and og:url on its classic page, a title, a description and a share card', async ({ page }) => {
   const { all } = projectSlugs();
   for (const path of [...GALLERY_SECTIONS, ...all.map((slug) => `/gallery/projects/${slug}/`)]) {
     await page.goto(path, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('meta[name="robots"]'), path).toHaveCount(0);
+    const classic = path.replace(/^\/gallery/, '').replace(/\/$/, '') || '/';
+    const href = await page.locator('link[rel="canonical"]').getAttribute('href');
+    expect(new URL(href!).pathname.replace(/(.)\/$/, '$1'), path).toBe(classic);
+    expect(await page.locator('meta[property="og:url"]').getAttribute('content'), path).toBe(href);
     expect(await page.title(), path).not.toBe('');
     expect(await page.locator('meta[name="description"]').getAttribute('content'), path).toBeTruthy();
     const image = await page.locator('meta[property="og:image"]').getAttribute('content');

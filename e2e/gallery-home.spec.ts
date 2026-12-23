@@ -197,7 +197,7 @@ test.describe('desktop', () => {
     expect(await page.evaluate(() => !!document.activeElement!.closest('.stage') && !document.activeElement!.closest('[inert]'))).toBe(true);
   });
 
-  test('hovering the filled chip leaves its words the ground colour, in both palettes', async ({ page }) => {
+  test('hovering the filled chip leaves its words the ground colour, and its focus ring can be seen, in both palettes', async ({ page }) => {
     for (const palette of ['dawn', 'dusk'] as Palette[]) {
       await usePalette(page, palette);
       await open(page);
@@ -207,13 +207,7 @@ test.describe('desktop', () => {
       await chip.hover();
       await page.waitForTimeout(300); // past any colour transition
       expect(await colour()).toBe(before);
-    }
-  });
-
-  test('the chip\'s focus ring can be seen on the ground, in both palettes', async ({ page }) => {
-    for (const palette of ['dawn', 'dusk'] as Palette[]) {
-      await usePalette(page, palette);
-      await open(page);
+      await page.mouse.move(1, 1);
       await page.keyboard.press('Tab'); // keyboard modality, so :focus-visible applies
       await page.focus('.stage .chip:not(.hint)');
       const c = await page.evaluate(() => {
