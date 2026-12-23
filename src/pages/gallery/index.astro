@@ -61,6 +61,10 @@ const entriesOf = (g: number) => stops.flatMap((s) => (s.group === g && 'row' in
 // window's height); stacked from 700px, the wider of two columns; else the page less its margins. One string
 // for every copy, so the stage and the stacked copy of a painting choose the same file.
 const SIZES = '(min-width: 1101px) and (min-height: 600px) min(63vh, 40vw), (min-width: 700px) 52vw, calc(100vw - 36px)';
+// The kite on the first screen's card: the same on the stage, but stacked from 700px the card is one column and
+// the kite is limited by the window's height (measured 458-562px from 700 to 1280 wide, where 52vw asked for
+// too small a file). Both of its copies take this one, so they still choose one file.
+const KITE_SIZES = '(min-width: 1101px) and (min-height: 600px) min(63vh, 40vw), (min-width: 700px) max(48vw, min(73vw, 67vh)), calc(100vw - 36px)';
 const at = (n: number, shown: number) => Math.sign(n - shown);
 /** A stop's painting: the project's, or on the closing screen "curtain call", which leads to all the projects. */
 const painting = (s: (typeof stops)[number]) =>
@@ -77,7 +81,7 @@ const painting = (s: (typeof stops)[number]) =>
         <section class="stop" id={s.id} data-group={s.group} data-k={'k' in s ? s.k : undefined}>
           <div class="trio">
             {s.i === 0 && (
-              <div class="pic frame" data-arrive style="--i:0"><HomeCard sizes={SIZES} /></div>
+              <div class="pic frame" data-arrive style="--i:0"><HomeCard sizes={KITE_SIZES} /></div>
             )}
             {cover && s.i > 0 && <div class="leaf frame" data-cat={section?.id ?? 'ends'}><HomeCover of={of} /></div>}
             {s.i > 0 && (
@@ -104,7 +108,7 @@ const painting = (s: (typeof stops)[number]) =>
         </div>
         <div class="pic frame" data-frame="centre" data-arrive style="--i:1">
           {stops.map((s) => (s.i === 0
-            ? <HomeCard sizes={SIZES} eager at={0} />
+            ? <HomeCard sizes={KITE_SIZES} at={0} />
             : <div class="slide" data-at={at(s.i, 0)} inert><HomePainting {...painting(s)} sizes={SIZES} /></div>))}
         </div>
         <div class="leaf frame" data-frame="right" data-arrive style="--i:2">

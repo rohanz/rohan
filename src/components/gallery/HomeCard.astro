@@ -1,19 +1,20 @@
 ---
 // The gallery home page's first screen, in the middle panel: one card, the kite painting whole, then the name and
 // the hero line on its paper (home.css, "first screen"). The card is the slide itself, so on the stage it leaves
-// and arrives as one object, paper and all. `eager`: the stage's copy, the page's main picture.
+// and arrives as one object, paper and all. Both copies (stacked and the stage's) are eager with high priority,
+// though one is always hidden: the kite is the first screen's largest picture (its LCP) in every window, and the
+// two copies share `sizes`, so they choose the same file and it is fetched once.
 import GalleryPicture from './GalleryPicture.astro';
 
 interface Props {
   sizes: string;
-  eager?: boolean;
   at?: number;
 }
-const { sizes, eager = false, at } = Astro.props;
+const { sizes, at } = Astro.props;
 ---
 <div class="slide bare card" data-at={at} inert={!!at}>
   <div class="view">
-    <GalleryPicture name="kite" alt="" sizes={sizes} loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : 'auto'} />
+    <GalleryPicture name="kite" alt="" sizes={sizes} loading="eager" fetchpriority="high" />
   </div>
   <h1 class="name">rohan<br />kulshrestha</h1>
   <p class="bio">i design and build end-to-end products and ai solutions, and make music for fun.</p>

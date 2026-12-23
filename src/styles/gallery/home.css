@@ -137,8 +137,8 @@ html.theme-gallery .home {
      median of kite.jpg's outer 8px: sample again if the file changes), and its text the card ink in every
      palette. The painting is whole (fitted, never cropped) and its edges fade over a few percent, because the
      paper in the file is not perfectly even; the view reaches past the card's padding, the painting bringing
-     its own margin. Its picture has no .ph box of its own (display: contents): the preview is the image's own
-     background until it decodes. */
+     its own margin. Its picture has no .ph box of its own (display: contents): until the painting decodes the
+     card's own paper shows, which is the ground its masked edge fades into. */
   .bare { container-type: inline-size; min-width: 0; display: flex; flex-direction: column; gap: 26px; padding: 6px 0 22px; }
   .name { font: 300 21.6cqw/.84 var(--grot); letter-spacing: -.05em; margin: 14px 0 0 -.05em; }
   .bio { font: 300 clamp(20px, 4.5cqw, 27px)/1.16 var(--grot); letter-spacing: -.02em; max-width: 21em; }
@@ -147,7 +147,6 @@ html.theme-gallery .home {
   .card { background: #fbe4c4; color: var(--card-ink); --mut: var(--card-soft); padding: 22px; gap: 0; }
   .card .view { container-type: size; overflow: visible; display: grid; place-items: center; margin: -12px -12px 0; }
   .card .view img { grid-area: 1 / 1; width: min(100cqw, 150cqh); height: auto; aspect-ratio: 3 / 2; object-fit: fill;
-    background: var(--ph) center / 100% 100% no-repeat;
     mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent), linear-gradient(transparent, #000 3%, #000 97%, transparent); mask-composite: intersect; }
   .card .name { font-size: 23cqw; margin-top: 14px; }
   .card .bio { margin-top: 18px; }

@@ -497,3 +497,24 @@ test('widget containers: the piano is no tab stop around its keys, and the memo 
   await expect(memo).toHaveAttribute('tabindex', '0'); // the keyboard scrolls it
   await expect(memo).not.toHaveAttribute('aria-label');
 });
+
+test('the cover painting while it loads: its paper in its final box, then the painting over it, at every size', async ({ page }) => {
+  for (const vp of [PHONE.viewport, VIEWPORTS.desktop]) {
+    await page.setViewportSize(vp);
+    const held: { continue: () => Promise<void> }[] = [];
+    await page.route(/\.(avif|webp)(\?|$)|\/_image/, (route) => { held.push(route); });
+    await page.goto(`${url('room')}?v=${vp.width}`, { waitUntil: 'domcontentloaded' });
+    const img = page.locator('.pg-pic img[data-art]');
+    const box = () => img.evaluate((el) => { const r = el.getBoundingClientRect(); return [r.width, r.height, getComputedStyle(el).opacity, getComputedStyle(el.parentElement!).backgroundColor]; });
+    await expect(img).toHaveClass('ph-wait');
+    const before = await box();
+    expect(before[2]).toBe('0.01');
+    expect(before[3], 'the paper under the painting').toMatch(/^rgb\(2[0-9]{2}, /);
+    await page.unroute(/\.(avif|webp)(\?|$)|\/_image/);
+    for (const r of held) await r.continue().catch(() => {});
+    await expect.poll(async () => (await box())[2]).toBe('1');
+    // the same box; a derivative's whole-pixel size rounds the master's ratio, so allow a fraction of a pixel
+    const after = await box();
+    for (const k of [0, 1]) expect(Math.abs((after[k] as number) - (before[k] as number))).toBeLessThan(0.5);
+  }
+});
