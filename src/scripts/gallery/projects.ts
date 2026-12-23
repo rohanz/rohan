@@ -6,6 +6,7 @@
 
 import { sizeDashes } from './motif';
 import { inGallery } from './here';
+import { onPage } from './ready';
 
 /** Everything to undo when the page goes. */
 let teardown: (() => void)[] = [];
@@ -180,5 +181,5 @@ function clean() {
   teardown = [];
 }
 
-document.addEventListener('astro:page-load', init);
+onPage(init);
 document.addEventListener('astro:before-swap', clean);

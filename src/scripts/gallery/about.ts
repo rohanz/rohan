@@ -9,6 +9,7 @@
 
 import { sizeDashes } from './motif';
 import { inGallery } from './here';
+import { onPage } from './ready';
 
 const DESKTOP = '(min-width: 1101px) and (min-height: 600px)';
 const TURN_MS = 7000;
@@ -131,5 +132,5 @@ function clean() {
   teardown = [];
 }
 
-document.addEventListener('astro:page-load', init);
+onPage(init);
 document.addEventListener('astro:before-swap', clean);

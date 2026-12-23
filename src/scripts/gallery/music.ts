@@ -18,6 +18,7 @@ import { SPECTRUM, bandHeight, bandsFor, decodeEnvelope, type Band } from '../..
 import { sharedAudioContext } from '../../lib/audio/shared-context';
 import { VU_CALIBRATION_GAIN, VU_LAMP_FROM, vuAverage } from '../../lib/visuals/vu-face';
 import { SCOPE_PTS, SCOPE_STEP, TRAIL_FRAMES, VuChannel, drawAll, type Envelope, type Signal } from './music-draw';
+import { onPage } from './ready';
 
 type Rest = { wave: number[]; scope: number[]; corr: number };
 type Stored = { freq: number[]; lo: string; hi: string };
@@ -278,12 +279,11 @@ function init() {
   }
   /** The resting picture, drawn once; while the loop runs it draws every frame anyway. */
   function drawIdle() { if (!raf) mix(0, 0); }
-  // Window size, a change of layout. Not the face of the meters' canvas labels: it is already here at the first
-  // drawing, since astro:page-load comes after the load event, which waits for GalleryLayout's preloaded Neue
-  // Montreal Regular and Medium (checked with the fonts held back 2.5 s). Drop that preload and labels need a
-  // redraw on document.fonts (lib/visuals/font-redraw.ts).
+  // Window size, a change of layout, and the face of the meters' canvas labels: the page is set up once its HTML
+  // is parsed (ready.ts), which can be before GalleryLayout's preloaded Neue Montreal has arrived.
   const sized = new ResizeObserver(() => drawIdle());
   sized.observe(main.querySelector('.m-scopes')!);
+  on(document.fonts, 'loadingdone', () => drawIdle());
   const rows = new ResizeObserver(band); // the rows change height with the panel and when the font arrives
   rows.observe(list);
   teardown.push(() => { sized.disconnect(); rows.disconnect(); });
@@ -477,5 +477,5 @@ function init() {
 }
 
 let cleanup: (() => void) | null = null;
-document.addEventListener('astro:page-load', () => { cleanup?.(); cleanup = null; init(); });
+onPage(() => { cleanup?.(); cleanup = null; init(); });
 document.addEventListener('astro:before-swap', () => { cleanup?.(); cleanup = null; });

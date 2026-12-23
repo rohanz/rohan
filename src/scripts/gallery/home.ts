@@ -9,6 +9,7 @@
 // astro:before-swap. A change of stop is announced as `gl:stop` on document for the sound script.
 
 import { inGallery } from './here';
+import { onPage } from './ready';
 
 interface Stop {
   id: string;
@@ -298,7 +299,7 @@ function init() {
   rest();
 }
 
-document.addEventListener('astro:page-load', init);
+onPage(init);
 document.addEventListener('astro:before-swap', () => {
   for (const off of teardown) off();
   teardown = [];

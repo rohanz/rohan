@@ -10,6 +10,7 @@ import { createLightbox, wrapZoomableImages } from '../../lib/chrome/lightbox';
 import { installCopyLines } from '../../lib/chrome/copy-lines';
 import { computeActiveHeadingId } from '../../lib/chrome/toc-scrollspy';
 import { initGalleryWidgets } from '../article-widgets';
+import { onPage } from './ready';
 
 type Cleanup = () => void;
 let cleanups: Cleanup[] = [];
@@ -198,5 +199,5 @@ function cleanup() {
   }
 }
 
-document.addEventListener('astro:page-load', init);
+onPage(init);
 document.addEventListener('astro:before-swap', cleanup);

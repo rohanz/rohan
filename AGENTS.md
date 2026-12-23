@@ -736,11 +736,17 @@ never copy their data (`src/data/shared-data.test.ts` fails on a copied literal)
   built article at 1280×640. This shows in every theme. Copy lines (the
   `copy-line` commands) are exempt: they are set smaller to fit.
 - Per-page root state (snap on home and music) keys on the server-rendered
-  `html[data-page]` (`home|projects|article|music|about`), never on a class a
+  `html[data-page]` (`home|projects|article|music|about|not-found`), never on a class a
   script sets: `<html>` survives a swap with the new page's attributes.
-- Scripts: init on `astro:page-load`, clean up everything (listeners, observers,
-  timers, inline styles, classes) on `astro:before-swap`. The one exception is
-  the sound script, which lives for the visit.
+- Scripts: init through `onPage(init)` (`scripts/gallery/ready.ts`): on the
+  first load once the HTML is parsed, then on `astro:page-load` after each
+  router swap, once per page. Not on the first `astro:page-load` itself: Astro
+  fires it on the window's `load`, which waits for every eager painting, so on a
+  slow connection nothing worked until they arrived. Clean up everything
+  (listeners, observers, timers, inline styles, classes) on
+  `astro:before-swap`. The one exception is the sound script, which lives for
+  the visit. Classic and transit still init on `astro:page-load`, and so wait
+  for their images the same way.
   Every listener a gallery script puts on document or window first checks
   `inGallery()` (`scripts/gallery/here.ts`), so nothing of gallery acts if the
   router ever swaps in another theme's page.

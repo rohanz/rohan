@@ -24,6 +24,7 @@
 import type { PlayOptions } from 'soundfeel/core'; // types only: soundfeel itself is imported below, when needed
 import { inGallery } from './here';
 import { CHORDS, DEFINED, HOVER_TIERS, KEY, MATERIAL, NO_PRESS, PLAYING, TABLE, TIMING, type Go, type Sound } from '../../data/gallery-sound';
+import { onPage } from './ready';
 
 type Soundfeel = typeof import('soundfeel/core');
 
@@ -336,4 +337,4 @@ for (const type of ['click', 'keydown']) {
 }
 
 // ---- per page: a fresh page has not reached its end yet (or already has, if it is short) ----
-listen(document, 'astro:page-load', () => { ended = left() < 2; });
+onPage(() => { ended = left() < 2; });

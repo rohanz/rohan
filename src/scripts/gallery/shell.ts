@@ -6,6 +6,7 @@
 // once). Imported by Bar.astro, which is on every gallery page.
 import '../../lib/theme-switch'; // stores the theme preference when a theme link (data-theme-pref) is chosen
 import { inGallery } from './here';
+import { onPage } from './ready';
 
 const PALETTE_KEY = 'site:galleryPalette';
 const root = document.documentElement;
@@ -153,7 +154,7 @@ function cleanPage() {
 
 let turning: ReturnType<typeof setTimeout> | undefined;
 
-document.addEventListener('astro:page-load', initPage);
+onPage(initPage);
 document.addEventListener('astro:before-swap', cleanPage);
 
 // On Back and Forward the router puts the page's scroll back with a plain scrollTo between the swap and

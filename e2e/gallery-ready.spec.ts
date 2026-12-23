@@ -1,4 +1,6 @@
-// The paintings' reveal (GalleryLayout.astro) works in a browser without checkVisibility (Safari before 17.4).
+// Gallery's scripts start once the HTML is parsed (scripts/gallery/ready.ts), not at Astro's first
+// astro:page-load, which waits for the window's `load` and so for every eager painting. And the paintings'
+// reveal (GalleryLayout.astro) works in a browser without checkVisibility (Safari before 17.4).
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { VIEWPORTS } from './gallery-helpers';
 
@@ -14,6 +16,38 @@ async function holdPictures(page: Page) {
     },
   };
 }
+
+test('with the paintings held back, the theme menu opens and home\'s stage follows the scroll', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS.desktop);
+  const pictures = await holdPictures(page);
+  await page.goto('/gallery/', { waitUntil: 'domcontentloaded' });
+  await expect.poll(() => pictures.count()).toBeGreaterThan(0);
+  expect(await page.evaluate(() => document.readyState)).not.toBe('complete');
+  const menu = page.locator('button[aria-controls="theme-menu"]');
+  await menu.click();
+  await expect(menu).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('PageDown');
+  await expect.poll(() => page.evaluate(() =>
+    [...document.querySelector('.stage [data-frame="centre"]')!.children].findIndex((s) => (s as HTMLElement).dataset.at === '0'))).toBe(1);
+  expect(await page.evaluate(() => document.readyState), 'still before load').not.toBe('complete');
+  await pictures.release();
+});
+
+test('the late load event does not set a page up a second time', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS.desktop);
+  const pictures = await holdPictures(page);
+  await page.goto('/gallery/projects/', { waitUntil: 'domcontentloaded' });
+  await expect.poll(() => pictures.count()).toBeGreaterThan(0);
+  await pictures.release();
+  await page.waitForLoadState('load');
+  await page.waitForTimeout(300);
+  // a filter press changes the count once: a second set-up would answer every press twice and toggle back
+  const filter = page.locator('.pj-filters a').nth(1);
+  await filter.click();
+  await expect(filter).toHaveAttribute('aria-current', 'true');
+  await expect(page).toHaveURL(new RegExp(`${await filter.getAttribute('href')}$`));
+});
 
 test('without checkVisibility (Safari before 17.4) a painting still appears, without the fade, and nothing throws', async ({ page }) => {
   const errors: string[] = [];
