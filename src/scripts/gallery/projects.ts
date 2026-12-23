@@ -108,6 +108,15 @@ function init() {
   // The first row is fetched at once (index.astro); when the address's filter hides some of it, so are the
   // first shown.
   items.filter((li) => !li.hidden).slice(0, 3).forEach((li) => { const img = li.querySelector('img'); if (img) img.loading = 'eager'; });
+  // Look-ahead: the cards within two window heights under the window are asked for now, in reading order. The
+  // browser's own lazy margin (about 1250px on a fast connection) is under two rows at 2560 wide, so the fourth
+  // and fifth rows were only fetched once the scroll had begun and arrived as they came on screen. Two heights
+  // is a few cards on a phone, not the whole wall. A hidden (filtered out) card has no box and is not asked for.
+  const ahead = new IntersectionObserver((seen) => {
+    for (const e of seen) if (e.isIntersecting) { (e.target as HTMLImageElement).loading = 'eager'; ahead.unobserve(e.target); }
+  }, { rootMargin: '0px 0px 200% 0px' });
+  for (const img of grid.querySelectorAll<HTMLImageElement>('img[loading="lazy"]')) ahead.observe(img);
+  teardown.push(() => ahead.disconnect());
 
   // the row's height, for the cards' scroll margin (projects.css, .pj-card): it wraps in a narrow window
   const rowSize = new ResizeObserver(() => page.style.setProperty('--row-h', `${row.offsetHeight}px`));
