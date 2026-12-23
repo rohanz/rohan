@@ -488,12 +488,12 @@ test('a write-up: a copied command, and the BQST player failing to load', async 
   await wake(page);
   const play = page.locator('#bqst-audio-demo .bqst-audio-play');
   const box = page.locator('#bqst-audio-demo .bqst-audio-demo');
-  // the player fetches its takes by itself as it nears the screen: that failure is shown, not heard
-  await step(page, 'the player fails to load unasked: silent', async () => {
+  // the player fetches nothing as it nears the screen: no failure, nothing heard
+  await step(page, 'the player comes into view: silent, nothing fetched', async () => {
     await play.scrollIntoViewIfNeeded();
-    await expect(box).toHaveClass(/is-error/, { timeout: 8000 });
+    await expect(box).not.toHaveClass(/is-error/);
   }, [], { presses: true, wait: 1000 });
-  // a press retries, and that failure is heard exactly once (initGalleryWidgets sends gl:error; nothing echoes it)
+  // a press fetches, and that failure is heard exactly once (initGalleryWidgets sends gl:error; nothing echoes it)
   await step(page, 'the player cannot load after a press: the error, once (the press itself is silent)', async () => {
     await play.click();
   }, ['error error {}'], { presses: true, wait: 1500 });

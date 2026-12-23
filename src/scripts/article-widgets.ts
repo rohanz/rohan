@@ -182,9 +182,8 @@ export function initGalleryWidgets(sheet: HTMLElement, prose: HTMLElement): () =
   };
   const swapped = new MutationObserver(() => { current = readGalleryPalette(sheet); redraws.forEach((cb) => cb()); });
   swapped.observe(document.documentElement, { attributes: true, attributeFilter: ['data-palette'] });
-  // The BQST player fetches its takes by itself as it nears the screen, and a press on play after a failure
-  // retries: each failure calls onLoadError. Only a failure the visitor asked for is heard (once per press); one
-  // while it loaded unasked shows only the player's badge.
+  // The BQST player fetches its takes on a press of play, and a press after a failure retries: each failure calls
+  // onLoadError, heard once per press.
   let pressed = false;
   const onPress = (e: Event) => { if (e.target instanceof Element && e.target.closest('.bqst-audio-demo button')) pressed = true; };
   prose.addEventListener('click', onPress, true);

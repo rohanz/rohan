@@ -764,7 +764,7 @@ what only it knows:
 | Event | Sent by | `detail` | Heard as |
 |---|---|---|---|
 | `gl:stop` | home, when a change of stop begins (not when placed without animation, on load or resize) | `{ forward: boolean, opens: boolean, group: number }`: stepping down the page; the stop is in another group than the one left; its group's index | a pair: a tick at once, the stop's strike 160 ms later |
-| `gl:error` | `initGalleryWidgets` (`scripts/article-widgets.ts`), once for each press on the BQST player whose takes then fail to load (a failure while it loads unasked is shown, not heard); nothing else may echo it | `{ source: string }` | the error sound |
+| `gl:error` | `initGalleryWidgets` (`scripts/article-widgets.ts`), once for each press on the BQST player whose takes then fail to load (the player fetches them only on a press of play, in every theme); nothing else may echo it | `{ source: string }` | the error sound |
 | `sw-copied` | `lib/chrome/copy-lines.ts` (existing, shared with classic) | `{ ok: boolean }` | copy, or the error sound |
 
 Timing (by ear, to be confirmed on the router): a link to another page strikes

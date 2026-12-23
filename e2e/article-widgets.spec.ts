@@ -50,7 +50,7 @@ for (const theme of ['', '/transit', '/gallery']) {
   });
 }
 
-for (const theme of ['', '/gallery']) test(`${theme || 'classic'} BQST defers WAVs on phones, then plays and switches versions`, async ({ page }) => {
+for (const theme of ['', '/gallery']) test(`${theme || 'classic'} BQST fetches its WAVs only on a press of play, then plays and switches versions`, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const wavRequests: string[] = [];
   page.on('request', (request) => { if (/\.wav(?:\?|$)/.test(request.url())) wavRequests.push(request.url()); });
@@ -60,6 +60,13 @@ for (const theme of ['', '/gallery']) test(`${theme || 'classic'} BQST defers WA
   await expect(play).toBeAttached();
   expect(wavRequests).toEqual([]);
   await demo.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(500);
+  expect(wavRequests, 'nothing fetched on approach').toEqual([]);
+  // the takes are held back until they are fetched: the press shows the wait on the button
+  await page.route('**/assets/audio/bqst/*.wav', async (route) => { await new Promise((r) => setTimeout(r, 400)); await route.continue(); });
+  await play.click();
+  await expect(play).toHaveAttribute('aria-busy', 'true');
+  await expect(play).toHaveText('…');
   await expect.poll(() => wavRequests.length).toBe(4);
   expect(wavRequests.map((url) => new URL(url).pathname).sort()).toEqual([
     '/assets/audio/bqst/drums-bloom.wav', '/assets/audio/bqst/drums-bqst.wav', '/assets/audio/bqst/drums-clean.wav', '/assets/audio/bqst/drums-grit.wav',
@@ -77,8 +84,8 @@ for (const theme of ['', '/gallery']) test(`${theme || 'classic'} BQST defers WA
   await expect(meta).toHaveText('2.1 kHz +2.2 dB · 116 Hz +1.7 dB · Cream Drive 9.7 dB');
   const meters = demo.locator('.bqst-audio-meters');
   await expect(meters).toHaveClass(/is-bypassed/);
-  await play.click();
   await expect(play).toHaveAttribute('aria-pressed', 'true');
+  await expect(play).not.toHaveAttribute('aria-busy');
   const head = demo.locator('.bqst-audio-head');
   const before = await head.evaluate((el) => getComputedStyle(el).transform);
   await expect.poll(() => head.evaluate((el) => getComputedStyle(el).transform)).not.toBe(before);

@@ -451,6 +451,8 @@ export function initBqstAudioDemo(options: BqstAudioDemoOptions): () => void {
 
   const PLAY = '<span aria-hidden="true">▶</span>';
   const PAUSE = '<span aria-hidden="true">❚❚</span>';
+  // while the takes are fetched after the first press (aria-busy says the same to a screen reader)
+  const LOADING = '<span aria-hidden="true">…</span>';
 
   placeholder.innerHTML = `
     <div class="bqst-audio-demo">
@@ -480,6 +482,11 @@ export function initBqstAudioDemo(options: BqstAudioDemoOptions): () => void {
   const progress = root.querySelector('.bqst-audio-wave i') as HTMLElement;
   const playhead = root.querySelector<HTMLElement>('.bqst-audio-head');
   const meta = root.querySelector<HTMLElement>('.bqst-lab-meta');
+  const setLoading = (yes: boolean) => {
+    root.classList.toggle('is-loading', yes);
+    if (yes) { playButton.setAttribute('aria-busy', 'true'); playButton.innerHTML = LOADING; }
+    else { playButton.removeAttribute('aria-busy'); if (!engine.isPlaying) playButton.innerHTML = PLAY; }
+  };
 
   root.classList.add('is-ready');
 
@@ -640,20 +647,20 @@ export function initBqstAudioDemo(options: BqstAudioDemoOptions): () => void {
     },
     onReady() {
       root.classList.remove('is-error'); // a retry succeeded — clear the failure badge
-      playButton.removeAttribute('aria-busy');
+      setLoading(false);
       drawWaveform();
     },
     onLoadError() {
       root.classList.add('is-error');
-      playButton.removeAttribute('aria-busy');
+      setLoading(false);
       options.onLoadError?.();
     },
     onPlayStateChange(isPlaying) {
       requestMeterFrame();
       playButton.classList.toggle('playing', isPlaying);
       playButton.setAttribute('aria-pressed', String(isPlaying));
+      if (isPlaying) setLoading(false);
       playButton.innerHTML = isPlaying ? PAUSE : PLAY;
-      if (isPlaying) playButton.removeAttribute('aria-busy');
     },
     onVersionChange(version, previous) {
       metersBox.classList.toggle('is-bypassed', version === 'clean');
@@ -734,23 +741,16 @@ export function initBqstAudioDemo(options: BqstAudioDemoOptions): () => void {
   paintObserver?.observe(placeholder);
   drawWaveform();
 
-  // Fetch only near the demo. start() also loads, so an early play gesture and
-  // browsers without IntersectionObserver retain a direct, user-driven path.
-  const loadObserver = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver((entries) => {
-    if (!entries.some((entry) => entry.isIntersecting)) return;
-    loadObserver?.disconnect();
-    engine.load();
-  }, { rootMargin: '200px' });
-  loadObserver?.observe(placeholder);
-
+  // The takes (four WAVs, about 0.9 MB each) are fetched on the first press of play, not as the demo nears the
+  // screen: a reader who never plays it downloads none. start() loads (a retry after a failure too) and plays
+  // once they are decoded; the button shows the wait. Once loaded the takes stay, so switching stays gapless.
   const onPlayClick = () => {
     paintObserver?.disconnect();
     wavePaintable = true;
     drawWaveform();
-    loadObserver?.disconnect();
     if (engine.isPlaying) engine.pause();
     else {
-      playButton.setAttribute('aria-busy', String(!engine.isReady));
+      if (!engine.isReady) setLoading(true);
       void engine.start();
     }
   };
@@ -771,7 +771,6 @@ export function initBqstAudioDemo(options: BqstAudioDemoOptions): () => void {
     if (meterFrameId !== null) cancelAnimationFrame(meterFrameId);
     unsubscribeRedraw?.();
     paintObserver?.disconnect();
-    loadObserver?.disconnect();
     if (waveFadeId) cancelAnimationFrame(waveFadeId);
     window.removeEventListener('resize', onResize);
     playButton.removeEventListener('click', onPlayClick);
