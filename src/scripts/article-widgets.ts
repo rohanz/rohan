@@ -1,8 +1,8 @@
 // Interactive project-detail widgets for the transit, Swiss (classic) and
 // gallery article pages. Every widget lives in `src/lib/visuals/`, shared with
 // the blueprint theme; this file only picks the palette for the page's theme and
-// hands each widget its mount root, canvas policy and asset URLs. Each init
-// no-ops when its mount point is absent.
+// hands each widget its mount root, canvas policy and asset URLs. A family's
+// module is imported only when one of its mounts is on the page (FAMILIES).
 //
 // `transitPalette` / `swissPalette` / `galleryPalette` map the role tokens
 // documented in `src/lib/visuals/palette.ts`. Classic and transit start from
@@ -12,17 +12,7 @@ import { sizeCanvasWithDpr, deviceDpr } from '../lib/visuals/canvas';
 import { galleryPalette, swissPalette, transitPalette } from '../lib/visuals/themes';
 import type { VisualPalette, VisualTones } from '../lib/visuals/palette';
 import { lcmDetectChord } from '../lib/chord-engine';
-import { initBqstDspLab, initBqstAudioDemo } from '../lib/visuals/bqst-widgets';
-import { initLcmDemo } from '../lib/visuals/lcm-demo';
-import { initQlaWidgets } from '../lib/visuals/qla-widgets';
-import { initQlfWidgets } from '../lib/visuals/qlf-widgets';
-import { initQla2Widgets } from '../lib/visuals/qla2-widgets';
-import { initQlsWidgets } from '../lib/visuals/qls-widgets';
-import { initMleReplay } from '../lib/visuals/mle-replay';
-import { initRoomRun } from '../lib/visuals/room-run';
 import { createFontRedraw } from '../lib/visuals/font-redraw';
-import { initClickstreamEngine } from '../lib/visuals/clickstream-engine';
-import { initSoundfeelDemos } from '../lib/visuals/soundfeel';
 
 // The chord engine lives in `src/lib/chord-engine.ts`, shared by all three
 // themes. The colocated `article-widgets.test.ts` is the corpus guard: it pins
@@ -52,27 +42,60 @@ interface Mount {
   paletteSwitches?: boolean;
 }
 
-/** Starts every family on `o.root`; returns their clean-ups. One family that
- *  throws takes neither the page nor the others with it. */
-function startFamilies(o: Mount): Array<() => void> {
-  const { root, palette, onThemeChange } = o;
+type Start = (o: Mount) => Promise<() => void>;
+
+/** Each family: the mounts it fills (the `<div id>`s the write-ups' Markdown carries) and its module, fetched
+ *  only when one of those is on the page, so a write-up downloads the code of its own widgets and no other.
+ *  `article-widget-families.test.ts` checks every mount id in src/content/projects is listed here. */
+export const FAMILIES: Array<{ mounts: string[]; start: Start }> = [
+  { mounts: ['ss-ladder', 'ss-bins'], start: async ({ root, palette, onThemeChange }) => (await import('../lib/visuals/clickstream-engine')).initClickstreamEngine({ root, palette, onThemeChange }) },
+  { mounts: ['snd-strike', 'snd-fold'], start: async ({ root, palette, onThemeChange }) => (await import('../lib/visuals/soundfeel')).initSoundfeelDemos({ root, palette, onThemeChange, sizeCanvas }) },
+  {
+    mounts: ['bqst-eq-visual', 'bqst-transfer-visual', 'bqst-harmonics-visual', 'bqst-oversampling-visual', 'bqst-match-visual'],
+    start: async ({ root, palette, onThemeChange }) => (await import('../lib/visuals/bqst-widgets')).initBqstDspLab({ root, palette, sizeCanvas, onThemeChange }),
+  },
+  {
+    mounts: ['bqst-audio-demo'],
+    start: async (o) => (await import('../lib/visuals/bqst-widgets')).initBqstAudioDemo({ root: o.root, palette: o.palette, dpr: deviceDpr, playhead: true, onLoadError: o.onLoadError, ...(o.paletteSwitches ? { onThemeChange: o.onThemeChange } : {}) }),
+  },
+  { mounts: ['lcm-demo'], start: async ({ root }) => (await import('../lib/visuals/lcm-demo')).initLcmDemo({ root }) },
+  {
+    mounts: ['qla-compound-visual', 'qla-gate-visual', 'qla-judge-visual', 'qla-roster-visual', 'qla-quant-visual'],
+    start: async (o) => (await import('../lib/visuals/qla-widgets')).initQlaWidgets({ root: o.root, palette: o.palette, sizeCanvas, dataUrl: '/assets/data/quantlab-visual-data.json', ...(o.paletteSwitches ? { onThemeChange: o.onThemeChange } : {}) }),
+  },
+  {
+    mounts: ['qlf-lookahead-visual', 'qlf-kalman-visual', 'qlf-survivorship-visual', 'qlf-risk-visual'],
+    start: async ({ root, palette, onThemeChange }) => (await import('../lib/visuals/qlf-widgets')).initQlfWidgets({ root, palette, sizeCanvas, onThemeChange, dataUrl: '/assets/data/quantlab-fin-data.json' }),
+  },
+  {
+    mounts: ['qla2-episode', 'qla2-ladder', 'qla2-ratchet', 'qla2-bench', 'qla2-costs'],
+    start: async ({ root, palette, onThemeChange }) => (await import('../lib/visuals/qla2-widgets')).initQla2Widgets({ root, palette, onThemeChange, sizeCanvas, canvasWidth, dataUrl: '/assets/data/agentic-analyst-data.json' }),
+  },
+  {
+    mounts: ['qls-book', 'qls-audit', 'qls-books'],
+    start: async ({ root, palette, onThemeChange }) => (await import('../lib/visuals/qls-widgets')).initQlsWidgets({ root, palette, onThemeChange, sizeCanvas, canvasWidth, dataUrl: '/assets/data/quantlab-systems-data.json' }),
+  },
+  { mounts: ['mle-replay', 'mle-gate'], start: async ({ root, palette, onThemeChange }) => (await import('../lib/visuals/mle-replay')).initMleReplay({ root, palette, onThemeChange, dataUrl: '/assets/data/mle-agent-run.json' }) },
+  { mounts: ['room-arch', 'room-contract', 'room-lifecycle'], start: async ({ root, palette, onThemeChange }) => (await import('../lib/visuals/room-run')).initRoomRun({ root, palette, onThemeChange }) },
+];
+
+/** Starts every family with a mount on `o.root`, each once its module has arrived; returns one clean-up for
+ *  all of them. A module that arrives after the clean-up (the page already left) is not started. One family
+ *  that throws or fails to load takes neither the page nor the others with it. */
+function startFamilies(o: Mount): () => void {
   const offs: Array<() => void> = [];
-  for (const start of [
-    () => initClickstreamEngine({ root, palette, onThemeChange }),
-    () => initSoundfeelDemos({ root, palette, onThemeChange, sizeCanvas }),
-    () => initBqstDspLab({ root, palette, sizeCanvas, onThemeChange }),
-    () => initBqstAudioDemo({ root, palette, dpr: deviceDpr, playhead: true, onLoadError: o.onLoadError, ...(o.paletteSwitches ? { onThemeChange } : {}) }),
-    () => initLcmDemo({ root }),
-    () => initQlaWidgets({ root, palette, sizeCanvas, dataUrl: '/assets/data/quantlab-visual-data.json', ...(o.paletteSwitches ? { onThemeChange } : {}) }),
-    () => initQlfWidgets({ root, palette, sizeCanvas, onThemeChange, dataUrl: '/assets/data/quantlab-fin-data.json' }),
-    () => initQla2Widgets({ root, palette, onThemeChange, sizeCanvas, canvasWidth, dataUrl: '/assets/data/agentic-analyst-data.json' }),
-    () => initQlsWidgets({ root, palette, onThemeChange, sizeCanvas, canvasWidth, dataUrl: '/assets/data/quantlab-systems-data.json' }),
-    () => initMleReplay({ root, palette, onThemeChange, dataUrl: '/assets/data/mle-agent-run.json' }),
-    () => initRoomRun({ root, palette, onThemeChange }),
-  ]) {
-    try { offs.push(start()); } catch (e) { console.error(e); }
+  let gone = false;
+  for (const family of FAMILIES) {
+    if (!family.mounts.some((id) => o.root.querySelector(`#${id}`))) continue;
+    family.start(o).then((off) => { if (gone) off(); else offs.push(off); }).catch((e) => console.error(e));
   }
-  return offs;
+  return () => {
+    gone = true;
+    for (const off of offs.splice(0).reverse()) {
+      // the page is going: one family's failed clean-up must not stop the rest
+      try { off(); } catch (e) { console.error(e); }
+    }
+  };
 }
 
 // Swiss exposes the chart roles as CSS custom properties for its widget CSS.
@@ -99,7 +122,7 @@ export function initWidgets() {
 
   const fonts = createFontRedraw();
   cleanups.push(fonts.cleanup);
-  cleanups.push(...startFamilies({ root: document, palette, onThemeChange: fonts.onThemeChange }));
+  cleanups.push(startFamilies({ root: document, palette, onThemeChange: fonts.onThemeChange }));
 }
 
 export function cleanupWidgets() {
@@ -165,7 +188,7 @@ export function initGalleryWidgets(sheet: HTMLElement, prose: HTMLElement): () =
   let pressed = false;
   const onPress = (e: Event) => { if (e.target instanceof Element && e.target.closest('.bqst-audio-demo button')) pressed = true; };
   prose.addEventListener('click', onPress, true);
-  const offs = startFamilies({
+  const stop = startFamilies({
     root: prose,
     palette: () => current,
     onThemeChange,
@@ -177,10 +200,7 @@ export function initGalleryWidgets(sheet: HTMLElement, prose: HTMLElement): () =
     },
   });
   return () => {
-    for (const off of offs.reverse()) {
-      // the page is going: one family's failed clean-up must not stop the rest
-      try { off(); } catch (e) { console.error(e); }
-    }
+    stop();
     swapped.disconnect();
     prose.removeEventListener('click', onPress, true);
     redraws.clear();
