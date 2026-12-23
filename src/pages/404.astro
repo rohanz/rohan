@@ -7,6 +7,15 @@ import SwissLayout from '../layouts/SwissLayout.astro';
     params.set('p', location.pathname);
     location.replace('/blueprint/?' + params + location.hash);
   }
+  // Pages serves this one file for every missing address: gallery's go to its own page (pages/gallery/404.astro),
+  // with the address asked for in ?p. This runs before <html>, so the page is hidden first (the later <html> tag
+  // does not replace a style already set): classic's page never shows.
+  if (location.pathname.startsWith('/gallery/')) {
+    document.documentElement.style.visibility = 'hidden';
+    const params = new URLSearchParams(location.search);
+    params.set('p', location.pathname);
+    location.replace('/gallery/404/?' + params + location.hash);
+  }
 </script>
 
 <SwissLayout

@@ -233,6 +233,11 @@ page (`src/pages/404.astro`), whose inline script bounces to
 `/blueprint/?p=<path>`; the app's decoder (in `themes/blueprint/index.html`)
 restores the URL. Keep that pair intact.
 
+A missing `/gallery/...` address takes the same file; its script hides the page
+before `<html>` and replaces the address with `/gallery/404/?p=<path>`
+(`src/pages/gallery/404.astro`, gallery-styled, its link to `/gallery/`), which
+puts the asked-for address back in the bar. `e2e/gallery-404.spec.ts`.
+
 ## Local dev & preview
 
 - Astro app: `npm run dev`. Blueprint alone: `npm run dev` inside
@@ -663,7 +668,7 @@ imported by another theme, and gallery imports no other theme's stylesheet.
 
 | What | Where |
 |---|---|
-| Routes | `src/pages/gallery/{index,about,music}.astro`, `src/pages/gallery/projects/{index,[slug]}.astro` |
+| Routes | `src/pages/gallery/{index,about,music,404}.astro`, `src/pages/gallery/projects/{index,[slug]}.astro` |
 | Layout | `src/layouts/GalleryLayout.astro` (`<html class="theme-gallery" data-page>`) |
 | Components | `src/components/gallery/*.astro` |
 | Styles | `src/styles/gallery/*.css`, every rule under `html.theme-gallery` |
