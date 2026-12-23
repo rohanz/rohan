@@ -140,3 +140,13 @@ test('no gallery page links an unlisted write-up, or a page outside gallery othe
     }
   }
 });
+
+test('the paintings\' masters are not shipped: dist/_astro holds only their sized variants', () => {
+  // art.ts reads a master's size through `clone`; reading a field directly makes astro:assets copy the
+  // original (24 JPGs, about 15 MB, none linked). hero.jpg is still copied: no page shows it (it is only the
+  // fallback paper colour, sampled by sharp), and astro:assets deletes an unused original only when it made
+  // sized variants of it.
+  const masters = readdirSync('src/assets/gallery/art').map((f) => f.replace(/\.jpg$/, ''));
+  const shipped = readdirSync('dist/_astro').filter((f) => f.endsWith('.jpg')).map((f) => f.split('.')[0]);
+  expect(shipped.filter((n) => masters.includes(n) && n !== 'hero')).toEqual([]);
+});

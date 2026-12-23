@@ -65,7 +65,11 @@ const cache = new Map<string, Promise<Art>>();
 async function build(name: string): Promise<Art> {
   const { getImage } = await import('astro:assets');
   const master = (await MASTERS[`../../assets/gallery/art/${name}.jpg`]()).default;
-  const widths = widthsFor(master.width);
+  // Read through `clone`: astro:assets ships a master to dist/_astro as soon as any of its fields is read in the
+  // build (it counts that as the page using the original), and nothing links the masters (about 15 MB).
+  // `clone` is its unmarked copy; getImage below makes only the sized variants.
+  const { width, height } = (master as ImageMetadata & { clone: ImageMetadata }).clone;
+  const widths = widthsFor(width);
   const [avif, webp, paper] = await Promise.all([
     getImage({ src: master, widths, format: 'avif', quality: AVIF_QUALITY }),
     getImage({ src: master, widths, format: 'webp', quality: WEBP_QUALITY }),
@@ -74,8 +78,8 @@ async function build(name: string): Promise<Art> {
   const largest = webp.srcSet.values.at(-1);
   return {
     name,
-    width: master.width,
-    height: master.height,
+    width,
+    height,
     paper,
     avifSrcset: avif.srcSet.attribute,
     webpSrcset: webp.srcSet.attribute,
