@@ -194,6 +194,30 @@ for (const palette of PALETTES) {
   }
 }
 
+for (const [name, device] of [['portrait', PHONE], ['landscape', PHONE_LANDSCAPE]] as const) {
+  test(`on an iPhone 13 ${name} the filters are one line, and the chosen one is scrolled into it`, async ({ browser }) => {
+    const { defaultBrowserType: _, ...options } = device;
+    const context = await browser.newContext(options);
+    const page = await context.newPage();
+    const row = page.locator('.pj-filters');
+    const check = async (at: string) => {
+      const seen = await row.evaluate((el) => {
+        const box = el.getBoundingClientRect(), word = el.querySelector('[aria-current]')!.getBoundingClientRect();
+        return { height: box.height, inside: word.left >= box.left && word.right <= box.right };
+      });
+      expect(seen.inside, at).toBe(true);
+      expect(seen.height, 'one line').toBeLessThan(50);
+    };
+    // opened with a filter in the address, then the last filter chosen on the open page (a hash change)
+    await open(page, '#finance');
+    await check('#finance');
+    await page.evaluate(() => { location.hash = document.querySelector<HTMLAnchorElement>('.pj-filters a:last-child')!.hash; });
+    await expect(row.locator('a').last()).toHaveAttribute('aria-current', 'true');
+    await check('the last filter');
+    await context.close();
+  });
+}
+
 test('arrived at by the router the page works, and after leaving it a hash change raises no error', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));

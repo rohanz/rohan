@@ -105,5 +105,6 @@ html.theme-gallery .pp-prose {
     & .qla-roster-grip:focus-visible { outline: none; }
   }
   @media (hover: hover) { & #qla-roster-visual .qla-roster-grip:hover::before { width: 100%; border-color: var(--sheet-ink); } }
-  @media (pointer: coarse) { & #qla-roster-visual .qla-roster-grip { height: 28px; } & #qla-roster-visual .qla-roster-select { min-height: 44px; } }
+  /* 16px at least: iOS Safari zooms the page into a form control whose text is smaller, and leaves it zoomed */
+  @media (pointer: coarse) { & #qla-roster-visual .qla-roster-grip { height: 28px; } & #qla-roster-visual .qla-roster-select { min-height: 44px; font-size: max(16px, 1em); } }
 }

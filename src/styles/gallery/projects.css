@@ -52,7 +52,9 @@ html.theme-gallery {
     margin: -1px calc(var(--gap) * -1) calc(var(--gap) - 8px); padding: 1px var(--gap) 8px;
     background: var(--ground); color: var(--ink);
   }
-  @media (max-width: 700px) { /* a phone: one line, scrolled sideways */
+  /* a phone: one line, scrolled sideways (the script brings the chosen word into view). A phone on its side too:
+     wrapped there, the row was two lines pinned over a 390px tall window, with 25px tall targets. */
+  @media (max-width: 700px), (max-height: 500px) and (pointer: coarse) {
     & .pj .pj-filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-block: 0; margin-inline: calc(var(--m) * -1); padding-inline: var(--m); }
     /* each word a 40px tall target for a finger (it was 25px); the row's own padding moved into the links, so
        the row is as tall as before */

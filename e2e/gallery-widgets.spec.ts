@@ -136,6 +136,19 @@ for (const [name, options] of SIZES) {
   });
 }
 
+test('on a phone every text control is set at 16px at least (iOS Safari zooms into a smaller one)', async ({ browser }) => {
+  const context = await browser.newContext({ ...PHONE });
+  const page = await context.newPage();
+  for (const [slug, ids] of ARTICLES) {
+    await open(page, slug, ids);
+    const small = await page.locator('[data-prose] :is(select, textarea, input:not([type=range], [type=checkbox], [type=radio]))').evaluateAll((els) => els
+      .filter((el) => el.getClientRects().length && parseFloat(getComputedStyle(el).fontSize) < 16)
+      .map((el) => `${el.tagName.toLowerCase()}.${el.className}: ${getComputedStyle(el).fontSize}`));
+    expect(small, slug).toEqual([]);
+  }
+  await context.close();
+});
+
 test('a BQST player whose takes fail to load tells the sound script (gl:error)', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS.desktop);
   await page.route('**/assets/audio/bqst/**', (route) => route.abort());

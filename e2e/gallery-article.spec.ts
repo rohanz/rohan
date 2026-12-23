@@ -193,6 +193,52 @@ test('on a phone a table scrolls in its own box from the first paint: the page n
   await context.close();
 });
 
+test.describe('on a phone', () => {
+  const { defaultBrowserType: _, ...phone } = PHONE;
+  test.use(phone);
+
+  test('the details panel is as tall as its words, with or without a placing or buttons', async ({ page }) => {
+    // the desktop panel's three equal rows left an empty band over the description here
+    for (const slug of ['bqst', 'tesla-feed', 'careersphere']) {
+      await page.goto(url(slug));
+      const { top, bottom } = await page.locator('.pp-words').evaluate((panel) => {
+        const box = panel.getBoundingClientRect(), cs = getComputedStyle(panel);
+        const rows = [...panel.children].filter((c) => getComputedStyle(c).display !== 'none').map((c) => c.getBoundingClientRect());
+        return { top: rows[0].top - box.top - parseFloat(cs.paddingTop), bottom: box.bottom - parseFloat(cs.paddingBottom) - rows.at(-1)!.bottom };
+      });
+      expect(Math.abs(top), `${slug}: room over the first row`).toBeLessThanOrEqual(1);
+      expect(Math.abs(bottom), `${slug}: room under the last row`).toBeLessThanOrEqual(1);
+    }
+  });
+
+  test('the contents are a list of 44px rows, and the ways on are left to the blocks at the end', async ({ page }) => {
+    await page.goto(url('room'));
+    const rows = await page.locator('.pp-toc a:visible').evaluateAll((links) => links.map((a) => a.getBoundingClientRect()));
+    expect(rows.length).toBeGreaterThan(3);
+    for (const [i, row] of rows.entries()) {
+      expect(row.height, `row ${i}`).toBeGreaterThanOrEqual(44);
+      if (i) expect(row.top, `row ${i} under the one before`).toBeGreaterThanOrEqual(rows[i - 1].bottom - 1);
+    }
+    await expect(page.locator('.pp-step')).toBeHidden();
+    await expect(page.locator('.pp-ends a')).toHaveCount(3);
+  });
+
+  test('a table that scrolls is shaded at its edge, and copy lines are set at the code size with a 44px button', async ({ page }) => {
+    await page.goto(url('room'));
+    await page.evaluate(() => document.fonts.ready);
+    const sizes = await page.evaluate(() => ({
+      code: parseFloat(getComputedStyle(document.querySelector('[data-prose] pre.astro-code')!).fontSize),
+      lines: [...document.querySelectorAll('[data-prose] .copy-line pre')].map((pre) => parseFloat(getComputedStyle(pre).fontSize)),
+      buttons: [...document.querySelectorAll('[data-prose] .copy-line-btn')].map((b) => b.getBoundingClientRect().height),
+    }));
+    expect(sizes.lines.length).toBe(2);
+    for (const size of sizes.lines) expect(size).toBeCloseTo(sizes.code, 1);
+    for (const height of sizes.buttons) expect(height).toBeGreaterThanOrEqual(44);
+    await page.goto(url('careersphere'));
+    expect(await page.locator('[data-prose] .pp-table').first().evaluate((box) => getComputedStyle(box).backgroundImage)).toContain('radial-gradient');
+  });
+});
+
 test('no code box scrolls sideways at 1280 x 640 or wider, in any built article', async ({ page }) => {
   for (const viewport of [VIEWPORTS.laptop, VIEWPORTS.wide]) {
     await page.setViewportSize(viewport);
