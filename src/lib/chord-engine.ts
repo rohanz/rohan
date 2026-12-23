@@ -22,8 +22,9 @@
 // any of those, so porting them would be dead code. Everything else —
 // templates, scoring, alteration ordering, spelling — is meant to match the
 // app exactly. `chord-engine.test.ts` (colocated) pins this module's output
-// against a golden fixture captured from the pre-refactor classic fork, and
-// each theme's own colocated corpus test pins it against the app's corpus.
+// against a golden fixture captured from the pre-refactor classic fork,
+// `src/scripts/chord-engine-corpus.test.ts` against the app's corpus, and
+// `src/scripts/chord-forks-parity.test.ts` holds each theme's import to it.
 
 export const LCM_NAMES_SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const LCM_LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
@@ -335,7 +336,7 @@ function lcmCompareCandidates(a: LcmCandidate, b: LcmCandidate) {
 
 /**
  * Detect chords from a set of MIDI notes. Slash inversions, sharp spelling.
- * Exported for the colocated `article-widgets.test.ts`, the drift guard described above.
+ * Pinned by the corpus and parity tests described above.
  */
 export function lcmDetectChord(activeNotes: number[]): { primary: LcmCandidate | null; alternatives: LcmCandidate[] } {
   const pcs = Array.from(new Set(activeNotes.map(lcmPc))).sort((a, b) => a - b);

@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { lcmDetectChord } from '../lib/chord-engine';
 
-// Corpus guard for the canonical chord engine, preserved from the retired classic adapter.
+// Corpus guard for the shared chord engine (src/lib/chord-engine.ts), once, for every theme: each expectation is
+// live-chord-monitor's own expected name for the voicing. The themes' re-exports are held to this engine by
+// `chord-forks-parity.test.ts`, so a theme copy of this corpus would pin nothing more (they were removed, Dec 2026).
 //
 // The two DELIBERATE reductions, which are not drift:
 //   - sharps only: no flat-key preference and no enharmonic root respelling, so the app's `Eb6` for

@@ -15,9 +15,8 @@ import { lcmDetectChord } from '../lib/chord-engine';
 import { createFontRedraw } from '../lib/visuals/font-redraw';
 
 // The chord engine lives in `src/lib/chord-engine.ts`, shared by every
-// theme. The colocated `article-widgets.test.ts` is the corpus guard: it pins
-// the shared engine's output against the app's own corpus expectations for
-// this theme's import path.
+// theme. `chord-forks-parity.test.ts` holds this re-export to it; the engine's
+// own corpus is pinned once, in `chord-engine-corpus.test.ts`.
 export { lcmDetectChord };
 
 let PALETTE: VisualPalette = transitPalette;
@@ -217,8 +216,8 @@ export function initGalleryWidgets(sheet: HTMLElement, prose: HTMLElement): () =
   };
 }
 
-// Guarded so the module can be imported outside a browser — the colocated
-// chord-engine test loads this file under Node, where `document` does not exist.
+// Guarded so the module can be imported outside a browser — the chord parity
+// test loads this file under Node, where `document` does not exist.
 if (typeof document !== 'undefined') {
   document.addEventListener('astro:page-load', initWidgets);
   document.addEventListener('astro:before-swap', cleanupWidgets);

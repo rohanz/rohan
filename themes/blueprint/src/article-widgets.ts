@@ -39,8 +39,8 @@ import { initQlsWidgets } from '../../../src/lib/visuals/qls-widgets';
 import { initMleReplay } from '../../../src/lib/visuals/mle-replay';
 import { initRoomRun } from '../../../src/lib/visuals/room-run';
 
-// The colocated `article-widgets.test.ts` pins the shared chord engine against
-// the app's corpus through this theme's import path.
+// `src/scripts/chord-forks-parity.test.ts` holds this re-export to the shared
+// chord engine.
 export { lcmDetectChord };
 
 const palette = () => PALETTE;
