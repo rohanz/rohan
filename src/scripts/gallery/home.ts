@@ -81,7 +81,7 @@ function init() {
   const frame = (name: string) => [...stage.querySelector(`[data-frame="${name}"]`)!.children] as HTMLElement[];
   const lefts = frame('left'), slides = frame('centre'), rights = frame('right');
   const rows = [...stage.querySelectorAll<HTMLElement>('.dish[data-row]')];
-  const fill = stage.querySelector<HTMLElement>('.rail i')!;
+  const rail = stage.querySelector<HTMLElement>('.rail')!;
   let active = -1;
 
   function place(els: HTMLElement[], to: number, from: number) {
@@ -105,8 +105,9 @@ function init() {
     const was = active;
     active = next;
     stage.classList.toggle('still', instant);
-    // The rail's line is drawn to this stop at the panels' pace (home.css, .rail i::after).
-    fill.style.setProperty('--p', String(next / last));
+    // The rail's line is drawn to this stop at the panels' pace, and its ticks inked as it reaches them
+    // (home.css, .rail).
+    rail.style.setProperty('--p', String(next / last));
     stage.classList.toggle('at-top', next === 0);
     // A step to another category moves all three panels a beat apart; within one, only two move, together.
     stage.style.setProperty('--beat', to.group === from.group ? '0ms' : '70ms');

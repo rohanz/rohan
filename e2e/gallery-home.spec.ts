@@ -297,6 +297,29 @@ test.describe('desktop', () => {
     expect(lens.join()).toBe('2,3,4,5,6,7,8,9');
   });
 
+  test('rail ticks: faint (the track\'s colour) until the line reaches them, then the ink', async ({ browser }) => {
+    for (const palette of ['dawn', 'dusk'] as Palette[]) {
+      const context = await browser.newContext({ viewport: DESKTOP });
+      const page = await context.newPage();
+      await usePalette(page, palette);
+      await open(page);
+      // each tick's colour by its alpha: the track's (.22) or the ink's (1); it is the ink mixed with transparent
+      const ticks = () => page.evaluate(() => {
+        const alpha = (c: string) => +(c.match(/\/\s*([\d.]+)\)$/)?.[1] ?? 1);
+        const rail = document.querySelector('.stage .rail')!;
+        const track = alpha(getComputedStyle(rail.querySelector('i')!).backgroundColor);
+        return [...rail.querySelectorAll('a')].map((a) => {
+          const k = alpha(getComputedStyle(a, '::before').backgroundColor);
+          return Math.abs(k - track) < .01 ? 'faint' : k > .99 ? 'ink' : String(k);
+        });
+      });
+      expect((await ticks()).join(), `${palette}, first stop`).toBe(['ink', ...Array(9).fill('faint')].join());
+      await jumpTo(page, 3, 1200);
+      expect((await ticks()).join(), `${palette}, stop 3`).toBe([...Array(4).fill('ink'), ...Array(6).fill('faint')].join());
+      await context.close();
+    }
+  });
+
   test('rail under reduced motion: at the new stop at once', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await open(page);

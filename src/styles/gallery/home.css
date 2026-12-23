@@ -282,12 +282,21 @@ html.theme-gallery .home {
     .rail i { position: absolute; inset: 0 auto 0 0; width: 2px; background: color-mix(in srgb, currentColor 22%, transparent); }
     .rail i::after { content: ""; position: absolute; inset: 0 -1px 0 0; background: currentColor; scale: 1 var(--p, 0); transform-origin: 0 0; transition: scale var(--t) var(--ease); }
     /* placed at once on load and resize (.still), and under reduced motion */
-    .stage.still .rail i::after { transition: none; }
-    @media (prefers-reduced-motion: reduce) { .rail i::after { transition: none; } }
+    .stage.still .rail i::after, .stage.still .rail a::before { transition: none; }
+    @media (prefers-reduced-motion: reduce) { .stage .rail i::after, .stage .rail a::before { transition: none; } }
     /* A tick per stop at --i (0 to 1), 14px tall to be pressed, wholly inside the rail's height: the bars end
        exactly at its edges, and a tick centred on an edge lost half its thickness under them. */
     .rail a { position: absolute; left: 0; top: calc(var(--i) * (100% - 2px) - 6px); width: 14px; height: 14px; }
-    .rail a::before { content: ""; position: absolute; left: 0; top: 6px; width: 8px; height: 2px; background: currentColor; }
+    /* A tick is the track's faint colour until the line reaches it, then the ink, fading over the line's own
+       time, so the stops ahead do not look reached. --r is 1 once the line (--p) is at or past the tick (--i);
+       the .001 takes up --i's rounding to four places, and a tick ahead is at least 1/9 away. (No fade under
+       .still or reduced motion: above, with the line's.) */
+    .rail a::before {
+      --r: clamp(0, (var(--p, 0) - var(--i) + .001) * 1e6, 1);
+      content: ""; position: absolute; left: 0; top: 6px; width: 8px; height: 2px;
+      background: color-mix(in srgb, currentColor calc(22% + 78% * var(--r)), transparent);
+      transition: background-color var(--t) var(--ease);
+    }
     .rail a.long::before { width: 14px; }
     .rail a::after { content: ""; position: absolute; inset: -5px; } /* a 24px target */
 
