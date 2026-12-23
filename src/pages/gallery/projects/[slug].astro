@@ -80,6 +80,7 @@ const longest = Math.max(...name.split(' ').map((w) => w.length));
 // The drawn arrows (no arrow glyphs): out of the site, left, right.
 const OUT = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 8.5 8.5 1.5M3 1.5h5.5V7"/></svg>';
 const LEFT = '<svg class="pg-arrow" viewBox="0 0 10 10" aria-hidden="true"><path d="M9.4 5H1M4.9 1.5 1.4 5l3.5 3.5"/></svg>';
+const DOWN = '<svg class="pg-arrow" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.2 5 6.7l3.5-3.5"/></svg>';
 const RIGHT = '<svg class="pg-arrow" viewBox="0 0 10 10" aria-hidden="true"><path d="M.6 5h8.4M5.1 1.5 8.6 5 5.1 8.5"/></svg>';
 ---
 <GalleryLayout title={`${data.barTitle ? `${data.barTitle} · ` : ''}${data.title} - rohan.jk`} description={data.summary} page="article" ogImage={projectOgImage(project.id)}>
@@ -128,11 +129,18 @@ const RIGHT = '<svg class="pg-arrow" viewBox="0 0 10 10" aria-hidden="true"><pat
     <section class="pp-sheet" aria-label="Write-up">
       <div class="pp-side">
         {sections.length > 0 && (
-          <nav class="pp-toc" id="toc" aria-label="Sections of this write-up">
-            <i class="pp-toc-band" aria-hidden="true"></i>
-            {sections.map((h) => <a href={`#${h.slug}`} class={h.depth === 3 ? 'sub' : undefined}>{h.text}</a>)}
-          </nav>
+          <details class="pp-contents" open>
+            <summary>contents<span class="pp-contents-n">{sections.filter((h) => h.depth === 2).length}</span><Fragment set:html={DOWN} /></summary>
+            <nav class="pp-toc" id="toc" aria-label="Sections of this write-up">
+              <i class="pp-toc-band" aria-hidden="true"></i>
+              {sections.map((h) => <a href={`#${h.slug}`} class={h.depth === 3 ? 'sub' : undefined}>{h.text}</a>)}
+            </nav>
+          </details>
         )}
+        {/* Stacked (a phone, a tablet) the contents start closed. Shut here, before the first paint, so the list does
+            not show and then fold away; the open attribute stays in the HTML for a page without scripts. Beside the
+            text it is always open and its summary is not shown (article.css; article.ts keeps it so on a resize). */}
+        <script is:inline>(function (d) { if (d instanceof HTMLDetailsElement && matchMedia('(max-width: 1100.98px), (max-height: 599.98px)').matches) d.open = false; })(document.currentScript.previousElementSibling);</script>
         <nav class="pp-step" aria-label="Previous and next project">
           {ends[0] && <a href={`/gallery/projects/${ends[0].slug}`}><Fragment set:html={LEFT} />{ends[0].name}</a>}
           {ends[1] && <a href={`/gallery/projects/${ends[1].slug}`}>{ends[1].name}<Fragment set:html={RIGHT} /></a>}

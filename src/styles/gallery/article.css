@@ -70,15 +70,29 @@ html.theme-gallery {
   .pp-step a { display: inline-flex; align-items: center; gap: 7px; padding-bottom: 2px; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; }
   .pp-step a:focus-visible { background-size: 100% 1px; }
   @media (hover: hover) { .pp-step a:hover { background-size: 100% 1px; } }
-  /* Stacked (a phone, a tablet): the contents are a plain list, one section to a row between hairlines, each row a
-     44px target. A wrapping run of grey words was hard to read as a list and to hit (22px rows). The ways on are
-     left to the blocks at the page's end (.pp-ends: previous, all projects, next), which say the same; here, at
-     the top, they were a second small row that wrapped. */
+  /* The contents sit in a <details>: beside the text it is always open (article.ts) and its summary is not shown,
+     so the list is as it was. */
+  .pp-contents > summary { display: none; }
+  /* Stacked (a phone, a tablet): the contents fold into one "contents" row with the number of sections, closed at
+     first (the page and article.ts shut it), so the first heading is not a screen down; a tap opens the list in
+     place and choosing a section shuts it again. Open, it is a plain list, one section to a row between hairlines,
+     each row a 44px target. The ways on are left to the blocks at the page's end (.pp-ends: previous, all
+     projects, next), which say the same; here, at the top, they were a second small row that wrapped. */
   @media (max-width: 1100.98px), (max-height: 599.98px) {
-    .pp-toc { display: block; border-top: 1px solid var(--rule); }
+    .pp-contents > summary {
+      display: flex; align-items: center; gap: 10px; min-height: 44px; list-style: none; cursor: pointer;
+      border-block: 1px solid var(--rule); color: var(--sheet-ink);
+    }
+    .pp-contents > summary::-webkit-details-marker { display: none; }
+    .pp-contents > summary:focus-visible { outline: 2px solid var(--sheet-ink); outline-offset: 2px; }
+    .pp-contents-n { color: var(--soft); font-size: .9em; }
+    .pp-contents > summary .pg-arrow { margin-left: auto; width: 11px; height: 11px; transition: rotate .25s var(--out); }
+    .pp-contents[open] > summary .pg-arrow { rotate: 180deg; }
+    .pp-toc { display: block; }
     .pp-toc a:not(.sub) { display: block; padding: 11px 0; border-bottom: 1px solid var(--rule); }
     .pp-step { display: none; }
   }
+  @media (prefers-reduced-motion: reduce) { .pp-contents > summary .pg-arrow { transition: none; } }
 
   /* ================= the article ================= */
   /* Every size in the write-up is in em of --fs, the body size, which grows with the window on desktop. One

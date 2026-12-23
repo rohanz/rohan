@@ -56,6 +56,18 @@ html.theme-gallery {
      wrapped there, the row was two lines pinned over a 390px tall window, with 25px tall targets. */
   @media (max-width: 700px), (max-height: 500px) and (pointer: coarse) {
     & .pj .pj-filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-block: 0; margin-inline: calc(var(--m) * -1); padding-inline: var(--m); }
+    /* a soft shade at an edge where more words are hidden, so the row reads as one that scrolls: the shades stay
+       at the row's edges (scroll), and a band of the ground at each end of the words (local) covers its shade once
+       that end is in view. Drawn under the words, so it never covers one. */
+    & .pj .pj-filters {
+      --shade: color-mix(in srgb, var(--ink) 16%, transparent);
+      background:
+        linear-gradient(to right, var(--ground) 40%, transparent) left / 28px 100% no-repeat local,
+        linear-gradient(to left, var(--ground) 40%, transparent) right / 28px 100% no-repeat local,
+        radial-gradient(farthest-side at 0 50%, var(--shade), transparent) left / 12px 100% no-repeat scroll,
+        radial-gradient(farthest-side at 100% 50%, var(--shade), transparent) right / 12px 100% no-repeat scroll,
+        var(--ground);
+    }
     /* each word a 40px tall target for a finger (it was 25px); the row's own padding moved into the links, so
        the row is as tall as before */
     & .pj .pj-filters a { padding-block: 10px; }
