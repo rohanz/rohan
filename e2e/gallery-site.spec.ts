@@ -4,24 +4,41 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { GALLERY_SECTIONS, projectSlugs, usePalette } from './gallery-helpers';
 
-test('gallery home loads hidden from search, with the classic canonical @smoke', async ({ page }) => {
+// Gallery is a visible theme under the policy transit follows: indexable (no robots meta), but its canonical and
+// og:url are the classic page and the sitemap lists classic only (theme-switch.spec.ts), so it never competes
+// with classic. Its own titles and share cards stay.
+test('gallery home loads indexable, with the classic canonical @smoke', async ({ page }) => {
   const response = await page.goto('/gallery/');
   expect(response?.status()).toBe(200);
   await expect(page.locator('html')).toHaveClass(/\btheme-gallery\b/);
   await expect(page.locator('html')).toHaveAttribute('data-page', 'home');
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex,nofollow');
+  await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /^https:\/\/www\.rohanjk\.xyz\/$/);
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', /^https:\/\/www\.rohanjk\.xyz\/$/);
 });
 
-test('every gallery page is noindex and canonical to its classic page', async ({ page }) => {
+test('every gallery page is indexable, with canonical and og:url on its classic page', async ({ page }) => {
   const { all } = projectSlugs();
   for (const path of [...GALLERY_SECTIONS, ...all.map((slug) => `/gallery/projects/${slug}/`)]) {
     await page.goto(path, { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('meta[name="robots"]'), path).toHaveAttribute('content', 'noindex,nofollow');
+    await expect(page.locator('meta[name="robots"]'), path).toHaveCount(0);
     const classic = path.replace(/^\/gallery/, '').replace(/\/$/, '') || '/';
     const href = await page.locator('link[rel="canonical"]').getAttribute('href');
     expect(new URL(href!).pathname.replace(/(.)\/$/, '$1'), path).toBe(classic);
+    expect(await page.locator('meta[property="og:url"]').getAttribute('content'), path).toBe(href);
   }
+});
+
+test('gallery\'s page-not-found page stays out of search, as classic\'s does', async ({ page }) => {
+  await page.goto('/gallery/404/');
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex,nofollow');
+});
+
+test('llms.txt names gallery among the themes and lists classic URLs only', async ({ request }) => {
+  const text = await (await request.get('/llms.txt')).text();
+  expect(text).toContain('four visual themes');
+  expect(text).toContain('/gallery/');
+  expect(text).not.toMatch(/\]\(https:\/\/www\.rohanjk\.xyz\/gallery/);
 });
 
 test('every gallery page has a title, a description and a share card that exists at 1200x630, with its alt', async ({ page }) => {

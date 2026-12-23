@@ -1,11 +1,11 @@
 ---
 // gallery's "page not found". GitHub Pages serves one 404 file (pages/404.astro, classic's), so that page sends a
 // /gallery/... address here before it paints, with the address asked for in ?p; this page puts that address
-// back in the address bar. It is not in the sitemap (astro.config's allowlist) and, like every gallery page,
-// noindex. Styles below, under html.theme-gallery like all of gallery's.
+// back in the address bar. It is not in the sitemap (astro.config's allowlist) and, like classic's, noindex.
+// Styles below, under html.theme-gallery like all of gallery's.
 import GalleryLayout from '../../layouts/GalleryLayout.astro';
 ---
-<GalleryLayout title="page not found - rohan.jk" description="The page you were looking for does not exist." page="not-found">
+<GalleryLayout title="page not found - rohan.jk" description="The page you were looking for does not exist." page="not-found" noindex>
   <section class="pg nf" aria-labelledby="nf-title">
     <div class="pn" data-cat="ends">
       <p class="nf-code" aria-hidden="true">404</p>

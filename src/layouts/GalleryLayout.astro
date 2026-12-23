@@ -20,9 +20,12 @@ interface Props {
    *  class a script sets. */
   page: GalleryPage;
   ogImage?: string;
+  /** Kept out of search, as classic's (SwissLayout's) is: only the page-not-found page. */
+  noindex?: boolean;
 }
-const { title, description, page, ogImage } = Astro.props;
-// Canonical is the classic URL of the same page, as transit's is: gallery is another look at the same pages.
+const { title, description, page, ogImage, noindex = false } = Astro.props;
+// Canonical (and og:url) is the classic URL of the same page, as transit's is: gallery is another look at the same
+// pages, so it is indexable but never competes with classic, and the sitemap (astro.config.mjs) lists classic only.
 const canonicalPath = Astro.url.pathname.replace(/^\/gallery(?=\/|$)/, '') || '/';
 const canonical = new URL(canonicalPath, Astro.site).href;
 const ogAbs = new URL(ogImage ?? '/assets/images/og/gallery/site.png', Astro.site).href;
@@ -33,8 +36,7 @@ const ogAbs = new URL(ogImage ?? '/assets/images/og/gallery/site.png', Astro.sit
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    {/* Hidden until it is linked from the other themes (stage 2 of its release removes this). */}
-    <meta name="robots" content="noindex,nofollow" />
+    {noindex && <meta name="robots" content="noindex,nofollow" />}
     <meta name="author" content="rohan.jk" />
     <link rel="canonical" href={canonical} />
 
