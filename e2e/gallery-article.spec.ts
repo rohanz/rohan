@@ -430,6 +430,15 @@ for (const palette of PALETTES) {
   });
 }
 
+test('a printed write-up is the content alone: no menu bar repeated over the text, no bottom bar, no copy buttons', async ({ page }) => {
+  await page.goto(url('room'));
+  await page.emulateMedia({ media: 'print' });
+  for (const chrome of ['.gl-skip', '.bar', '.sitefoot', '.copy-line-btn']) {
+    expect(await page.locator(chrome).first().evaluate((el) => getComputedStyle(el).display), chrome).toBe('none');
+  }
+  await expect(page.locator('[data-prose] h2').first()).toBeVisible();
+});
+
 test('a picture opens large and closes on a key, giving the focus back', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS.desktop);
   await page.goto(url('careersphere'));

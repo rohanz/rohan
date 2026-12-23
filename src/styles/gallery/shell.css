@@ -259,3 +259,11 @@ html.theme-gallery {
   }
 }
 @keyframes gl-theme-open { from { opacity: 0; translate: 0 4px; } }
+
+/* ================= print =================
+   A printed page is the content alone: the menu bar is fixed, so it repeated over the text at the top of every
+   sheet, and the bottom bar's switches, the skip link and the copy buttons (an icon drawn as a background,
+   which browsers leave out of print) do nothing on paper. */
+@media print {
+  html.theme-gallery :is(.gl-skip, .bar, .sitefoot, .copy-line-btn) { display: none !important; }
+}
