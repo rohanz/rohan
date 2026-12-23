@@ -24,6 +24,21 @@ test('every gallery page is noindex and canonical to its classic page', async ({
   }
 });
 
+test('every gallery page has a title, a description and a share card that exists at 1200x630, with its alt', async ({ page }) => {
+  const { all } = projectSlugs();
+  for (const path of [...GALLERY_SECTIONS, ...all.map((slug) => `/gallery/projects/${slug}/`)]) {
+    await page.goto(path, { waitUntil: 'domcontentloaded' });
+    expect(await page.title(), path).not.toBe('');
+    expect(await page.locator('meta[name="description"]').getAttribute('content'), path).toBeTruthy();
+    const image = await page.locator('meta[property="og:image"]').getAttribute('content');
+    expect(await page.locator('meta[name="twitter:image"]').getAttribute('content'), path).toBe(image);
+    expect(await page.locator('meta[property="og:image:alt"]').getAttribute('content'), path).toBeTruthy();
+    // the card is a committed PNG in public/: its IHDR holds the size the meta tags claim
+    const png = readFileSync(`public${new URL(image!).pathname}`);
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)], `${path} ${image}`).toEqual([1200, 630]);
+  }
+});
+
 test('the palette is dawn by default and the stored one otherwise, also after a ClientRouter swap', async ({ page }) => {
   await page.goto('/gallery/');
   await expect(page.locator('html')).toHaveAttribute('data-palette', 'dawn');
