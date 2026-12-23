@@ -95,12 +95,13 @@ html.theme-gallery .home {
   .more svg { transition: translate .25s var(--out); }
   .more:focus-visible { outline-offset: -1px; } /* inside: the row's box clips anything outside it */
   .more:focus-visible svg { translate: 3px 0; }
-  /* an outlined pill fills with its own ink on hover and focus, its words taking the colour behind it */
+  /* an outlined pill fills with its own ink on hover and focus, its words white as on .pg-btn (--leaf-ink is dark in
+     both palettes). Not the panel's colour: mid-scroll that is a blend, and the words went muddy (Rohan). */
   .more { transition: background-color .15s linear, color .15s linear; }
-  .more:focus-visible { background: var(--leaf-ink, var(--ink)); color: var(--leaf, var(--ground)); }
+  .more:focus-visible { background: var(--leaf-ink, var(--ink)); color: #fff; }
   @media (hover: hover) {
     .more:hover svg { translate: 3px 0; }
-    .more:hover { background: var(--leaf-ink, var(--ink)); color: var(--leaf, var(--ground)); border-color: var(--leaf-ink, var(--ink)); }
+    .more:hover { background: var(--leaf-ink, var(--ink)); color: #fff; border-color: var(--leaf-ink, var(--ink)); }
   }
   /* A closed row's pill is hidden only once the row's text has finished fading (--t): flipped at once, it
      vanished while the words round it still faded. home.ts makes a closing row's folded parts inert at once, so

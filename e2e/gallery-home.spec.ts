@@ -930,3 +930,18 @@ test.describe('paintings while they load', () => {
     await on.close();
   });
 });
+
+// White, not the panel's colour: mid-scroll the panel is a blend of two and the words went muddy.
+test('a hovered "more" pill fills with dark ink and its words are white, in both palettes', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  for (const palette of ['dawn', 'dusk']) {
+    await page.addInitScript((p) => localStorage.setItem('site:galleryPalette', p), palette);
+    await open(page);
+    await jumpTo(page, 1);
+    const more = page.locator('.stage .dish.is-open .more:visible').first();
+    await more.hover();
+    await expect(more, palette).toHaveCSS('color', 'rgb(255, 255, 255)');
+    const [r, g, b] = (await more.evaluate((el) => getComputedStyle(el).backgroundColor)).match(/\d+/g)!.map(Number);
+    expect(Math.max(r, g, b), `${palette}: the fill is dark`).toBeLessThan(90);
+  }
+});
