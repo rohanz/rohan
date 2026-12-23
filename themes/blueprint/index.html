@@ -145,9 +145,11 @@
     #menu .menu-row.soon { opacity: 0.45; cursor: default; }
     #menu .menu-row.soon:hover { background: transparent; color: inherit; }
     #labels { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
-    /* Cross-document view transition: theme hops to classic/transit cross-fade
-       where supported (pairs with the same rule on the Astro pages). */
-    @view-transition { navigation: auto; }
+    /* No cross-document view transition, as on the Astro pages (AGENTS.md, "Native
+       cross-document transitions are disabled"): with this shell opting in alone,
+       Chromium 149 left the page a theme link arrived at with a transition that never
+       ended, so it drew no frames (classic, transit and gallery alike). */
+    @view-transition { navigation: none; }
     /* Boot veil: covers the popping-in of UI/scene while the app builds its
        world, then fades out — arriving from another theme cross-fades onto
        cream, and blueprint reveals itself smoothly once ready. */
