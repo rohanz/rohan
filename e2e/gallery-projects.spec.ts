@@ -218,6 +218,30 @@ for (const [name, device] of [['portrait', PHONE], ['landscape', PHONE_LANDSCAPE
   });
 }
 
+test('on a phone the filter row is shaded at an edge only while more words are hidden past it', async ({ browser }) => {
+  const { defaultBrowserType: _, ...options } = PHONE;
+  const context = await browser.newContext(options);
+  const page = await context.newPage();
+  await open(page, '');
+  const row = page.locator('.pj-filters');
+  await row.evaluate((el) => el.scrollIntoView({ block: 'nearest' }));
+  // a strip 6px wide at each edge of the row: the shade is drawn under the words, so these strips are ground
+  // and shade only (the row's padding is wider than them)
+  const strip = async (side: 'left' | 'right') => {
+    const box = (await row.boundingBox())!;
+    return page.screenshot({ clip: { x: side === 'left' ? box.x : box.x + box.width - 6, y: box.y, width: 6, height: box.height } });
+  };
+  const to = (f: number) => row.evaluate((el, f) => { el.scrollLeft = (el.scrollWidth - el.clientWidth) * f; }, f);
+  await to(0);
+  const startLeft = await strip('left'), startRight = await strip('right');
+  await to(1);
+  const endLeft = await strip('left'), endRight = await strip('right');
+  expect(startLeft.equals(endRight), 'no shade at an end that is in view').toBe(true);
+  expect(startRight.equals(startLeft), 'a shade where words are hidden (at the start, on the right)').toBe(false);
+  expect(endLeft.equals(endRight), 'a shade where words are hidden (at the end, on the left)').toBe(false);
+  await context.close();
+});
+
 test('arrived at by the router the page works, and after leaving it a hash change raises no error', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
