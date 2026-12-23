@@ -136,7 +136,9 @@ function glossary(prose: HTMLElement) {
  *  tall phone screenshot no wider than 360px (the live site's rule; 1.3 is its test for a portrait picture). */
 function pictures(prose: HTMLElement) {
   const box = createLightbox({ overlayClassName: 'gl-lightbox', hintText: 'close' });
-  const unwrap = wrapZoomableImages(prose, box, { wrapperClassName: 'pp-zoom', hintAttr: 'click to expand' });
+  // the chip under a picture names the gesture: a tap on a touch screen (its button's name is "Expand image")
+  const verb = matchMedia('(pointer: coarse)').matches ? 'tap' : 'click';
+  const unwrap = wrapZoomableImages(prose, box, { wrapperClassName: 'pp-zoom', hintAttr: `${verb} to expand` });
   prose.querySelectorAll<HTMLElement>('.pp-zoom').forEach((zoom) => {
     const img = zoom.querySelector('img');
     const w = Number(img?.getAttribute('width'));

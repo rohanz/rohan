@@ -193,6 +193,12 @@ test('on a phone a table scrolls in its own box from the first paint: the page n
   await context.close();
 });
 
+test('beside the text a picture chip says click', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS.desktop);
+  await page.goto(url('bqst'));
+  await expect(page.locator('[data-prose] button.pp-zoom').first()).toHaveAttribute('data-hint', 'click to expand');
+});
+
 test.describe('on a phone', () => {
   const { defaultBrowserType: _, ...phone } = PHONE;
   test.use(phone);
@@ -221,6 +227,13 @@ test.describe('on a phone', () => {
     }
     await expect(page.locator('.pp-step')).toBeHidden();
     await expect(page.locator('.pp-ends a')).toHaveCount(3);
+  });
+
+  test('a picture chip says tap on a touch screen', async ({ page }) => {
+    await page.goto(url('careersphere'));
+    const zoom = page.locator('[data-prose] button.pp-zoom').first();
+    await expect(zoom).toHaveAttribute('data-hint', 'tap to expand');
+    await expect(zoom).toHaveAttribute('aria-label', /^Expand image/);
   });
 
   test('a table that scrolls is shaded at its edge, and copy lines are set at the code size with a 44px button', async ({ page }) => {
