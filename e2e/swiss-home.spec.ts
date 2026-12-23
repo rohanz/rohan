@@ -940,3 +940,15 @@ test('a pen press on a section link plays tap and fold together at release', asy
   await page.waitForTimeout(800);
   expect(sf.played).toEqual(['tap', 'fold']);
 });
+
+// With four themes the switch has a divider at its middle, on the page's centre line: the two must be one line.
+test('the home theme switch\'s middle divider sits on the centre line', async ({ page }) => {
+  await page.setViewportSize({ width: 1512, height: 800 });
+  await page.goto('/');
+  const off = await page.evaluate(() => {
+    const second = document.querySelector('.sw-home-switch .sw-themes > :nth-child(2)')!.getBoundingClientRect();
+    const path = document.querySelector('.sw-home-end .sw-home-path')!.getBoundingClientRect();
+    return second.right - 0.5 - (path.left + path.width / 2); // the divider is the cell's 1px right border
+  });
+  expect(Math.abs(off)).toBeLessThan(0.1);
+});

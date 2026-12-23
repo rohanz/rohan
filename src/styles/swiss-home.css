@@ -171,7 +171,10 @@ html.theme-swiss .sw-home .sw-home-socials a:is(:active, :focus-visible) { backg
    It sits in the middle of the foot, on the centre line: opaque and above the line, so the line passes behind it.
    The selectors outrank the layout's own .sw-themes row. Phones and touch leave it out (here and in swiss.css). */
 .sw-home .sw-home-switch { position: relative; z-index: 1; display: flex; justify-content: center; margin-top: 2.5rem; }
-html.theme-swiss .sw-home-switch .sw-themes { display: grid; grid-template-columns: repeat(4, minmax(7.5rem, auto)); gap: 0; width: max-content; max-width: 100%; border: 1px solid var(--hair); background: var(--paper); }
+html.theme-swiss .sw-home-switch .sw-themes { display: grid; grid-template-columns: repeat(4, minmax(7.5rem, auto)); gap: 0; width: max-content; max-width: 100%; border: 1px solid var(--hair); background: var(--paper);
+  /* Four cells put a divider on the page's centre line (.sw-home-path, centred on --sx). The divider is the
+     second cell's right border, which ends at the centre, so the block sits half a pixel right to centre it. */
+  translate: .5px 0; }
 html.theme-swiss .sw-home-switch .sw-themes > * { display: flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: .5rem 1rem; border-right: 1px solid var(--hair); transition: background var(--dur-fade) ease, color var(--dur-fade) ease; }
 html.theme-swiss .sw-home-switch .sw-themes > :last-child { border-right: 0; }
 html.theme-swiss .sw-home-switch .sw-themes > a::after { content: none; } /* the cell fills instead of underlining */
