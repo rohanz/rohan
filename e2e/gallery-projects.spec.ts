@@ -37,7 +37,7 @@ test('every listed project has a card, in the collection order, and no unlisted 
   const order = (slug: string) => (parseFrontmatter(readFileSync(`src/content/projects/${slug}.md`, 'utf8')).frontmatter as { order: number }).order;
   expect(slugs).toEqual([...listed].sort((a, b) => order(a) - order(b)));
   // each card links its write-up; paintings below the first row are lazy
-  for (const slug of slugs) await expect(page.locator(`.pj-item[data-slug="${slug}"] .pj-card`)).toHaveAttribute('href', `/gallery/projects/${slug}`);
+  for (const slug of slugs) await expect(page.locator(`.pj-item[data-slug="${slug}"] .pj-card`)).toHaveAttribute('href', `/gallery/projects/${slug}/`);
   const loading = await page.$$eval('.pj-item img', (imgs) => imgs.map((img) => (img as HTMLImageElement).loading));
   expect(loading.slice(0, 3).every((l) => l === 'eager')).toBe(true);
   expect(loading.slice(3).every((l) => l === 'lazy')).toBe(true);

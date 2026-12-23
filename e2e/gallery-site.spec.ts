@@ -61,6 +61,21 @@ test('in forced colours the current page, the chosen palette, the current song a
   expect(look.triangle[1]).toBe('rgba(0, 0, 0, 0)'); // the triangle's slanted sides stay transparent
 });
 
+test('every same-site page link gallery builds ends in a slash (GitHub Pages answers the bare address with a 301)', () => {
+  const { all } = projectSlugs();
+  const bare: string[] = [];
+  for (const path of [...GALLERY_SECTIONS, ...all.map((slug) => `/gallery/projects/${slug}/`)]) {
+    const html = readFileSync(`dist${path}index.html`, 'utf8');
+    for (const [, href] of html.matchAll(/<a\b[^>]*\shref="([^"]+)"/g)) {
+      const url = new URL(href, `https://www.rohanjk.xyz${path}`);
+      if (url.origin !== 'https://www.rohanjk.xyz' || href.startsWith('#')) continue;
+      if (/\.[a-z0-9]+$/i.test(url.pathname) || url.pathname.startsWith('/blueprint/')) continue; // files; blueprint's ?p= entry
+      if (!url.pathname.endsWith('/')) bare.push(`${path} -> ${href}`);
+    }
+  }
+  expect(bare).toEqual([]);
+});
+
 test('the palette is dawn by default and the stored one otherwise, also after a ClientRouter swap', async ({ page }) => {
   await page.goto('/gallery/');
   await expect(page.locator('html')).toHaveAttribute('data-palette', 'dawn');

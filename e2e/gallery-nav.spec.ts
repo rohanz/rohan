@@ -279,11 +279,11 @@ test.describe('theme menu', () => {
   const slug = projectSlugs().listed[0];
   const enc = (p: string) => `/blueprint/?p=${encodeURIComponent(p)}`;
   const cases: Array<[string, string, string, string]> = [
-    ['/gallery/', '/', '/transit', enc('/blueprint')],
-    ['/gallery/projects/', '/projects', '/transit/projects', enc('/blueprint/projects')],
-    [`/gallery/projects/${slug}/`, `/projects/${slug}`, `/transit/projects/${slug}`, enc(`/blueprint/projects/${slug}`)],
-    ['/gallery/music/', '/music', '/transit/music', enc('/blueprint/music')],
-    ['/gallery/about/', '/about', '/transit/about', enc('/blueprint/about')],
+    ['/gallery/', '/', '/transit/', enc('/blueprint')],
+    ['/gallery/projects/', '/projects/', '/transit/projects/', enc('/blueprint/projects')],
+    [`/gallery/projects/${slug}/`, `/projects/${slug}/`, `/transit/projects/${slug}/`, enc(`/blueprint/projects/${slug}`)],
+    ['/gallery/music/', '/music/', '/transit/music/', enc('/blueprint/music')],
+    ['/gallery/about/', '/about/', '/transit/about/', enc('/blueprint/about')],
   ];
 
   for (const [path, classic, transit, blueprint] of cases) {

@@ -4,13 +4,13 @@ import { galleryPages, galleryProseLinks } from './prose-links';
 const pages = galleryPages(['bqst', 'quantlab-analyst']);
 
 describe('galleryProseLinks', () => {
-  it('points a link to another write-up at its gallery page, keeping attributes, query and fragment', () => {
+  it('points a link to another write-up at its gallery page (with the trailing slash Pages would redirect to), keeping attributes, query and fragment', () => {
     expect(galleryProseLinks('<a class="x" href="/projects/bqst#cream">BQST</a>', pages))
-      .toBe('<a class="x" href="/gallery/projects/bqst#cream">BQST</a>');
+      .toBe('<a class="x" href="/gallery/projects/bqst/#cream">BQST</a>');
     expect(galleryProseLinks('<a href="/projects/quantlab-analyst/?a=1">x</a>', pages))
-      .toBe('<a href="/gallery/projects/quantlab-analyst?a=1">x</a>');
+      .toBe('<a href="/gallery/projects/quantlab-analyst/?a=1">x</a>');
     expect(galleryProseLinks('<a href="/">home</a> <a href="/music">m</a>', pages))
-      .toBe('<a href="/gallery">home</a> <a href="/gallery/music">m</a>');
+      .toBe('<a href="/gallery/">home</a> <a href="/gallery/music/">m</a>');
   });
 
   it('gives a same-site link with no gallery page a full page load, and leaves its URL', () => {

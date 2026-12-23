@@ -70,7 +70,7 @@ const SIZES = '(min-width: 1101px) and (min-height: 600px) 24vw, 50vw';
       <ol class="pj-grid">
         {cards.map((c, k) => (
           <li class="pj-item" style={`--k:${k}`} data-slug={c.slug} data-filters={c.filters}>
-            <a class="pj-card" href={`/gallery/projects/${c.slug}`}>
+            <a class="pj-card" href={`/gallery/projects/${c.slug}/`}>
               <span class="painting pg-art" style={`--paper:${c.paper}`} data-cat={c.cat}>
                 {c.painting
                   ? <GalleryPicture name={c.painting} alt="" sizes={SIZES} loading={k < FIRST_ROW ? 'eager' : 'lazy'} plate />

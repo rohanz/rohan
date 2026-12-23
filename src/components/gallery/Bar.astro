@@ -34,10 +34,10 @@ const off = page === 'home';
   })();
 </script>
 <header class:list={['bar', { 'is-off': off }]} inert={off} transition:persist="gl-bar">
-  <a href="/gallery" aria-current={page === 'home' ? 'page' : undefined}>rohan.jk</a>
+  <a href="/gallery/" aria-current={page === 'home' ? 'page' : undefined}>rohan.jk</a>
   <div class="bar-end">
     <nav aria-label="Main">
-      {SECTIONS.map((s) => <a href={`/gallery/${s}`} aria-current={currentOf(s)}>{s}</a>)}
+      {SECTIONS.map((s) => <a href={`/gallery/${s}/`} aria-current={currentOf(s)}>{s}</a>)}
     </nav>
     {/* The sound switch: markup and state only. The sound script owns it: it reads and sets aria-pressed (both
         labels sit in one cell and the pressed state shows one, so pressing moves nothing). data-sound-toggle is

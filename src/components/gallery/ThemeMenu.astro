@@ -12,9 +12,11 @@
 import { blueprintEntryFor, defaultPathFor, transitPathFor } from '../../lib/theme-paths';
 
 const path = Astro.url.pathname;
+// With the trailing slash: GitHub Pages answers the bare address of a page with a 301 to it.
+const slashed = (p: string) => (p.endsWith('/') ? p : `${p}/`);
 const others = [
-  { theme: 'classic', href: defaultPathFor(path), pref: 'default' },
-  { theme: 'transit', href: transitPathFor(path), pref: 'transit' },
+  { theme: 'classic', href: slashed(defaultPathFor(path)), pref: 'default' },
+  { theme: 'transit', href: slashed(transitPathFor(path)), pref: 'transit' },
   { theme: 'blueprint', href: blueprintEntryFor(path), pref: 'blueprint' },
 ];
 ---

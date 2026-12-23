@@ -142,8 +142,8 @@ const RIGHT = '<svg class="pg-arrow" viewBox="0 0 10 10" aria-hidden="true"><pat
             text it is always open and its summary is not shown (article.css; article.ts keeps it so on a resize). */}
         <script is:inline>(function (d) { if (d instanceof HTMLDetailsElement && matchMedia('(max-width: 1100.98px), (max-height: 599.98px)').matches) d.open = false; })(document.currentScript.previousElementSibling);</script>
         <nav class="pp-step" aria-label="Previous and next project">
-          {ends[0] && <a href={`/gallery/projects/${ends[0].slug}`}><Fragment set:html={LEFT} />{ends[0].name}</a>}
-          {ends[1] && <a href={`/gallery/projects/${ends[1].slug}`}>{ends[1].name}<Fragment set:html={RIGHT} /></a>}
+          {ends[0] && <a href={`/gallery/projects/${ends[0].slug}/`}><Fragment set:html={LEFT} />{ends[0].name}</a>}
+          {ends[1] && <a href={`/gallery/projects/${ends[1].slug}/`}>{ends[1].name}<Fragment set:html={RIGHT} /></a>}
           <a href="/gallery/projects/">all projects</a>
         </nav>
       </div>
@@ -155,9 +155,9 @@ const RIGHT = '<svg class="pg-arrow" viewBox="0 0 10 10" aria-hidden="true"><pat
     {/* The blocks at the very end: after a long article they are a clear end. The first and last listed project
         have one neighbour; the empty cell keeps "all projects" in the middle. */}
     <nav class="pp-ends" aria-label="Other projects">
-      {ends[0] ? <a class="pn pp-end" data-cat={ends[0].cat} href={`/gallery/projects/${ends[0].slug}`}><span>previous</span><span class="pg-name">{ends[0].name}</span></a> : <span class="pp-end-none"></span>}
+      {ends[0] ? <a class="pn pp-end" data-cat={ends[0].cat} href={`/gallery/projects/${ends[0].slug}/`}><span>previous</span><span class="pg-name">{ends[0].name}</span></a> : <span class="pp-end-none"></span>}
       <a class="pp-all" href="/gallery/projects/"><span>back to</span><span class="pg-name">all projects</span></a>
-      {ends[1] ? <a class="pn pp-end" data-cat={ends[1].cat} href={`/gallery/projects/${ends[1].slug}`}><span>next</span><span class="pg-name">{ends[1].name}</span></a> : <span class="pp-end-none"></span>}
+      {ends[1] ? <a class="pn pp-end" data-cat={ends[1].cat} href={`/gallery/projects/${ends[1].slug}/`}><span>next</span><span class="pg-name">{ends[1].name}</span></a> : <span class="pp-end-none"></span>}
     </nav>
   </div>
   <script>

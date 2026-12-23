@@ -24,7 +24,7 @@ export function galleryProseLinks(html: string, pages: Set<string>): string {
     const [whole, path, rest] = href;
     if (/^\/gallery(?=\/|$)/.test(path)) return tag;
     const to = galleryPathFor(path).replace(/(.)\/$/, '$1');
-    if (!ANOTHER_THEME.test(path) && pages.has(to)) return tag.replace(whole, ` href="${to}${rest}"`);
+    if (!ANOTHER_THEME.test(path) && pages.has(to)) return tag.replace(whole, ` href="${to}/${rest}"`); // with its slash: Pages redirects the bare one
     return /\sdata-astro-reload\b/.test(tag) ? tag : tag.replace(/^<a\b/, '<a data-astro-reload');
   });
 }

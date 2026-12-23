@@ -139,7 +139,7 @@ test.describe('desktop', () => {
       expect(await at(page)).toEqual({ shown: want, page: want, path: HOME });
     }
     const href = await page.locator('.stage .layer[data-at="0"] .dish.is-open .dish-name a').getAttribute('href');
-    expect(href).toMatch(/^\/gallery\/projects\/[a-z-]+$/);
+    expect(href).toMatch(/^\/gallery\/projects\/[a-z-]+\/$/); // with its slash: Pages redirects the bare address
     await page.locator('.stage .layer[data-at="0"] .dish.is-open .dish-name a').click();
     await page.waitForURL((u) => u.pathname === href);
   });
