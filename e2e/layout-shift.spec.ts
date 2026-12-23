@@ -273,13 +273,6 @@ test.describe('CLS budget — prefers-reduced-motion', () => {
 
 for (const path of ['/projects/bqst', '/transit/projects/bqst']) {
   test(`article reserves widget space on ${path} @smoke`, async ({ page }) => {
-    // KNOWN BUG (Dec 2026), open: on transit each BQST widget's root (.bqst-lab, .bqst-audio-demo: margin-top
-    // 25.6px) collapses its margin through its mount, so the article grows 94px when the six widgets mount,
-    // after paint. Whether this test sees 94px or 48px depends on whether a -48px change at `load` (the asset
-    // strip) lands before or inside the sample, so until the fix it passes or fails by timing: skipped, not
-    // marked as failing. It passed before because the analytics script, fetched from the internet, held `load`
-    // back. Fix the CSS (e.g. the mount as `display: flow-root`, its reserved height to match), then delete this.
-    test.fixme(path.startsWith('/transit'), 'transit widget margins collapse through their mounts (see comment)');
     await instrument(page, ['.article'], SETTLE_MS, true);
     await loadAndSettle(page, path);
     const r = (await readRects(page))['.article'];

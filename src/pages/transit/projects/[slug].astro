@@ -309,6 +309,15 @@ const sections = firstH2 === -1 ? [] : h2h3.slice(firstH2);
   .article :global(#qlf-survivorship-visual:empty) { min-height: 606px; }
   .article :global(#qlf-risk-visual:empty) { min-height: 784px; }
   .article :global(#lcm-demo:empty) { min-height: 346px; }
+  /* The reservation carries the widget root's own margins too (.bqst-lab and .bqst-audio-demo 1.6rem 0 2rem,
+     .qla-visual 1.4rem 0 2rem, .lcm-demo 1.5rem 0 .5rem): the mount has no padding or border, so the root's
+     margins collapse through it once it arrives, and an empty mount without them grew the article by up to 18px
+     a widget after paint (94px on BQST, Dec 2026; e2e/layout-shift.spec.ts). Classic reserves its BQST margins the
+     same way (swiss-widgets.css). Margins, not `display: flow-root`: flow-root would keep the root's margins
+     inside the mount, so they would stop collapsing with the paragraph's and every gap would widen. */
+  .article :global(:is(#bqst-eq-visual, #bqst-transfer-visual, #bqst-harmonics-visual, #bqst-match-visual, #bqst-oversampling-visual, #bqst-audio-demo):empty) { margin: 1.6rem 0 2rem; }
+  .article :global(:is(#qla-compound-visual, #qla-gate-visual, #qla-judge-visual, #qla-quant-visual, #qla-roster-visual, #qlf-lookahead-visual, #qlf-kalman-visual, #qlf-survivorship-visual, #qlf-risk-visual):empty) { margin: 1.4rem 0 2rem; }
+  .article :global(#lcm-demo:empty) { margin: 1.5rem 0 0.5rem; }
   .article :global(a:not(.try-it-btn):not(.support-btn)) { color: var(--line-projects); }
   .article :global(table) { border-collapse: collapse; width: 100%; margin: 1.5rem 0; font-size: 0.92rem; }
   .article :global(th), .article :global(td) { border: 1px solid rgba(0,0,0,0.12); padding: 0.5rem 0.7rem; text-align: left; }
