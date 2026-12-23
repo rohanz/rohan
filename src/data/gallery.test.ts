@@ -21,11 +21,9 @@ const projects = readdirSync(dir)
   .filter((f) => f.endsWith('.md'))
   .map((f) => ({ slug: f.slice(0, -3), unlisted: /^unlisted:\s*true\s*$/m.test(readFileSync(`${dir}/${f}`, 'utf8')) }));
 const listed = projects.filter((p) => !p.unlisted);
-// soundfeel is unlisted on the site but has a painting and line here; it is in every list below.
-const withPainting = projects.filter((p) => !p.unlisted || p.slug === 'soundfeel');
 
 describe('gallery data', () => {
-  it.each(withPainting)('$slug has a painting, a title, a category and a card line', ({ slug }) => {
+  it.each(listed)('$slug has a painting, a title, a category and a card line', ({ slug }) => {
     const painting = paintingOf(slug);
     expect(painting).toBe(slug);
     expect(ART_NAMES).toContain(painting);
@@ -33,11 +31,6 @@ describe('gallery data', () => {
     expect(plateOf(painting)).toMatch(/^“.+”$/);
     expect(categoryOf(slug)).toBeTruthy();
     expect(cardLine(slug, '')).not.toBe('');
-  });
-
-  it('keeps every listed project in the lists above', () => {
-    expect(listed.length).toBeGreaterThan(0);
-    expect(listed.every((p) => withPainting.includes(p))).toBe(true);
   });
 
   it('owns no card line the home page already has, and none for an unknown project', () => {

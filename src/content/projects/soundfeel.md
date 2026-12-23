@@ -4,7 +4,6 @@ barTitle: "soundfeel"
 summary: "soundfeel is a small open-source library of interface sounds for the web: clicks, switches, chimes and swells, each calculated in the browser at the moment it plays, from a model of a small object being struck. No audio files. This is how a sound is made, what is in the library, and how it grew out of this site's own sounds."
 image: /assets/images/projects/website/banner.webp
 order: 16
-unlisted: true
 technologies:
   - TypeScript
   - Web Audio API
