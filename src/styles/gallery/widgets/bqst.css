@@ -188,4 +188,7 @@ html.theme-gallery .pp-prose {
 html.theme-gallery[data-palette="dusk"] .pp-prose {
   & .bqst-audio-meters { --vu-hot: var(--c); }
   & .bqst-audio-wave i { background: color-mix(in srgb, var(--c) 22%, transparent); }
+  /* A chain block is also a .gloss-term: article.css inks an idle dusk term dark for its colour fill, which a
+     block does not have, so its words vanished on the dark sheet (1.1:1). An idle block keeps the sheet's ink. */
+  & .bqst-chain .bqst-chain-block:not(:hover, :focus-visible, [aria-describedby]) { color: var(--sheet-ink); }
 }
