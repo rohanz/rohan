@@ -10,19 +10,18 @@
 // - a rocker when the ball lights a project card, which is also when that
 //   card's drawing starts; the same rocker, lower and softer, when the ball
 //   goes back above it.
-// - the music box on the chord monitor's keys, as its drawing presses them.
 //
 // The pads are soundfeel's `pad()`, which keeps itself silent while sound is off or the visitor is away. soundfeel
 // turns down any sound repeated within 90 ms of itself, so in a very fast scroll the ripple notes come out softer.
 //
 // home.ts tells this script what happens, by events on the page: 'sw-home-field'
 // (how far a field is open and its ripple drawn), 'sw-home-hit' (a field starts
-// to open) and 'sw-home-tick' (a card is lit or unlit) and 'sw-home-play' (a card's drawing starts); this script asks for the
+// to open) and 'sw-home-tick' (a card is lit or unlit); this script asks for the
 // fields' current state once, with 'sw-home-ask'. No drawn state is read off the
 // page, and neither script depends on which of them starts first.
 import type { PadHandle } from 'soundfeel/core';
-import { FIELDS, MONITOR_DEGREES, PAD_THRESHOLD, rippleDegree } from '../../data/soundfeel';
-import type { HomeField, HomeHit, HomePlay, HomeTick } from './home';
+import { FIELDS, PAD_THRESHOLD, rippleDegree } from '../../data/soundfeel';
+import type { HomeField, HomeHit, HomeTick } from './home';
 import { onLoaded, playRole, soundfeel } from './sound';
 
 const RINGS = 14; // ripple rings per field, and their spacing in the drawing's units (RIPPLES in index.astro)
@@ -92,26 +91,6 @@ function init(): () => void {
   document.addEventListener('sw-home-tick', (e) => {
     const { on: lit, quiet } = (e as CustomEvent<HomeTick>).detail;
     if (!quiet) playRole('card', { off: !lit });
-  }, on);
-
-  // Chord monitor: each key plucks its note as it starts to press. Listening for the key's own transition keeps
-  // the notes in step with the drawing however home.ts has retimed it.
-  const keys = Array.from(document.querySelectorAll('.sw-home-art .swiss-chord-key'));
-  const plucked = new WeakMap<Element, number>();
-  // Drawings that started for a reason other than a scroll (home.ts says so): their keys stay silent for that run.
-  const silent = new WeakSet<Element>();
-  document.addEventListener('sw-home-play', (e) => {
-    if ((e as CustomEvent<HomePlay>).detail.quiet) silent.add(e.target as Element);
-    else silent.delete(e.target as Element);
-  }, on);
-  document.addEventListener('transitionstart', (e) => {
-    const key = e.target as Element;
-    const i = keys.indexOf(key);
-    // Only as the drawing plays (not as it un-plays), and once per press: a key transitions several properties.
-    const art = key.closest('.is-hover');
-    if (i < 0 || !art || silent.has(art) || e.timeStamp - (plucked.get(key) ?? -1e9) < 500) return;
-    plucked.set(key, e.timeStamp);
-    playRole('musicBox', { note: MONITOR_DEGREES[i % MONITOR_DEGREES.length] });
   }, on);
 
   return () => {

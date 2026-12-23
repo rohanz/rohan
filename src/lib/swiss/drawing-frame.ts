@@ -8,7 +8,7 @@
 // drawing's view up by this many units to centre its fully played content
 // (measured per drawing; the default suits a drawing that fills the area below
 // the wordmark). Re-measure when a drawing changes shape.
-const HEADER_OFFSET: Record<string, number> = {
+export const HEADER_OFFSET: Record<string, number> = {
   'quantlab-agentic': 31, 'quantlab-analyst': 26, 'quantlab-research': 26, 'quantlab-systems': -1,
   'clickstream-engine': 21, // Played bounds y=107..235, centred at 171.
   careersphere: 37, room: 27, bqst: 26, 'mle-agent': 23, yourcast: 4, 'datacenter-atlas': -1,

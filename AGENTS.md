@@ -82,14 +82,63 @@ query (`?desktop`) and hash, `src/components/RenameRedirect.astro` (one tiny pag
 classic and transit; see `src/pages/projects/site-sound.astro`) plus `RENAMED` in
 `tools/build-blueprint.mjs` for blueprint. Not `redirects` in `astro.config.mjs`: those drop both.
 
-Adding a project: add the md file + assets under `public/assets/...`, set
-`order`, update sitemap per existing convention. Blueprint's article imports
-are generated from the same collection (`npm run blueprint:content`, run by
-dev/prebuild/pretest), and a test fails if any project lacks an article, so
-there is no hand-kept map to update. Placings go in the optional `award`
-(chip text) and `awardEvent` (tooltip) frontmatter strings; the card shows it
-bottom-right of the drawing and the article header between the projects link
-and the name.
+Adding a project: follow "Adding a project: every theme" below, all of it.
+Placings go in the optional `award` (chip text) and `awardEvent` (tooltip)
+frontmatter strings; the card shows it bottom-right of the drawing and the
+article header between the projects link and the name.
+
+## Adding a project: every theme
+
+The one list. A project is not added until every theme has its part, in the same change: a
+painting without a Swiss drawing, or a drawing that does not move, is half done. Each step names the
+test that fails when it is skipped; run `npm test` and `npx astro check` at the end.
+
+1. **Content.** `src/content/projects/<slug>.md`, frontmatter as `src/content.config.ts` says:
+   `title`, `summary`, `image` (legacy; only blueprint's share card still reads it), `technologies`
+   (the first three go on the share card; use tags that a pill in `src/data/project-filters.ts`
+   matches, or the project shows under no filter), `order` (the projects page, most impressive
+   first; home has its own order), and the optional `barTitle`, `award`/`awardEvent`, `links`,
+   `unlisted`. Assets under `public/assets/...`. Code lines in the write-up at most 68 characters
+   (gallery rule). Fails: `astro check` (schema), `e2e/gallery-article.spec.ts` (long lines).
+2. **Swiss drawing and its animation** (classic cards and article header, the classic home page,
+   transit's map cards, and frozen for blueprint): `src/drawings/swiss/<slug>.svg`, drawn and
+   animated by the rules under "Adding a project" in the Swiss playbook. It must move on
+   `.swiss-card.is-hover`, inside `@media (prefers-reduced-motion: no-preference)`, and say what
+   the project does (study two or three drawings of the same kind first). A new animated
+   property is registered in `src/styles/drawing-properties.css`. Fails:
+   `src/lib/swiss/drawings.test.ts` (no drawing; no gated hover animation),
+   `drawing-frame.test.ts` (colours blueprint cannot freeze; an unregistered property).
+3. **Swiss card wordmark** in `src/lib/swiss/card-text.ts`, and the drawing's **header offset**
+   measured into `HEADER_OFFSET` in `src/lib/swiss/drawing-frame.ts` (from the played drawing's
+   bounds, as the comments there show). Fails: `drawings.test.ts`.
+4. **Gallery painting**: `src/assets/gallery/art/<slug>.jpg`, 1122×1402 like the others. Its art
+   direction and image prompt are not kept in this repo: the painting follows the existing set's
+   style (look at several before making one), and the owner approves it before it is committed.
+   Then in `src/data/gallery.ts`: its caption in `PAINTING_TITLES` (lower case, a short title of
+   the scene); its category, a home section or else an entry in `ELSEWHERE`; its card line in
+   `CARD_LINES`, lower case, cut from the summary (unless it is a home row, whose sentence is
+   used instead). Fails: `src/data/gallery.test.ts`.
+5. **Transit**: bump `PROJECT_STOP_COUNT` in `src/data/system.ts` (the line extends itself). Its
+   map card uses the drawing from step 2. Fails: `src/data/system.test.ts`.
+6. **Blueprint**: the article and registry are generated (`npm run blueprint:content`, run by
+   dev, prebuild and pretest) and the drawing is frozen by the same script; nothing to hand-write.
+   Its share card is not: run `tools/generate_blueprint_og.py` (Blueprint specifics, Share cards)
+   and commit the PNG. Fails: `themes/blueprint/src/content.test.ts` (no article; no share card).
+7. **Classic and transit share cards**: `npm run og -- --only <slug>`, plus `section-projects`
+   if the project is among the first four listed by `order`; review and commit the PNGs with
+   `manifest.json` (Share images). Fails: `src/lib/project-og.test.ts`.
+8. **Home showcase**, only if the project goes on the home page: a row in `src/data/home.ts`
+   (two a section, a few of every kind; it replaces one). Every theme that shows a home showcase
+   reads it (classic `/`, gallery `/gallery/`). Move the project's gallery line out of
+   `CARD_LINES` and its category out of `ELSEWHERE`, and give the project leaving home both.
+   Look for home-only extras tied to the leaving project's drawing (`swiss-home.css`,
+   `scripts/swiss/home-sound.ts`). Fails: `src/data/home.test.ts`, `gallery.test.ts`.
+9. **Derived, nothing to do**: the sitemap (listed projects, read in `astro.config.mjs`),
+   `llms.txt`, prev/next, the "N+ projects" counts, blueprint's crawler stubs.
+10. **Look at it** in every theme: `/projects`, `/transit/projects`, `/gallery/projects`, the
+    article in each, and blueprint's workshop wall from a build.
+
+Renaming a slug instead: see the paragraph above on `RenameRedirect`.
 
 ## Share images
 
@@ -243,6 +292,10 @@ arbitrary shas — instead revert the commit on astro-site, push, re-run).
   Images are COMMITTED at `themes/blueprint/public/og/<slug>.png` +
   `blueprint.png` (generic) — regenerate after adding/renaming a project with
   `uv run --with pillow --with fonttools --with brotli tools/generate_blueprint_og.py`.
+  Six listed projects have no card yet (named in `NO_BLUEPRINT_OG_YET` in
+  `themes/blueprint/src/content.test.ts`): the generator still pastes the legacy
+  frontmatter `image` banner, a placeholder for the newer projects, so what their card
+  should show is undecided. Their stubs point at a missing image until then.
   `tools/build-blueprint.mjs` emits crawler stubs (real index.html files with
   OG meta + SPA redirect) into `dist/blueprint/{music,about,projects[,<slug>]}`,
   canonical → the classic page. Stub'd URLs also skip the 404 detour for
@@ -483,8 +536,9 @@ and copy ≥ 16px are asserted by the mobile specs. The theme switch
 elsewhere is three equal cells (rail on projects/music, boxed in the
 footer), current one inked; the top nav keeps the underline.
 
-**Adding a project.** 1) content md as usual. 2) `src/lib/swiss/card-text.ts`:
-the wordmark shown on the card and as the article H1. 3)
+**Adding a project.** The full list for every theme is "Adding a project: every theme" near the
+top; this is how the Swiss drawing is made. `src/lib/swiss/card-text.ts` holds the wordmark shown
+on the card and as the article H1.
 `src/drawings/swiss/<slug>.svg`: viewBox `0 0 400 300`, fill none, stroke
 currentColor 2px (1.25 for fine detail), ONLY `currentColor` and
 `var(--accent)`; cards invert to ink on hover so fills that mean "the
@@ -506,7 +560,8 @@ reason. Undrawn dashes rest at `stroke-dasharray: 100 102;
 stroke-dashoffset: 101` so a round cap leaves no dot. A fill that fades in
 must rest on `transparent`, not `none` (none cannot interpolate).
 A vitest (`src/lib/swiss/drawings.test.ts`) fails if a project has no
-drawing; `drawing-frame.test.ts` fails if blueprint's freezer can't resolve
+drawing, no hover animation inside the reduced-motion gate, no wordmark or no
+header offset; `drawing-frame.test.ts` fails if blueprint's freezer can't resolve
 one (use only the colour tokens above), and if a drawing transitions a
 custom property that `drawing-properties.css` does not register: an
 unregistered one does not animate, it jumps to its end value (the
@@ -618,7 +673,9 @@ never copy their data (`src/data/shared-data.test.ts` fails on a copied literal)
   A picture in a layout CSS hides must be `loading="lazy"`. Each painting costs
   build time (about 27 s cold for all 24).
 - Data: `src/data/gallery.ts` (painting titles, project and song paintings,
-  categories, card lines), every lookup tolerant of a missing entry. It imports
+  categories, card lines), every lookup tolerant of a missing entry. Tolerant at run
+  time only: `gallery.test.ts` fails for a listed project missing any of them (a new
+  project's part is step 4 of "Adding a project: every theme"). It imports
   `art.ts`, which imports sharp: use both in `.astro` frontmatter only, never from
   a browser script.
 
