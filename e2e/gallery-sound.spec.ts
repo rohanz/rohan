@@ -137,7 +137,7 @@ test('sound off: nothing is asked for and soundfeel is not fetched; on and off a
   await page.mouse.wheel(0, 30000);
   await page.waitForTimeout(600);
   await page.locator('.bar nav a').nth(2).click();
-  await expect(page).toHaveURL(/\/gallery\/about$/);
+  await expect(page).toHaveURL(/\/gallery\/about\/$/);
   await page.waitForTimeout(600);
   expect(await heard(page)).toEqual([]);
   expect(probe.fetched()).toBe(false);
@@ -251,7 +251,7 @@ test('a page link strikes on button-down and the chord or bloom starts 100ms aft
   // a card: the write-up's note on the press, the bloom after the release
   let from = await press('.pj-card', 0);
   expect(await asked(page, from, { hovers: false })).toEqual(['down tine {"note":3,"ring":0.6,"level":0.7}']);
-  gaps.push(await release(/\/gallery\/projects\/[^/]+$/, 'arrive bloom {"note":6,"level":0.7}'));
+  gaps.push(await release(/\/gallery\/projects\/[^/]+\/$/, 'arrive bloom {"note":6,"level":0.7}'));
   // each arrival starts 100 ms after the release (a timer: allow its lateness)
   for (const gap of gaps) expect(gap, `gaps ${gaps.map(Math.round).join()}`).toBeGreaterThanOrEqual(99);
   for (const gap of gaps) expect(gap, `gaps ${gaps.map(Math.round).join()}`).toBeLessThan(140);
@@ -263,7 +263,7 @@ test('a page link strikes on button-down and the chord or bloom starts 100ms aft
     await page.waitForTimeout(600);
     from = await press(`.pp-ends .pp-end:has-text("${which}")`);
     expect(await asked(page, from, { hovers: false }), which).toEqual([`down tine {"note":${note},"ring":0.6,"level":0.7}`]);
-    await release(/\/gallery\/projects\/[^/]+$/, 'arrive bloom {"note":6,"level":0.7}');
+    await release(/\/gallery\/projects\/[^/]+\/$/, 'arrive bloom {"note":6,"level":0.7}');
     await wake(page);
   }
   // pressed and dragged off: the strike has sounded; no page change, no chord
@@ -282,7 +282,7 @@ test('a page link strikes on button-down and the chord or bloom starts 100ms aft
   await page.waitForTimeout(30);
   expect(await asked(page, from, { hovers: false }), 'Enter: the strike at the key').toEqual([STRIKE]);
   await page.keyboard.up('Enter');
-  await expect(page).toHaveURL(/\/gallery$/);
+  await expect(page).toHaveURL(/\/gallery\/$/);
   await page.waitForTimeout(500);
   expect(await asked(page, from, { hovers: false })).toEqual([STRIKE, arrive('/gallery')]);
   // Back is not a press on a link: no sound
@@ -577,7 +577,7 @@ test('home: each stop change is a tick at once and the stop\'s strike 160ms late
   begun.forEach((t, i) => { if (i) expect(t - begun[i - 1]).toBeGreaterThanOrEqual(250); });
   // Back to home from another page: the scroll is put back at once (shell.ts), so no stop is passed on the way
   // and nothing sounds (it used to glide from the top, a pair at every stop)
-  await page.locator('.bar nav a[href="/gallery/about"]').click();
+  await page.locator('.bar nav a[href="/gallery/about/"]').click();
   await page.waitForURL(/\/gallery\/about/);
   await page.waitForTimeout(600);
   await step(page, 'Back to home, a few stops down: silent', async () => {
@@ -778,7 +778,7 @@ for (const kind of ['opened', 'reloaded'] as const) {
     await page.mouse.down();
     await page.waitForTimeout(150);
     await page.mouse.up();
-    await expect(page).toHaveURL(/\/gallery\/about$/);
+    await expect(page).toHaveURL(/\/gallery\/about\/$/);
     await page.waitForTimeout(600);
     const lines = await heard(page);
     expect(askedIn(lines, 0, { hovers: false })).toEqual(['filter click {"off":false}', STRIKE, arrive('/gallery/about')]);

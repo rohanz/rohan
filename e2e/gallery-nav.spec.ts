@@ -9,9 +9,9 @@ type Section = 'home' | 'projects' | 'music' | 'about';
 const PATH: Record<Section, string> = { home: '/gallery', projects: '/gallery/projects', music: '/gallery/music', about: '/gallery/about' };
 const LINK: Record<Section, string> = {
   home: '.bar > a',
-  projects: '.bar nav a[href="/gallery/projects"]',
-  music: '.bar nav a[href="/gallery/music"]',
-  about: '.bar nav a[href="/gallery/about"]',
+  projects: '.bar nav a[href="/gallery/projects/"]',
+  music: '.bar nav a[href="/gallery/music/"]',
+  about: '.bar nav a[href="/gallery/about/"]',
 };
 const trim = (path: string) => path.replace(/\/+$/, '') || '/';
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -408,8 +408,8 @@ test.describe('a finger on a phone', () => {
     await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
     await page.locator('.themes button[data-palette="dusk"]').tap();
     await expect.poll(tint).toEqual(['#17171a', '#17171a']);
-    await page.locator('.bar nav a[href="/gallery/music"]').tap();
-    await expect(page).toHaveURL(/\/gallery\/music$/);
+    await page.locator('.bar nav a[href="/gallery/music/"]').tap();
+    await expect(page).toHaveURL(/\/gallery\/music\/$/);
     await expect.poll(tint).toEqual(['#17171a', '#17171a']);
     await page.reload();
     await expect.poll(tint).toEqual(['#17171a', '#17171a']);

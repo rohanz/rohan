@@ -262,11 +262,11 @@ test('arrived at by the router the page works, and after leaving it a hash chang
   page.on('pageerror', (e) => errors.push(e.message));
   await page.setViewportSize(VIEWPORTS.desktop);
   await page.goto('/gallery/about/');
-  await page.locator('.bar nav a[href="/gallery/projects"]').click();
+  await page.locator('.bar nav a[href="/gallery/projects/"]').click();
   await page.waitForFunction(() => !!document.querySelector<HTMLElement>('.pj')?.style.getPropertyValue('--row-h'));
   await page.locator('.pj-filters a[href="#audio"]').click();
   await expect(page.locator('.pj-filters [aria-current]')).toHaveText('audio');
-  await page.locator('.bar nav a[href="/gallery/about"]').click();
+  await page.locator('.bar nav a[href="/gallery/about/"]').click();
   await expect(page.locator('html')).toHaveAttribute('data-page', 'about');
   await page.evaluate(() => { location.hash = 'audio'; });
   await page.waitForTimeout(100);

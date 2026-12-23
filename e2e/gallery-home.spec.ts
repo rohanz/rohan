@@ -499,7 +499,7 @@ test.describe('arrival', () => {
       await page.click('.sitefoot .themes button[data-palette="dawn"]'); // a press, so nothing below is the first
       await page.evaluate(() => document.querySelectorAll('.stop')[2].scrollIntoView({ behavior: 'instant' }));
       await page.waitForTimeout(600);
-      await page.click('.bar nav a[href="/gallery/music"]');
+      await page.click('.bar nav a[href="/gallery/music/"]');
       await page.waitForURL(/\/gallery\/music/);
       await page.click('.bar > a');
       await page.waitForURL((u) => u.pathname === '/gallery' || u.pathname === HOME);
@@ -518,7 +518,7 @@ test.describe('arrival', () => {
     await recordStops(page);
     await open(page);
     await jumpTo(page, 3);
-    await page.click('.bar nav a[href="/gallery/about"]');
+    await page.click('.bar nav a[href="/gallery/about/"]');
     await page.waitForURL(/\/gallery\/about/);
     await page.waitForTimeout(600);
     await page.evaluate(() => { (window as unknown as { __stops: unknown[] }).__stops = []; });

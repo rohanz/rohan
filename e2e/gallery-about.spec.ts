@@ -164,9 +164,9 @@ test('reduced motion: no arrival, no turning; turned off during the visit, it tu
 test('a router round trip leaves one set of listeners and a fitted panel', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS.desktop);
   await page.goto(URL);
-  await page.locator('.bar nav a[href="/gallery/music"]').click();
+  await page.locator('.bar nav a[href="/gallery/music/"]').click();
   await page.waitForURL('**/gallery/music**');
-  await page.locator('.bar nav a[href="/gallery/about"]').click();
+  await page.locator('.bar nav a[href="/gallery/about/"]').click();
   await page.waitForURL('**/gallery/about**');
   await page.locator('.ab-quote').first().waitFor();
   await page.locator('[data-step="1"]').click();
