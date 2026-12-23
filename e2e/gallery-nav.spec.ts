@@ -344,7 +344,12 @@ test('iPhone 13: the theme menu offers only classic; both bars are there, the so
   const context = await browser.newContext({ ...PHONE });
   const page = await context.newPage();
   await page.goto('/gallery/projects/');
-  await page.locator('.theme-box').tap();
+  // The page's start-up hides the other themes and wires the box in one step, and under load it can come after
+  // goto returns: tap until the menu is open, so the list is never read before that step.
+  await expect(async () => {
+    await page.locator('.theme-box').tap();
+    await expect(page.locator('.theme-menu')).toBeVisible({ timeout: 1000 });
+  }).toPass();
   const items = await page.evaluate(() => [...document.querySelectorAll('.theme-menu li:not([hidden]) > *')].map((x) => x.textContent));
   expect(items).toEqual(['gallery', 'classic']);
   await expect(page.locator('.bar')).toBeVisible();
