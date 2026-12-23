@@ -4,7 +4,7 @@
 // palettes, the three checked sizes. Muted (playwright.config.ts). Headless Chromium scrolls a wheel event at
 // once and whole, so what a real trackpad does between its events is the browser's and is not checked here.
 import { test, expect, type Page } from '@playwright/test';
-import { PALETTES, PHONE, VIEWPORTS, usePalette } from './gallery-helpers';
+import { PHONE, VIEWPORTS, usePalette } from './gallery-helpers';
 
 const URL = '/gallery/music/';
 const { defaultBrowserType: _webkit, ...phone } = PHONE; // the device's own engine is WebKit; this suite runs Chromium
@@ -389,14 +389,15 @@ test.describe('gallery music, side by side', () => {
   });
 });
 
-test.describe('gallery music, paintings at every size and palette', () => {
-  for (const palette of PALETTES) for (const [name, size] of [['laptop', VIEWPORTS.laptop], ['wide', VIEWPORTS.wide], ['phone', null]] as const) {
-    test(`${palette}, ${name}`, async ({ browser }) => {
+// In dusk only: the palettes change colours only (styles/gallery/tokens.css), never where a painting sits.
+test.describe('gallery music, paintings at every size', () => {
+  for (const [name, size] of [['laptop', VIEWPORTS.laptop], ['wide', VIEWPORTS.wide], ['phone', null]] as const) {
+    test(name, async ({ browser }) => {
       const context = await browser.newContext(size ? { viewport: size } : phone);
       const page = await context.newPage();
-      await usePalette(page, palette);
+      await usePalette(page, 'dusk');
       await open(page);
-      expect(await page.evaluate(() => document.documentElement.dataset.palette)).toBe(palette);
+      expect(await page.evaluate(() => document.documentElement.dataset.palette)).toBe('dusk');
       const showing = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.m-paint')].filter((f) => getComputedStyle(f).visibility === 'visible')
         .map((f) => { const img = f.querySelector('img')!; return { i: Number(f.dataset.i), art: img.dataset.art, loaded: img.complete && img.naturalWidth > 0, title: f.querySelector('figcaption')!.textContent }; }));
       const boxes = () => page.evaluate(() => ['.m-art', '.m-frame', '.m-index', '.m-scopes'].map((s) => { const r = document.querySelector(s)!.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round); }).join(' | '));

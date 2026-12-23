@@ -341,34 +341,32 @@ for (const palette of PALETTES) {
 }
 
 // The signal chains (.bqst-chain, the article's own HTML): every one spans the text column exactly. Their labels
-// are fixed text (no control changes them), so one state per size is all there is.
+// are fixed text (no control changes them), so one state per size is all there is; and one palette, as the palettes
+// change colours only (styles/gallery/tokens.css). Their words' contrast in both: gallery-article.spec.ts.
 const CHAIN_SIZES = [VIEWPORTS.laptop, VIEWPORTS.desktop, VIEWPORTS.wide, { width: 768, height: 1024 }, { width: 390, height: 844 }];
 for (const viewport of CHAIN_SIZES) {
-  for (const palette of PALETTES) {
-    test(`BQST signal chains span the column at ${viewport.width}x${viewport.height} in ${palette}`, async ({ browser }) => {
-      const context = await browser.newContext(viewport.width < 500 ? { ...PHONE, viewport } : { viewport });
-      const page = await context.newPage();
-      await usePalette(page, palette);
-      await page.goto(url('bqst'), { waitUntil: 'networkidle' });
-      await page.evaluate(() => document.fonts.ready);
-      const found = await page.evaluate(() => [...document.querySelectorAll('[data-prose] .bqst-chain')].map((chain) => {
-        const column = chain.parentElement!.querySelector(':scope > p')!.getBoundingClientRect();
-        const box = chain.getBoundingClientRect();
-        const out = [...chain.querySelectorAll('*')].map((el) => el.getBoundingClientRect()).filter((r) => r.width && (r.left < column.left - 1 || r.right > column.right + 1));
-        const font = Math.min(...[...chain.querySelectorAll<HTMLElement>('.bqst-chain-block')].map((el) => parseFloat(getComputedStyle(el).fontSize)));
-        return { left: Math.round(box.left - column.left), right: Math.round(box.right - column.right), outside: out.length, font,
-          // the content reaches both edges (a chain that stops short leaves the right edge empty)
-          reach: Math.round(Math.max(...[...chain.children].map((c) => c.getBoundingClientRect().right)) - column.right) };
-      }));
-      expect(found.length).toBe(3);
-      for (const [i, c] of found.entries()) {
-        expect(Math.abs(c.left), `chain ${i} left`).toBeLessThanOrEqual(1);
-        expect(Math.abs(c.right), `chain ${i} right`).toBeLessThanOrEqual(1);
-        expect(Math.abs(c.reach), `chain ${i} content reaches the right edge`).toBeLessThanOrEqual(1);
-        expect(c.outside, `chain ${i} parts outside the column`).toBe(0);
-        expect(c.font, `chain ${i} label size`).toBeGreaterThanOrEqual(12);
-      }
-      await context.close();
-    });
-  }
+  test(`BQST signal chains span the column at ${viewport.width}x${viewport.height}`, async ({ browser }) => {
+    const context = await browser.newContext(viewport.width < 500 ? { ...PHONE, viewport } : { viewport });
+    const page = await context.newPage();
+    await page.goto(url('bqst'), { waitUntil: 'networkidle' });
+    await page.evaluate(() => document.fonts.ready);
+    const found = await page.evaluate(() => [...document.querySelectorAll('[data-prose] .bqst-chain')].map((chain) => {
+      const column = chain.parentElement!.querySelector(':scope > p')!.getBoundingClientRect();
+      const box = chain.getBoundingClientRect();
+      const out = [...chain.querySelectorAll('*')].map((el) => el.getBoundingClientRect()).filter((r) => r.width && (r.left < column.left - 1 || r.right > column.right + 1));
+      const font = Math.min(...[...chain.querySelectorAll<HTMLElement>('.bqst-chain-block')].map((el) => parseFloat(getComputedStyle(el).fontSize)));
+      return { left: Math.round(box.left - column.left), right: Math.round(box.right - column.right), outside: out.length, font,
+        // the content reaches both edges (a chain that stops short leaves the right edge empty)
+        reach: Math.round(Math.max(...[...chain.children].map((c) => c.getBoundingClientRect().right)) - column.right) };
+    }));
+    expect(found.length).toBe(3);
+    for (const [i, c] of found.entries()) {
+      expect(Math.abs(c.left), `chain ${i} left`).toBeLessThanOrEqual(1);
+      expect(Math.abs(c.right), `chain ${i} right`).toBeLessThanOrEqual(1);
+      expect(Math.abs(c.reach), `chain ${i} content reaches the right edge`).toBeLessThanOrEqual(1);
+      expect(c.outside, `chain ${i} parts outside the column`).toBe(0);
+      expect(c.font, `chain ${i} label size`).toBeGreaterThanOrEqual(12);
+    }
+    await context.close();
+  });
 }
