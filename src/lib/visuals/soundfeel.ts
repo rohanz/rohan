@@ -214,7 +214,7 @@ function msTicks(ms: number): number[] {
 // ------------------------------------------------------------ strike
 
 function mountStrike(node: HTMLElement, options: DemoOptions, player: Player, cleanups: Cleanups) {
-  const body = shell(node, 'the struck-object model', `${hitNames.length} recipes, one model`, options, cleanups);
+  const body = shell(node, 'the struck-object model', `${hitNames.length} recipes from one model`, options, cleanups);
   let name: HitName = 'detent';
   let feel: Feel = { ...HIT_START[name] };
   let seed = 1;
