@@ -73,7 +73,7 @@ const SIZES = '(min-width: 1101px) and (min-height: 600px) 24vw, 50vw';
             <a class="pj-card" href={`/gallery/projects/${c.slug}`}>
               <span class="painting pg-art" style={`--paper:${c.paper}`} data-cat={c.cat}>
                 {c.painting
-                  ? <GalleryPicture name={c.painting} alt="" sizes={SIZES} loading={k < FIRST_ROW ? 'eager' : 'lazy'} plate />
+                  ? <GalleryPicture name={c.painting} alt="" sizes={SIZES} loading={k < FIRST_ROW ? 'eager' : 'lazy'} fetchpriority={k ? 'auto' : 'high'} plate />
                   : <span class="pj-blank"><Motif id={c.cat} /></span>}
                 {c.place && <span class="pl">{c.place}</span>}
               </span>

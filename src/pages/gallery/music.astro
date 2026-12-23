@@ -72,15 +72,17 @@ const VIZ: [string, string, string][] = [
           </span>
         ))}
       </div>
-      {/* All four are fetched at once (the first first), so a chosen song's is decoded before it shows. Only the
-          visible figure's title is read: the others are visibility: hidden. sizes as measured: the column is
+      {/* The first song's painting is eager; the other three are hidden until chosen, so lazy (AGENTS.md: a
+          picture a layout hides is lazy). They lie in the same box, so they are still fetched once the page is
+          laid out, after the first, and a chosen one is decoded before it shows. Only the visible figure's
+          title is read: the others are visibility: hidden. sizes as measured: the column is
           (--h - --g) / 2.25 beside the other panels (about 33vh), half the page stacked from 700px, else the page
           less its margins. The first cover and the first painting both have high priority: the cover is the
           largest picture on a phone, the painting beside the panels. */}
       <div class="m-art">
         {songs.map((s, i) => (
           <figure class:list={['m-paint', { 'is-in': i === 0 }]} data-i={i} style={s.paper ? `--card:${s.paper}` : undefined}>
-            <GalleryPicture name={s.painting} alt="" sizes="(min-width: 1101px) and (min-height: 600px) 34vh, (min-width: 700px) 48vw, calc(100vw - 40px)" loading="eager" fetchpriority={i ? 'low' : 'high'} />
+            <GalleryPicture name={s.painting} alt="" sizes="(min-width: 1101px) and (min-height: 600px) 34vh, (min-width: 700px) 48vw, calc(100vw - 40px)" loading={i ? 'lazy' : 'eager'} fetchpriority={i ? 'low' : 'high'} />
             <figcaption>{plateOf(s.painting)}</figcaption>
           </figure>
         ))}

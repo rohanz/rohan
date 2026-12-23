@@ -41,6 +41,9 @@ test('every listed project has a card, in the collection order, and no unlisted 
   const loading = await page.$$eval('.pj-item img', (imgs) => imgs.map((img) => (img as HTMLImageElement).loading));
   expect(loading.slice(0, 3).every((l) => l === 'eager')).toBe(true);
   expect(loading.slice(3).every((l) => l === 'lazy')).toBe(true);
+  // the first card's painting is the page's largest first-screen picture (its LCP): it alone has high priority
+  const priority = await page.$$eval('.pj-item img', (imgs) => imgs.map((img) => img.getAttribute('fetchpriority')));
+  expect(priority.map((p) => p === 'high')).toEqual(priority.map((_, k) => k === 0));
 });
 
 test('the filters are the site\'s, and each shows exactly the projects it matches', async ({ page }) => {
