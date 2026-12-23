@@ -378,3 +378,41 @@ test('gallery music, stacked on a phone: no stops, no snap, a title does not scr
   expect(await page.evaluate(() => scrollY)).toBe(0);
   await context.close();
 });
+
+test('gallery music, stacked from 700px wide: the titles beside the cover over the painting, the drawings across both', async ({ browser }) => {
+  for (const viewport of [{ width: 768, height: 1024 }, { width: 844, height: 390 }]) {
+    const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true });
+    const page = await context.newPage();
+    await open(page);
+    const r = await page.evaluate(() => Object.fromEntries(['.mu', '.m-index', '.m-frame', '.m-art', '.m-scopes'].map((s) => {
+      const b = document.querySelector(s)!.getBoundingClientRect(); return [s, { l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width }];
+    })));
+    const what = `${viewport.width}x${viewport.height}`;
+    expect(r['.m-frame'].l, `${what}: the cover is beside the titles`).toBeGreaterThan(r['.m-index'].r);
+    expect(r['.m-art'].t, `${what}: the painting is under the cover`).toBeGreaterThan(r['.m-frame'].b);
+    expect(Math.abs(r['.m-art'].l - r['.m-frame'].l), `${what}: the cover and the painting share a column`).toBeLessThan(1);
+    expect(Math.abs(r['.m-index'].b - r['.m-art'].b), `${what}: the titles' panel is as tall as that column`).toBeLessThan(1);
+    expect(r['.m-scopes'].t, `${what}: the drawings come after both`).toBeGreaterThan(r['.m-art'].b);
+    expect(r['.m-scopes'].r - r['.m-scopes'].l, `${what}: the drawings run across both columns`).toBeCloseTo(r['.m-art'].r - r['.m-index'].l, 0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await context.close();
+  }
+});
+
+test('gallery music, on a phone: the links and the progress line reach 44px for a finger', async ({ browser }) => {
+  const context = await browser.newContext(phone);
+  const page = await context.newPage();
+  await open(page);
+  const reach = await page.evaluate(() => {
+    const song = document.querySelector('.m-song[data-at="0"]')!;
+    const pills = [...song.querySelectorAll<HTMLElement>('.m-pill')].map((a) => {
+      const b = a.getBoundingClientRect(), x = b.left + b.width / 2;
+      // the reach: what a touch 6px over and under the drawn pill lands on
+      return [b.top - 6, b.bottom + 6].every((y) => document.elementFromPoint(x, y)?.closest('.m-pill') === a);
+    });
+    return { pills, progress: document.querySelector<HTMLElement>('.m-progress')!.getBoundingClientRect().height };
+  });
+  expect(reach.pills).toEqual([true, true, true]);
+  expect(reach.progress).toBeGreaterThanOrEqual(44);
+  await context.close();
+});

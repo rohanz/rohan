@@ -172,4 +172,16 @@ html.theme-gallery {
       & .m-scopes { grid-column: 1 / -1; }
     }
   }
+
+  /* A finger (pointer: coarse): the links and the progress line reach about 44px to touch without looking any
+     different; the pills' reach (2px past the border at the sides) overlaps no neighbour in their 6px gap. The rows and the play
+     button answer a tap themselves, so they keep no grey tap flash (iOS Safari, Chrome on Android). */
+  @media (pointer: coarse) {
+    & .m-pill { position: relative; }
+    & .m-pill::after { content: ""; position: absolute; inset: -8px -3px; } /* measured from inside the 1px border */
+    & .m-progress { height: 44px; background-position: 0 21px, 0 22px; }
+    & .m-progress::-webkit-slider-thumb { height: 44px; }
+    & .m-progress::-moz-range-thumb { height: 44px; }
+    & :is(.m-list button, .m-play) { -webkit-tap-highlight-color: transparent; }
+  }
 }
