@@ -395,6 +395,33 @@ test.describe('a finger on a phone', () => {
     });
   }
 
+  test('the menu bar spreads its items margin to margin, evenly, on one line', async ({ browser }) => {
+    for (const [width, height] of [[320, 640], [360, 740], [390, 844], [430, 932]]) {
+      const context = await browser.newContext({ ...PHONE, viewport: { width, height } });
+      const page = await context.newPage();
+      for (const path of ['/gallery/projects/', '/gallery/music/']) {
+        await page.goto(path);
+        await page.waitForTimeout(400);
+        const r = await page.evaluate(() => {
+          const boxes = [...document.querySelectorAll('.bar > a, .bar nav a')].map((a) => a.getBoundingClientRect());
+          return {
+            left: boxes[0].left, right: innerWidth - boxes[boxes.length - 1].right,
+            gaps: boxes.slice(1).map((b, k) => b.left - boxes[k].right),
+            tops: new Set(boxes.map((b) => Math.round(b.top))).size,
+            overflow: document.documentElement.scrollWidth - innerWidth,
+          };
+        });
+        const at = `${path} at ${width}px`;
+        expect(Math.abs(r.left - r.right), `${at}: the first box's left inset equals the last box's right inset`).toBeLessThanOrEqual(1);
+        expect(Math.min(...r.gaps), at).toBeGreaterThanOrEqual(8);
+        expect(Math.max(...r.gaps) - Math.min(...r.gaps), `${at}: even gaps`).toBeLessThanOrEqual(1);
+        expect(r.tops, `${at}: one line`).toBe(1);
+        expect(r.overflow, at).toBeLessThanOrEqual(0);
+      }
+      await context.close();
+    }
+  });
+
   test("the browser's bar colour (theme-color) is the palette's ground, after the switch, a swap and a reload", async ({ browser }) => {
     const context = await browser.newContext({ ...PHONE });
     const page = await context.newPage();

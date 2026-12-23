@@ -146,8 +146,21 @@ html.theme-gallery {
   /* no sound at all on touch devices, so no switch there */
   @media (hover: none), (pointer: coarse) { & .bar-sound { display: none; } }
 
+  /* A phone: the links cannot be centred, so the wordmark, the three links (and the sound switch where there is
+     one, a narrow window with a mouse) spread across the bar, the first box on the left margin, the last on the
+     right, equal gaps between (Rohan's choice, Dec 2026: bunched at the left they left a quarter of the bar
+     empty). No pulls, so the boxes, not the words, meet the margins. At 320px the boxes' padding narrows so the
+     gaps stay over 8px. e2e/gallery-nav.spec.ts, "a finger on a phone". */
+  @media (max-width: 699px) {
+    & .bar { display: flex; justify-content: space-between; gap: 0; }
+    & .bar nav { display: contents; }
+    & .bar nav a { margin-inline: 0; }
+    & .bar-sound { margin-right: 0; }
+  }
+  @media (max-width: 359px) {
+    & .bar > a, & .bar nav a { padding-inline: .4em; }
+  }
   @media (max-width: 600px) {
-    & .bar nav { gap: 22px; }
     & .bar-word { display: none; }
     & .bar-sound { padding: 8px 0 8px 4px; }
   }
