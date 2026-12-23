@@ -124,9 +124,11 @@ test that fails when it is skipped; run `npm test` and `npx astro check` at the 
    dev, prebuild and pretest) and the drawing is frozen by the same script; nothing to hand-write.
    Its share card is not: run `tools/generate_blueprint_og.py` (Blueprint specifics, Share cards)
    and commit the PNG. Fails: `themes/blueprint/src/content.test.ts` (no article; no share card).
-7. **Classic and transit share cards**: `npm run og -- --only <slug>`, plus `section-projects`
-   if the project is among the first four listed by `order`; review and commit the PNGs with
-   `manifest.json` (Share images). Fails: `src/lib/project-og.test.ts`.
+7. **Share cards for classic, transit and gallery**: `npm run og -- --only <slug>` and
+   `npm run og -- --only gallery/<slug>` (the gallery card needs the painting from step 4), plus
+   `section-projects` and `gallery/section-projects` if the project is among the first four listed
+   by `order`; review and commit the PNGs with `manifest.json` (Share images). Fails:
+   `src/lib/project-og.test.ts` (a missing, stale or over-300 KB card).
 8. **Home showcase**, only if the project goes on the home page: a row in `src/data/home.ts`
    (two a section, a few of every kind; it replaces one). Every theme that shows a home showcase
    reads it (classic `/`, gallery `/gallery/`). Move the project's gallery line out of
@@ -183,6 +185,25 @@ preview `/og/<slug>`, `/og/site` or `/og/section/{projects,music,about}` at
 routes are noindex, unlinked and excluded by the sitemap allowlist. Drawings
 use `drawingFor`/`headerViewBoxFor`, `.swiss-card.is-hover`, no transitions,
 and the no-preference media state so all final drawing details are present.
+
+**Gallery cards** come from the same command, manifest and test: `npm run og` captures
+`/og/gallery/<card>` (`src/pages/og/gallery/[card].astro`, `components/gallery/OgCard.astro`,
+`styles/gallery/og.css`) into `public/assets/images/og/gallery/<slug|site|section-*>.png`, manifest
+keys `gallery/<name>` (`--only gallery/bqst`). Layout: the dawn ground, 40px margins, the painting
+(its largest WebP from `lib/gallery/art.ts`) on its paper at 440×550 beside a 24px gap and a panel
+in the project's category colour (`categoryOf`) with the black rohan.jk tag, the short name
+(`barTitle`) as large as its longest word allows, and the write-up's title under it at 34px, the
+size that still reads with the card shown 400px wide. Home is the kite on its paper with the name
+and the home line; projects the first four listed paintings two by two; music the first song's
+painting; about the about painting (text and paintings: `src/data/gallery-og.ts`). Neue Montreal
+comes from the committed `.otf` through tokens.css; the generator waits for it like the other
+faces. Gallery screenshots are mostly painting, so the generator re-encodes them with sharp as a
+dithered 256-colour PNG (about 150 KB instead of about 800 KB; same input, same bytes); classic's
+stay plain screenshots. Their stale guard hashes the gallery template files, the paintings' bytes
+and the text, not `art.ts` (it needs Vite): if its paper sampling changes, rerun `npm run og`.
+GalleryLayout falls back to the gallery home card when a page has none (`galleryOgImage`).
+The gallery's pages are still hidden (noindex, canonical and `og:url` to classic); only the images
+are its own.
 
 ## Build pipeline
 
