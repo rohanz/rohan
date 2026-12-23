@@ -789,6 +789,11 @@ The quantlab-research charts and the order-book ladder have separate toned
 draw functions (their styling and draw order differ almost line by line), but
 what they plot is shared (`*Frame`, `trace*`, `ladderLayout`): change it there,
 once. Widget styling for gallery: `styles/gallery/widgets/*.css`.
+Gallery's tones give only two lightness levels that stand clearly apart, so
+neighbouring series in a chart differ by dash or fill pattern as well as tone,
+and every series keeps 3:1 against the sheet (the series threshold test in
+`e2e/gallery-widgets.spec.ts`). The BQST visualizer's control is the plugin's
+own knob art on the stage classic and transit use.
 
 **Ownership while it is built.** One integrator owns and commits the shared files:
 `GalleryLayout.astro`, `styles/gallery/{tokens,shared,shell}.css`, the shell
