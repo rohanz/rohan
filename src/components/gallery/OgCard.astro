@@ -41,10 +41,13 @@ const longest = Math.max(...word.split(' ').map((w) => w.length));
             {plate && <span class="og-plate">{plate}</span>}
           </div>
         ))}
-        {award && <span class="pl og-slip">{award}</span>}
       </div>
       <div class="og-panel" data-cat={cat} data-og-fit>
-        <span class="og-tag">rohan.jk</span>
+        {/* one row of labels: the tag, and a placing at the other end in the same form */}
+        <div class="og-labels">
+          <span class="og-tag">rohan.jk</span>
+          {award && <span class="og-tag">{award}</span>}
+        </div>
         <div class="og-words">
           <p class="og-word" style={`--n:${longest}`}>{word}</p>
           <p class="og-line">{line}</p>

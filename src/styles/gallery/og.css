@@ -30,14 +30,13 @@ html.theme-gallery.gl-og {
   }
   & [data-layout="wide"] .og-pic.has-plate { justify-content: center; }
   & .og-plate { position: absolute; inset: auto 0 0 0; padding: 0 6% 20px; font: 500 26px/1.15 var(--grot); letter-spacing: -.03em; text-align: center; color: var(--card-ink); }
-  /* the placing, as a card's slip on the projects page */
-  & .og-slip { position: absolute; top: 20px; right: 20px; font-size: 21px; padding: 7px 13px 8px; }
 
   & .og-panel {
     flex: 1; min-width: 0; height: 550px; padding: 40px 44px 44px;
     display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start;
     background: var(--c); color: var(--cat-ink); container-type: inline-size;
   }
+  & .og-labels { width: 100%; display: flex; justify-content: space-between; gap: 16px; }
   & .og-tag { background: var(--cat-ink); color: #fff; font: 400 25px/1 var(--grot); letter-spacing: -.01em; padding: 9px 14px 11px; }
   & .og-words { width: 100%; }
   /* as the write-up's cover sets its name (shared.css .pg-big): as large as the longest word (--n) allows */
