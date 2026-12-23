@@ -324,8 +324,10 @@ function init() {
     seek.setAttribute('aria-valuetext', length ? `${clock(at)} of ${clock(length)}` : 'not started');
     time.textContent = length ? `${clock(at)} / ${clock(length)}` : '0:00';
   }
+  /** A toggle button: the state is aria-pressed alone and the name stays "Play preview" (WAI-ARIA APG, Button:
+   *  a toggle's label must not change with its state, or it is read as "Pause preview, pressed"). */
   function setPlaying(yes: boolean) {
-    playButton.setAttribute('aria-pressed', String(yes)); playButton.setAttribute('aria-label', yes ? 'Pause preview' : 'Play preview');
+    playButton.setAttribute('aria-pressed', String(yes));
   }
   /** The page shows no song playing. `away`: another song was chosen, and this one fades out and goes back to
    *  its start (fade()); otherwise (its button, its end, from outside) it stops at once and keeps its place. */

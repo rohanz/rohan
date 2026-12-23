@@ -106,6 +106,8 @@ test.describe('gallery music, side by side', () => {
     await page.locator('[data-play]').click();
     await page.waitForFunction(() => !(document.querySelector('input.m-progress') as HTMLInputElement).disabled && document.querySelector('[data-play]')!.getAttribute('aria-pressed') === 'true');
     expect(await seek.getAttribute('aria-valuetext')).toMatch(/ of /);
+    // a toggle keeps its name; only aria-pressed says it is playing
+    expect(await page.locator('[data-play]').getAttribute('aria-label')).toBe('Play preview');
     // the element is in the document and the site's analytics marked its first play
     expect(await page.evaluate(`${audio(3)}.isConnected && ${audio(3)}.dataset.gcCounted`)).toBe('1');
 
