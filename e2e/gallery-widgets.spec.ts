@@ -163,3 +163,125 @@ test('a BQST player whose takes fail to load tells the sound script (gl:error)',
   await expect.poll(() => page.evaluate(() => (window as unknown as { heard: unknown[] }).heard)).toEqual([{ source: 'bqst' }]);
   await expect(page.locator('#bqst-audio-demo .bqst-audio-demo')).toHaveClass(/is-error/);
 });
+
+// ---------- the BQST write-up: the plugin's knob, telling series apart, the signal chains ----------
+
+test.describe('BQST drive knob (the plugin knob, as in the other themes)', () => {
+  test('shows the plugin art and turns by keys and by a drag', async ({ page }) => {
+    await page.setViewportSize(VIEWPORTS.desktop);
+    await open(page, 'bqst', ['bqst-transfer-visual', 'bqst-harmonics-visual']);
+    const knobs = page.locator('[data-prose] .bqst-knob-stage[role="slider"]');
+    await expect(knobs).toHaveCount(2);
+    for (const knob of await knobs.all()) {
+      await expect(knob).toHaveAttribute('aria-label', /drive/i);
+      const art = await knob.locator('.bqst-mini-knob').evaluate((el) => getComputedStyle(el).backgroundImage);
+      expect(art).toContain('knob-large-cream');
+      await knob.scrollIntoViewIfNeeded();
+      await knob.focus();
+      const value = async () => Number(await knob.getAttribute('aria-valuenow'));
+      await page.keyboard.press('Home');
+      await expect.poll(value).toBe(0);
+      await page.keyboard.press('ArrowUp');
+      await expect.poll(value).toBe(0.5);
+      // a drag upward turns it up; the read-out follows
+      const box = (await knob.boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 - 60, { steps: 6 });
+      await page.mouse.up();
+      expect(await value()).toBeGreaterThan(0.5);
+      await expect(knob).toHaveAttribute('aria-valuetext', /dB$/);
+    }
+  });
+
+  test('on a phone: 44px reach, and a touch drag turns the knob without scrolling the page', async ({ browser }) => {
+    const context = await browser.newContext({ ...PHONE });
+    const page = await context.newPage();
+    await open(page, 'bqst', ['bqst-transfer-visual']);
+    const knob = page.locator('#bqst-transfer-visual .bqst-knob-stage');
+    await knob.scrollIntoViewIfNeeded();
+    const box = (await knob.boundingBox())!;
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+    expect(await knob.evaluate((el) => getComputedStyle(el).touchAction)).toBe('none');
+    const before = await page.evaluate(() => scrollY);
+    const cdp = await context.newCDPSession(page);
+    const at = (dy: number) => [{ x: box.x + box.width / 2, y: box.y + box.height / 2 + dy }];
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) });
+    for (let dy = -10; dy >= -80; dy -= 10) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(dy) });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    expect(Number(await knob.getAttribute('aria-valuenow'))).toBeGreaterThan(0);
+    expect(await page.evaluate(() => scrollY)).toBe(before);
+    await context.close();
+  });
+});
+
+/** For page.evaluate (self-contained): a BQST chart's legend keys (drawn from the same table as its series), each
+ *  with its colour, its pattern and its contrast on the sheet, and each neighbouring pair's contrast. */
+function seriesKeys(type: string) {
+  const probe = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })!;
+  const rgb = (css: string) => { probe.clearRect(0, 0, 1, 1); probe.fillStyle = css; probe.fillRect(0, 0, 1, 1); return [...probe.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+  const lin = (c: number) => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  const lum = (c: number[]) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+  const ratio = (a: string, b: string) => { const [x, y] = [lum(rgb(a)), lum(rgb(b))].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const legend = document.querySelector(`[data-prose] #bqst-${type}-visual .bqst-legend`)!;
+  const sheet = getComputedStyle(document.querySelector('.pp-sheet')!).backgroundColor;
+  const keys = [...legend.querySelectorAll('span')].map((s) => {
+    const svg = s.querySelector('svg')!;
+    const mark = svg.querySelector('line')!;
+    // a bar key names its colour and pattern (filled, hatched, outlined); a line key is its stroke and dash
+    const paint = svg.dataset.paint ?? mark.getAttribute('stroke')!;
+    const pattern = svg.dataset.pattern ?? `${mark.getAttribute('stroke-dasharray') || 'solid'}/${mark.getAttribute('stroke-width')}`;
+    return { name: s.textContent!.trim(), paint, pattern, ground: +ratio(paint, sheet).toFixed(2) };
+  });
+  const pairs = keys.slice(1).map((k, i) => ({ a: keys[i].name, b: k.name, apart: +ratio(keys[i].paint, k.paint).toFixed(2), samePattern: keys[i].pattern === k.pattern }));
+  return { keys, pairs };
+}
+
+// The threshold: every series 3:1 on the sheet; two neighbouring series 3:1 apart, or, where the theme's few tones
+// cannot give that (its accent and quiet tone are 1.0-2.0:1 apart), drawn in a different pattern.
+for (const palette of PALETTES) {
+  test(`BQST charts in ${palette}: every series 3:1 on the sheet, neighbours apart by tone or by pattern`, async ({ page }) => {
+    await page.setViewportSize(VIEWPORTS.desktop);
+    await usePalette(page, palette);
+    await open(page, 'bqst', ['bqst-eq-visual', 'bqst-transfer-visual', 'bqst-harmonics-visual', 'bqst-match-visual']);
+    for (const type of ['eq', 'transfer', 'harmonics', 'match']) {
+      const { keys, pairs } = await page.evaluate(seriesKeys, type);
+      expect(keys.length, type).toBeGreaterThan(1);
+      for (const k of keys) expect(k.ground, `${type}: ${k.name} on the sheet`).toBeGreaterThanOrEqual(3);
+      for (const p of pairs) expect(p.apart >= 3 || !p.samePattern, `${type}: ${p.a} / ${p.b} (${p.apart}:1, same pattern)`).toBe(true);
+    }
+  });
+}
+
+// The signal chains (.bqst-chain, the article's own HTML): every one spans the text column exactly. Their labels
+// are fixed text (no control changes them), so one state per size is all there is.
+const CHAIN_SIZES = [VIEWPORTS.laptop, VIEWPORTS.desktop, VIEWPORTS.wide, { width: 768, height: 1024 }, { width: 390, height: 844 }];
+for (const viewport of CHAIN_SIZES) {
+  for (const palette of PALETTES) {
+    test(`BQST signal chains span the column at ${viewport.width}x${viewport.height} in ${palette}`, async ({ browser }) => {
+      const context = await browser.newContext(viewport.width < 500 ? { ...PHONE, viewport } : { viewport });
+      const page = await context.newPage();
+      await usePalette(page, palette);
+      await page.goto(url('bqst'), { waitUntil: 'networkidle' });
+      await page.evaluate(() => document.fonts.ready);
+      const found = await page.evaluate(() => [...document.querySelectorAll('[data-prose] .bqst-chain')].map((chain) => {
+        const column = chain.parentElement!.querySelector(':scope > p')!.getBoundingClientRect();
+        const box = chain.getBoundingClientRect();
+        const out = [...chain.querySelectorAll('*')].map((el) => el.getBoundingClientRect()).filter((r) => r.width && (r.left < column.left - 1 || r.right > column.right + 1));
+        const font = Math.min(...[...chain.querySelectorAll<HTMLElement>('.bqst-chain-block')].map((el) => parseFloat(getComputedStyle(el).fontSize)));
+        return { left: Math.round(box.left - column.left), right: Math.round(box.right - column.right), outside: out.length, font,
+          // the content reaches both edges (a chain that stops short leaves the right edge empty)
+          reach: Math.round(Math.max(...[...chain.children].map((c) => c.getBoundingClientRect().right)) - column.right) };
+      }));
+      expect(found.length).toBe(3);
+      for (const [i, c] of found.entries()) {
+        expect(Math.abs(c.left), `chain ${i} left`).toBeLessThanOrEqual(1);
+        expect(Math.abs(c.right), `chain ${i} right`).toBeLessThanOrEqual(1);
+        expect(Math.abs(c.reach), `chain ${i} content reaches the right edge`).toBeLessThanOrEqual(1);
+        expect(c.outside, `chain ${i} parts outside the column`).toBe(0);
+        expect(c.font, `chain ${i} label size`).toBeGreaterThanOrEqual(12);
+      }
+      await context.close();
+    });
+  }
+}

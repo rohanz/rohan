@@ -6,7 +6,7 @@
    Not obvious:
    - The site's buttons here are plain <button>s inside .bqst-audio-toggle (no .qla-btn), so this file gives them
      base.css's control look itself: outlined, filled with ink under the pointer, the focus, or when chosen.
-   - The drive knob is drawn flat (an outlined circle and a pointer line). The other themes show a photograph.
+   - The drive knob is the plugin's own knob art, as in the other themes, inside gallery's hairline ticks.
      The knob (role="slider": pointer, arrows, Home, End) is the drive control; the module's range input is kept
      for the other themes' markup and hidden here, as classic hides it.
    - Pieces have fixed heights switched only by the widget's own width (container queries at 560px and 680px),
@@ -65,23 +65,16 @@ html.theme-gallery .pp-prose {
     & .bqst-drive-module { grid-template-columns: auto auto; align-items: center; column-gap: 14px; }
     & .bqst-drive-control label { justify-items: start; }
   }
-  & .bqst-knob-stage { position: relative; width: 104px; height: 104px; display: grid; place-items: center; border-radius: 50%; cursor: grab; touch-action: none; outline: none; }
+  & .bqst-knob-stage { position: relative; width: 116px; height: 116px; display: grid; place-items: center; border-radius: 50%; cursor: grab; touch-action: none; outline: none; }
   & .bqst-knob-stage.is-dragging { cursor: grabbing; }
-  /* 21 hairline ticks on a 51px radius, every fifth longer and in ink */
+  /* 21 hairline ticks on a 57px radius, every fifth longer and in ink */
   & .bqst-knob-ticks { position: absolute; inset: 0; pointer-events: none; }
-  & .bqst-knob-tick { position: absolute; left: 50%; top: 50%; width: 1px; height: 5px; background: var(--soft); transform-origin: 0 0; transform: rotate(var(--tick-angle)) translate(-50%, -51px); }
+  & .bqst-knob-tick { position: absolute; left: 50%; top: 50%; width: 1px; height: 5px; background: var(--soft); transform-origin: 0 0; transform: rotate(var(--tick-angle)) translate(-50%, -57px); }
   & .bqst-knob-tick.bqst-tick-major { width: 1px; height: 9px; background: var(--sheet-ink); }
-  /* an outlined circle with an ink pointer, turned by --bqst-knob-angle (bqst-widgets.ts) */
-  & .bqst-mini-knob { position: relative; box-sizing: border-box; width: 76px; height: 76px; border: 1px solid var(--sheet-ink); border-radius: 50%; background: var(--sheet); box-shadow: none; transform: rotate(var(--bqst-knob-angle, -135deg)); transition: background-color .15s linear; }
+  /* the plugin's own knob, as the other themes show it (its art carries the pointer), turned by
+     --bqst-knob-angle (bqst-widgets.ts); the same ratio of knob to ticks as classic */
+  & .bqst-mini-knob { position: relative; width: 96px; height: 96px; border-radius: 50%; background: url('/assets/images/projects/bqst/knob-large-cream.webp') center / 128% no-repeat; transform: rotate(var(--bqst-knob-angle, -135deg)); }
   & .bqst-mini-knob span { display: none; }
-  & .bqst-mini-knob::before { content: ''; position: absolute; left: 50%; top: 7px; width: 2px; height: 27px; margin-left: -1px; background: var(--sheet-ink); transition: background-color .15s linear; }
-  /* like a button: fills with ink under the pointer, while turned and with the focus */
-  & .bqst-knob-stage:is(.is-dragging, :focus-visible) .bqst-mini-knob { background: var(--sheet-ink); }
-  & .bqst-knob-stage:is(.is-dragging, :focus-visible) .bqst-mini-knob::before { background: var(--sheet); }
-  @media (hover: hover) {
-    & .bqst-knob-stage:hover .bqst-mini-knob { background: var(--sheet-ink); }
-    & .bqst-knob-stage:hover .bqst-mini-knob::before { background: var(--sheet); }
-  }
   /* the ring only for keyboard focus (.pointer-grab marks a focus a pointer made; bqst-widgets.ts) */
   & .bqst-knob-stage:focus-visible:not(.pointer-grab) { outline: 2px solid var(--sheet-ink); outline-offset: 2px; }
   /* the readout */
@@ -163,29 +156,39 @@ html.theme-gallery .pp-prose {
   & .is-bypassed .bqst-vu-lamp { fill-opacity: 0; stroke-opacity: 0; }
   & .is-bypassed .bqst-vu-lamp-off { stroke-opacity: .45; }
   @media (prefers-reduced-motion: reduce) {
-    & :is(.bqst-vu *, .bqst-mini-knob, .bqst-mini-knob::before, .bqst-audio-toggle button, .bqst-audio-play) { transition: none; }
+    & :is(.bqst-vu *, .bqst-audio-toggle button, .bqst-audio-play) { transition: none; }
   }
 
   /* ---------- signal chains (in the article's own HTML) ---------- */
-  /* Hairline blocks joined by arrows on one line; the blocks are glossary terms, which fill with the category
-     colour while their note is open. Where the line cannot fit it becomes a column. */
+  /* Hairline blocks joined by arrows; the blocks are glossary terms, which fill with the category colour while
+     their note is open. Every chain spans the text column exactly: on one line the blocks share out the slack
+     (flex-grow) and, when the line is too tight, wrap their words inside the box rather than run past the
+     column; the in/out labels and the arrows' gaps stay fixed. Stacked (below the desktop layout), each block is
+     the column's width and the parallel paths share it in two columns. The labels are fixed text: no control
+     changes them, so nothing here moves while the page is used. */
   & .bqst-chain { display: flex; align-items: center; gap: .5em 1.7em; margin-block: 1.8rem 2rem; font-size: .83em; line-height: 1.2; }
   & .bqst-chain > * { position: relative; }
   & .bqst-chain > * + *::before { content: '\2192'; position: absolute; left: -.85em; top: 50%; transform: translate(-50%, -50%); color: var(--soft); font-weight: 400; }
-  & .bqst-chain .bqst-chain-block { display: inline-block; margin: 0; padding: .45em .65em .5em; border: 1px solid color-mix(in srgb, var(--sheet-ink) 40%, transparent); background: none; color: var(--sheet-ink); font-weight: 400; white-space: nowrap; transition: background-color .15s linear, border-color .15s linear; }
+  /* never narrower than the longest word: words wrap between themselves, never inside */
+  & .bqst-chain > :is(.bqst-chain-block, .bqst-chain-split) { flex: 1 1 auto; min-width: min-content; }
+  & .bqst-chain .bqst-chain-block { box-sizing: border-box; display: block; margin: 0; padding: .45em .65em .5em; border: 1px solid color-mix(in srgb, var(--sheet-ink) 40%, transparent); background: none; color: var(--sheet-ink); font-weight: 400; text-align: center; text-wrap: balance; transition: background-color .15s linear, border-color .15s linear; }
   & .bqst-chain .bqst-chain-block:is(:hover, :focus-visible, [aria-describedby]) { background: var(--c); border-color: var(--c); color: var(--cat-ink); }
-  /* the clip and the even path run in parallel and are summed: bracketed on both sides */
+  /* the parallel paths are summed: bracketed on both sides */
   & .bqst-chain-split { display: grid; gap: .4em; padding: 0 .55em; border: solid color-mix(in srgb, var(--sheet-ink) 40%, transparent); border-width: 0 1px; }
-  & .bqst-chain-io { color: var(--soft); font-weight: 400; }
+  & .bqst-chain-io { flex: none; color: var(--soft); font-weight: 400; }
   @media not ((min-width: 1240px) and (min-height: 600px)) {
-    & .bqst-chain { flex-direction: column; align-items: center; gap: 1.2em; }
+    & .bqst-chain { flex-direction: column; align-items: stretch; gap: 1.2em; }
     & .bqst-chain > * + *::before { content: '\2193'; left: 50%; top: -.6em; }
-    & .bqst-chain-split { grid-template-columns: auto auto; padding: 0; border: 0; }
+    & .bqst-chain-io { text-align: center; }
+    & .bqst-chain-split { grid-template-columns: 1fr 1fr; padding: 0; border: 0; }
   }
   @media (prefers-reduced-motion: reduce) { & .bqst-chain .bqst-chain-block { transition: none; } }
 }
 /* on the dark sheet --w-line is nearly the ink; the pastel itself reads as the accent there (as galleryPalette) */
 html.theme-gallery[data-palette="dusk"] .pp-prose {
+  /* a chain block is a glossary term on no ground: dusk's rule for terms (dark text on their colour block,
+     article.css) would leave its label dark on the dark sheet */
+  & .bqst-chain .bqst-chain-block:not(:hover, :focus-visible, [aria-describedby]) { color: var(--sheet-ink); }
   & .bqst-audio-meters { --vu-hot: var(--c); }
   & .bqst-audio-wave i { background: color-mix(in srgb, var(--c) 22%, transparent); }
 }
