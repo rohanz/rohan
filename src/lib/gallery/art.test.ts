@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ART_NAMES, samplePaper, widthsFor } from './art';
+import { ART_NAMES, PREVIEW_W, samplePaper, samplePreview, widthsFor } from './art';
 
 // The paper colour under each painting, as the prototype's build sampled it (its data.js).
 const PAPER: Record<string, string> = {
@@ -39,6 +39,24 @@ describe('gallery paintings', () => {
     const got = await samplePaper(`src/assets/gallery/art/${name}.jpg`);
     const ch = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
     ch(got).forEach((v, i) => expect(Math.abs(v - ch(paper)[i])).toBeLessThanOrEqual(2));
+  });
+
+  // The wash under a loading painting (GalleryPicture --ph-blur): see samplePreview for why it is built so.
+  it.each(ART_NAMES)('%s: its preview is a small SVG blur of a 16px copy, in the painting\'s proportions', async (name) => {
+    const css = await samplePreview(`src/assets/gallery/art/${name}.jpg`);
+    const svg = decodeURIComponent(css.slice('url("data:image/svg+xml,'.length, -'")'.length));
+    expect(svg).toContain("color-interpolation-filters='sRGB'");
+    expect(svg).toMatch(/<feGaussianBlur stdDeviation='[\d.]+'\/>/);
+    const [, w, h] = svg.match(/viewBox='0 0 (\d+) (\d+)'/)!.map(Number);
+    expect(w).toBe(PREVIEW_W);
+    const tall = name.startsWith('song-') || name === 'kite' ? undefined : 1402 / 1122;
+    if (tall) expect(h).toBe(Math.round(PREVIEW_W * tall));
+    // nothing in it that would end the CSS url("...") or the style attribute early
+    expect(svg).not.toMatch(/"/);
+    // the page weight: about 200 bytes of WebP, under 600 characters in all
+    const webp = Buffer.from(svg.match(/base64,([^']+)'/)![1], 'base64');
+    expect(webp.length).toBeLessThan(260);
+    expect(css.length).toBeLessThan(700);
   });
 
   it('derives 480, 800 and the full width, skipping any not smaller than the master', () => {

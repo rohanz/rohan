@@ -1,9 +1,9 @@
 ---
 // A painting as the gallery pages show it: AVIF and WebP at three widths, its intrinsic size so nothing shifts,
-// and under it the painting's own paper colour (--ph), which is all the box shows until the painting has
-// decoded. There is no preview of the painting: a blurred rectangle does not respect the painted edge and read
-// as a broken picture on a slow connection. `data-fade` lets GalleryLayout's reveal script fade it in once
-// decoded (only a picture that was still loading when the script saw it; with no script it simply appears).
+// and under it, until the painting has decoded, a blurred wash of it (--ph-blur, art.ts samplePreview) on the
+// painting's own paper colour (--ph). `data-fade` lets GalleryLayout's reveal script fade the painting in over the
+// wash once decoded and then drop the wash (.ph-done); a picture already there when the script looks is never
+// faded. With no script the painting simply appears over the wash.
 // With `plate`, the painting's title follows as `<span class="plate" aria-hidden="true">`: the
 // caller's `.painting` wrapper sets --paper and places the plate under the paint. An unknown
 // `name` renders nothing, so the caller can draw its line drawing instead.
@@ -28,7 +28,7 @@ const { name, alt, sizes, loading = 'lazy', fetchpriority = 'auto', class: cls =
 const a = await art(name);
 ---
 {a && (
-  <picture class:list={['ph', cls]} style={`--ph:${a.paper}`}>
+  <picture class:list={['ph', cls]} style={`--ph:${a.paper};--ph-blur:${a.preview}`}>
     <source type="image/avif" srcset={a.avifSrcset} sizes={sizes} />
     <source type="image/webp" srcset={a.webpSrcset} sizes={sizes} />
     <img data-art={a.name} data-fade src={a.src} sizes={sizes} alt={alt}

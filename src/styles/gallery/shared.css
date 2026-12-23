@@ -63,17 +63,25 @@ html.theme-gallery {
      its line box, so the words go up .07em to share the arrow's middle (measure again if the sizes change). */
   & .pill-t { margin-right: .01em; translate: 0 -.07em; }
 
-  /* A picture's box: the painting's paper colour (GalleryPicture) until the painting has decoded over it.
-     .ph-wait exists only once the reveal script (GalleryLayout) has seen the picture still loading, so with no
-     script nothing is hidden; .ph-fade is a reveal the visitor sees (not a cached or hidden picture). Opacity
-     only, never under reduced motion. Waiting is .01, not 0: Chromium leaves a picture at opacity 0 out of Largest
-     Contentful Paint until its fade has ended (measured +300ms on every first-screen painting); at .01 it is
-     counted when it paints, as before, and is still invisible. */
-  & .ph { display: block; background: var(--ph); }
+  /* A picture's box: a blurred wash of the painting (--ph-blur, art.ts samplePreview) on its paper colour (--ph)
+     until the painting has decoded over it; then the reveal script marks the box .ph-done and the wash is dropped,
+     so it is no longer painted. .ph-wait exists only once the reveal script (GalleryLayout) has seen the picture
+     still loading, so with no script nothing is hidden; .ph-fade is a reveal the visitor sees (not a cached or
+     hidden picture). The painting comes into focus out of its wash: it fades in from a blur, both over .7s on a
+     symmetric ease (an ease-out spent most of the change in the first frames, which read as a swap), and the
+     wash stays under it until that is over, so no paper shows between the two. A fade alone showed a double
+     exposure half way, the sharp picture over the soft one. The box clips the blur's spill (overflow: clip;
+     the kite's box is display: contents, and its mask clips it). Never under reduced motion. Waiting is .01, not
+     0: Chromium leaves a picture at opacity 0 out of Largest Contentful Paint until its fade has ended (measured
+     +300ms on every first-screen painting); at .01 it is counted when it paints, as before, and is invisible.
+     Music's covers (not in a .ph) only fade. */
+  & .ph { display: block; overflow: clip; background: var(--ph-blur, none) center / 100% 100% no-repeat, var(--ph); }
+  & .ph.ph-done { background-image: none; }
   & .ph > img { display: block; width: 100%; height: auto; }
   & img.ph-wait { opacity: .01; }
   @media (prefers-reduced-motion: no-preference) {
-    & img.ph-fade { transition: opacity .32s var(--out); }
+    & .ph > img.ph-wait { filter: blur(8px); }
+    & img.ph-fade { transition: opacity .7s cubic-bezier(.4, 0, .2, 1), filter .7s cubic-bezier(.4, 0, .2, 1); }
   }
 
   @media (prefers-reduced-motion: reduce) {

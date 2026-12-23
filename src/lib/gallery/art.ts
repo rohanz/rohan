@@ -1,6 +1,6 @@
 // The gallery theme's paintings: sized AVIF/WebP variants made at build by astro:assets (as
-// lib/portrait.ts does) and the paper colour under each painting, which is all a page shows until the
-// painting has decoded (no blurred preview: see GalleryPicture.astro). Masters live in src/assets/gallery/art/<name>.jpg.
+// lib/portrait.ts does), the paper colour under each painting, and a blurred preview of it shown on that paper
+// until the painting has decoded (see samplePreview). Masters live in src/assets/gallery/art/<name>.jpg.
 //
 // `astro:assets` is imported inside art() so the pure helpers below can be unit-tested by vitest.
 import sharp from 'sharp';
@@ -48,12 +48,46 @@ export async function samplePaper(file: string): Promise<string> {
   return '#' + px[px.length >> 1].map(hex).join('');
 }
 
+/** The preview's size: PREVIEW_W pixels across, blurred by PREVIEW_BLUR of them. */
+export const PREVIEW_W = 16;
+export const PREVIEW_BLUR = 0.8;
+/** A blur averages the paint with its paper and dulls it; this much more saturation brings it back by eye. */
+export const PREVIEW_SATURATION = 1.2;
+
+/**
+ * A CSS `url(...)` of the painting as a soft wash of its own colours, for under the picture while it loads: a
+ * 16px-wide WebP (about 150 to 200 bytes) inside an SVG that blurs it with feGaussianBlur. Why built this way
+ * (Dec 2026; the first preview, a bare 24px WebP scaled up by the browser, read as a broken picture):
+ * - The blur is in the SVG, in the image's own units, so it is the same softness at every size the picture is
+ *   shown at, and is drawn once (CSS `filter: blur()` takes pixels and is redrawn with the box).
+ * - The SVG's edges blur into transparency over the box's paper colour (GalleryPicture's `--ph`), and the
+ *   painting's own edge is paper too, so there is no hard rectangle: a wash on the paper, the footprint of the
+ *   paint. `color-interpolation-filters: sRGB` keeps the wash as bright as the painting (the default linearRGB
+ *   darkens a blur's mid-tones), so the picture fading in over it does not jump in brightness.
+ * - Lanczos to 16px averages the brushwork rather than picking pixels, so no blocks, and at quality 70 the
+ *   colours stay the painting's; a blur mixes the paint with its paper and reads duller than the painting, so
+ *   the wash is a fifth more saturated (PREVIEW_SATURATION), which is what made the swap look like one picture
+ *   coming into focus rather than a change of colour (judged side by side, Dec 2026).
+ */
+export async function samplePreview(file: string): Promise<string> {
+  const { width = 1, height = 1 } = await sharp(file).metadata();
+  const w = PREVIEW_W, h = Math.round((PREVIEW_W * height) / width);
+  const tiny = await sharp(file).resize(w, h, { fit: 'fill', kernel: 'lanczos3' })
+    .modulate({ saturation: PREVIEW_SATURATION }).webp({ quality: 70 }).toBuffer();
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${w} ${h}' preserveAspectRatio='none'>`
+    + `<filter id='b' color-interpolation-filters='sRGB'><feGaussianBlur stdDeviation='${PREVIEW_BLUR}'/></filter>`
+    + `<image width='${w}' height='${h}' preserveAspectRatio='none' filter='url(%23b)' href='data:image/webp;base64,${tiny.toString('base64')}'/></svg>`;
+  return `url("data:image/svg+xml,${svg.replace(/</g, '%3C').replace(/>/g, '%3E')}")`;
+}
+
 export interface Art {
   name: string;
   /** Intrinsic size of the master, for width/height (no layout shift). */
   width: number;
   height: number;
   paper: string;
+  /** samplePreview's CSS url(), shown on the paper until the painting has decoded. */
+  preview: string;
   avifSrcset: string;
   webpSrcset: string;
   /** The largest WebP, for browsers that read neither srcset. */
@@ -70,10 +104,11 @@ async function build(name: string): Promise<Art> {
   // `clone` is its unmarked copy; getImage below makes only the sized variants.
   const { width, height } = (master as ImageMetadata & { clone: ImageMetadata }).clone;
   const widths = widthsFor(width);
-  const [avif, webp, paper] = await Promise.all([
+  const [avif, webp, paper, preview] = await Promise.all([
     getImage({ src: master, widths, format: 'avif', quality: AVIF_QUALITY }),
     getImage({ src: master, widths, format: 'webp', quality: WEBP_QUALITY }),
     paperOf(name),
+    samplePreview(dirOf(name)),
   ]);
   const largest = webp.srcSet.values.at(-1);
   return {
@@ -81,6 +116,7 @@ async function build(name: string): Promise<Art> {
     width,
     height,
     paper,
+    preview,
     avifSrcset: avif.srcSet.attribute,
     webpSrcset: webp.srcSet.attribute,
     src: largest ? largest.url : webp.src,

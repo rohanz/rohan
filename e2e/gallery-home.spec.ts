@@ -865,7 +865,7 @@ test.describe('paintings while they load', () => {
     });
   }
 
-  test('held back: the frame has its final size and shows only paper; released: the painting fades in, nothing shifts', async ({ page }) => {
+  test('held back: the frame has its final size and shows the blurred wash on its paper; released: the painting comes into focus, nothing shifts', async ({ page }) => {
     await watchShifts(page);
     const release = await holdImages(page);
     await page.goto(HOME, { waitUntil: 'domcontentloaded' });
@@ -874,13 +874,19 @@ test.describe('paintings while they load', () => {
     expect(waiting.complete).toBe(false);
     expect(waiting.cls).toBe('ph-wait');
     expect(waiting.opacity, 'nothing of the painting shows (.01: see shared.css)').toBe('0.01');
-    // a painting in a .ph box has its paper under it, not a picture
-    const box = await page.locator('.stop .painting .ph').first().evaluate((el) => ({ image: getComputedStyle(el).backgroundImage, colour: getComputedStyle(el).backgroundColor }));
-    expect(box.image).toBe('none');
+    // a painting in a .ph box has its blurred wash (an SVG blur of a tiny copy, art.ts samplePreview) on its paper
+    const wash = (sel: string) => page.locator(sel).first().evaluate((el, pseudo) => ({ image: getComputedStyle(el, pseudo).backgroundImage, content: getComputedStyle(el, pseudo).content, colour: getComputedStyle(el).backgroundColor, cls: el.className }), sel.includes('.card') ? '::before' : null);
+    const box = await wash('.stop .painting .ph');
+    expect(box.image).toMatch(/^url\("data:image\/svg\+xml,.*feGaussianBlur.*data:image\/webp;base64,/);
     expect(box.colour).toMatch(/^rgb\(2[0-9]{2}, /);
+    // the kite's box is display: contents: its wash is the box's ::before, in the painting's cell
+    expect((await wash('.stop .card .view .ph')).image).toMatch(/^url\("data:image\/svg\+xml,/);
     await release();
     await expect(kite(page)).toHaveClass('ph-fade');
     await expect.poll(async () => (await state(page)).opacity).toBe('1');
+    // once the fade is over the wash is dropped, so it is no longer painted
+    await expect.poll(async () => (await wash('.stop .card .view .ph')).cls).toContain('ph-done');
+    expect((await wash('.stop .card .view .ph')).content, 'the kite\'s wash is gone').toBe('none');
     const shown = await state(page);
     // the same box before and after (a derivative's whole-pixel size rounds the ratio: under half a pixel)
     for (const k of ['w', 'h', 'top'] as const) expect(Math.abs(shown[k] - waiting[k]), k).toBeLessThan(0.5);
@@ -915,7 +921,7 @@ test.describe('paintings while they load', () => {
     await context.close();
   });
 
-  test('with no script the painting simply appears; a failed one leaves its paper, not a hidden picture', async ({ browser }) => {
+  test('with no script the painting simply appears over its wash; a failed one leaves its paper, not a hidden picture', async ({ browser }) => {
     const off = await browser.newContext({ viewport: PHONE.viewport, javaScriptEnabled: false });
     const page = await off.newPage();
     await page.goto(HOME, { waitUntil: 'load' });
@@ -927,6 +933,8 @@ test.describe('paintings while they load', () => {
     await broken.route(IMAGES, (route) => route.abort());
     await broken.goto(HOME, { waitUntil: 'load' });
     await expect.poll(async () => (await state(broken)).cls).toBe('');
+    // the wash is dropped from a failed one too: paper and nothing pretending to load
+    await expect(broken.locator('.stop .card .view .ph').first()).toHaveClass(/ph-done/);
     await on.close();
   });
 });

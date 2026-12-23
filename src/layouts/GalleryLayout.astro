@@ -92,73 +92,52 @@ const ogAbs = new URL(ogImage ?? '/assets/images/og/gallery/site.png', Astro.sit
       })();
     </script>
     {/* The paintings' reveal (img[data-fade]: GalleryPicture, music's covers; styles in shared.css). A picture
-        still loading when this sees it is hidden (.ph-wait) over its paper and shown once decoded: faded
-        (.ph-fade) if the visitor waited for it, at once if it came within 100ms (a cached file on Back or a
-        router move), is not rendered (music's hidden songs, the stage on a phone) or motion is reduced. One that
-        is already complete is never touched, so it cannot flash. A failed load is shown too (no picture, the
+        still loading when this sees it is hidden (.ph-wait) over its blurred wash (GalleryPicture) and shown once
+        decoded: brought into focus over the wash (.ph-fade) if the visitor waited for it, at once if it came
+        within 100ms (a cached file on Back or a router move), is not rendered (music's hidden songs, the stage on
+        a phone) or motion is reduced. Once the painting covers it the wash is dropped (.ph-done on the box). One
+        that is already complete is never touched, so it cannot flash. A failed load is shown too (no picture, the
         paper and its alt). Inline in the head, not a bundled module, so the listeners are there before the
         first picture arrives; the body's last script checks the first page's pictures as soon as they are
         parsed, and astro:after-swap each later page's, before the router shows it.
-        Reading order (Dec 2026): shown one by one as each arrived, the paintings on screen came in network order,
-        a few hundred ms apart on a wide window (the projects grid at 2560 wide on fast 4G: the first row's middle
-        card 250ms after its left, the second row middle first, then its sides), which read as blocks appearing
-        at random. So a decoded picture on screen waits for the ones before it in the document (the reading order:
-        a grid is written row by row) that are on screen and still loading, for at most HOLD ms after it decoded,
-        and pictures freed together fade in STEP ms apart, as the page's blocks arrive (shell.css --t-step). A
-        picture off screen neither waits nor holds others up. gallery-projects.spec.ts ("reading order") pins it. */}
+        Each painting is shown as soon as it has decoded, in whatever order the network brings them. Before the
+        wash, when a box showed only paper, that order read as blocks appearing at random, and for a while a
+        picture waited for the ones before it in reading order (up to 250ms); with a wash in every box the grid
+        already reads as pictures coming into focus, and recordings with shuffled arrival showed the wait no
+        longer earned its code (Dec 2026), so it was taken out. */}
     <script is:inline>
       (function () {
         if (window.glReveal) return;
-        var HOLD = 250, STEP = 55;
         var still = matchMedia('(prefers-reduced-motion: reduce)');
-        var since = new WeakMap(), decoded = new WeakMap(), timer = 0;
+        var since = new WeakMap();
+        // the wash under a painting (GalleryPicture's .ph) is dropped once the painting covers it
+        function done(img) { var box = img.parentElement; if (box && box.classList.contains('ph')) box.classList.add('ph-done'); }
         function wait() {
           var imgs = document.querySelectorAll('img[data-fade]:not(.ph-wait)');
           for (var i = 0; i < imgs.length; i++) {
             var img = imgs[i];
+            if (img.complete) done(img);
             if (img.complete || since.has(img)) continue;
             since.set(img, performance.now());
             img.classList.add('ph-wait');
           }
         }
-        function onScreen(img) {
-          var r = img.getBoundingClientRect();
-          return r.width > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
-        }
-        function show(img, delay) {
+        function show(img) {
           if (!img.classList.contains('ph-wait')) return;
           var quick = performance.now() - since.get(img) < 100;
           // checkVisibility is missing before Safari 17.4: there the picture is shown without the fade
           var seen = typeof img.checkVisibility === 'function' && img.checkVisibility({ visibilityProperty: true });
           if (!quick && !still.matches && seen) {
-            if (delay) {
-              img.style.transitionDelay = delay + 'ms';
-              img.addEventListener('transitionend', function () { img.style.removeProperty('transition-delay'); if (!img.getAttribute('style')) img.removeAttribute('style'); }, { once: true });
-            }
+            img.addEventListener('transitionend', function () { done(img); }, { once: true });
             img.classList.add('ph-fade');
-          }
+          } else done(img);
           img.classList.remove('ph-wait');
         }
-        // Frees every decoded picture that no earlier picture on screen still holds up, or that has waited HOLD.
-        function flush() {
-          clearTimeout(timer);
-          timer = 0;
-          var now = performance.now(), held = false, k = 0, next = Infinity;
-          var imgs = document.querySelectorAll('img.ph-wait');
-          for (var i = 0; i < imgs.length; i++) {
-            var img = imgs[i], at = decoded.get(img), on = onScreen(img);
-            if (at === undefined) { if (on) held = true; continue; }
-            if (!on || !held || now - at >= HOLD) show(img, on ? Math.min(k++, 4) * STEP : 0);
-            else next = Math.min(next, at + HOLD);
-          }
-          if (next < Infinity) timer = setTimeout(flush, next - now);
-        }
-        function ready(img) { decoded.set(img, performance.now()); flush(); }
         function settle(e) {
           var img = e.target;
           if (!(img instanceof HTMLImageElement) || !img.classList.contains('ph-wait')) return;
-          if (e.type === 'error') ready(img);
-          else img.decode().then(function () { ready(img); }, function () { ready(img); });
+          if (e.type === 'error') show(img);
+          else img.decode().then(function () { show(img); }, function () { show(img); });
         }
         // load and error do not bubble: caught on the way down
         document.addEventListener('load', settle, true);

@@ -278,73 +278,11 @@ test('arrived at by the router the page works, and after leaving it a hash chang
   expect(errors).toEqual([]);
 });
 
-// The paintings' reveal (GalleryLayout's head script, "Reading order"): a decoded picture on screen waits for the
-// ones before it that are on screen and still loading, at most HOLD (250ms), and pictures freed together fade in
-// 55ms apart. Images are held at the network, keyed by the painting's name (the file name's first part).
-test.describe('paintings: reading order, the deadline, the look-ahead', () => {
+// The projects grid's look-ahead (projects.ts): the cards within two window heights below the window are asked
+// for before any scroll, so a fast scroll on a wide window does not outrun them.
+test.describe('paintings: the look-ahead', () => {
   const IMAGES = /\/_astro\/[^/]+\.(avif|webp)(\?|$)/;
   const nameOf = (url: string) => url.split('/').pop()!.split('.')[0];
-  async function holdByName(page: Page) {
-    const held = new Map<string, { continue: () => Promise<void> }[]>();
-    await page.route(IMAGES, (route) => {
-      const n = nameOf(route.request().url());
-      held.set(n, [...(held.get(n) ?? []), route]);
-    });
-    return async (name: string) => { for (const r of held.get(name) ?? []) await r.continue().catch(() => {}); held.delete(name); };
-  }
-  /** Records, per painting, when its picture stopped waiting and with what fade delay; and the layout shift. */
-  async function watch(page: Page) {
-    await page.addInitScript(() => {
-      const w = window as unknown as { __shown: Record<string, { t: number; delay: string }>; __cls: number };
-      w.__shown = {}; w.__cls = 0;
-      new PerformanceObserver((l) => { for (const e of l.getEntries() as unknown as { value: number; hadRecentInput: boolean }[]) if (!e.hadRecentInput) w.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true });
-      new MutationObserver((ms) => {
-        for (const m of ms) {
-          const img = m.target as HTMLImageElement;
-          if (m.oldValue?.includes('ph-wait') && !img.classList.contains('ph-wait')) w.__shown[img.dataset.art!] = { t: performance.now(), delay: img.style.transitionDelay };
-        }
-      }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
-    });
-  }
-  const shownAt = (page: Page) => page.evaluate(() => (window as unknown as { __shown: Record<string, { t: number; delay: string }> }).__shown);
-  const firstRow = (page: Page) => page.$$eval('.pj-item img', (els) => els.slice(0, 3).map((el) => (el as HTMLImageElement).dataset.art!));
-
-  test('a row whose pictures arrive out of order is shown in reading order, together; nothing shifts', async ({ page }) => {
-    await page.setViewportSize(VIEWPORTS.laptop);
-    await watch(page);
-    const release = await holdByName(page);
-    await page.goto(PATH, { waitUntil: 'domcontentloaded' });
-    const [a, b, c] = await firstRow(page);
-    await page.waitForTimeout(300);
-    await release(c);
-    await page.waitForTimeout(60);
-    await release(b);
-    await page.waitForTimeout(60);
-    await release(a);
-    await expect.poll(async () => Object.keys(await shownAt(page))).toEqual(expect.arrayContaining([a, b, c]));
-    const s = await shownAt(page);
-    // c and b were decoded first but waited for a: the three are freed at once, faded in left to right
-    expect(Math.max(s[a].t, s[b].t, s[c].t) - Math.min(s[a].t, s[b].t, s[c].t)).toBeLessThan(50);
-    expect([s[a].delay, s[b].delay, s[c].delay]).toEqual(['', '55ms', '110ms']);
-    expect(await page.evaluate(() => (window as unknown as { __cls: number }).__cls)).toBeLessThan(0.001);
-  });
-
-  test('a picture waits for an earlier one at most a quarter of a second', async ({ page }) => {
-    await page.setViewportSize(VIEWPORTS.laptop);
-    await watch(page);
-    const release = await holdByName(page);
-    await page.goto(PATH, { waitUntil: 'domcontentloaded' });
-    const [a, , c] = await firstRow(page);
-    await page.waitForTimeout(300);
-    const t0 = await page.evaluate(() => performance.now());
-    await release(c);
-    await expect.poll(async () => (await shownAt(page))[c]?.t, { timeout: 3000 }).toBeGreaterThan(0);
-    const waited = (await shownAt(page))[c].t - t0;
-    expect(waited, 'held back for the earlier pictures').toBeGreaterThan(200);
-    expect(waited, 'but not for long').toBeLessThan(700);
-    expect((await shownAt(page))[a], 'the first is still loading').toBeUndefined();
-    await expect(page.locator(`img[data-art="${a}"]`)).toHaveClass(/ph-wait/);
-  });
 
   test('the cards within two window heights below are fetched before any scroll, not the whole wall on a phone', async ({ browser }) => {
     for (const size of [VIEWPORTS.wide, PHONE.viewport]) {
