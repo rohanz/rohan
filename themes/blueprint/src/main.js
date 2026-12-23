@@ -685,7 +685,7 @@ async function goHome(signal) {
 // Theme switcher: SAME-ORIGIN relative links, exactly the live site's
 // theme-paths convention — one domain, themes as URL namespaces. When this
 // app is mounted at /blueprint/*, the current page /blueprint/x maps to
-// /x (classic) and /transit/x; here the app serves x at the root so the
+// /x (classic), /transit/x and /gallery/x/; here the app serves x at the root so the
 // mapping is the identity minus the (future) /blueprint prefix. Clicking
 // also records the site's theme preference key so the root honours it.
 {
@@ -702,6 +702,8 @@ async function goHome(signal) {
     const p = sectionPath();
     themeBox.querySelector('[data-theme="classic"]').href = p || '/';
     themeBox.querySelector('[data-theme="transit"]').href = `/transit${p}`;
+    // slashed: gallery's pages are folders, and GitHub Pages answers the bare address with a 301
+    themeBox.querySelector('[data-theme="gallery"]').href = `/gallery${p.replace(/\/+$/, '')}/`;
     const open = themeBox.classList.toggle('open');
     themeBtn.setAttribute('aria-expanded', String(open));
     if (open) themeBox.querySelector('[data-theme]')?.focus();

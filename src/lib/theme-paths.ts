@@ -6,7 +6,6 @@ function cleanPath(pathname: string): string {
   return `/${path.replace(/^\/+|\/+$/g, '')}`;
 }
 
-// gallery (at /gallery) is reachable only by its own menu so far: the other themes' switches do not list it yet.
 const THEME_PREFIX = /^\/(?:transit|blueprint|gallery|swiss)(?=\/|$)/;
 
 function stripTheme(pathname: string): string {
@@ -21,6 +20,12 @@ export function transitPathFor(pathname: string): string {
 export function galleryPathFor(pathname: string): string {
   const path = stripTheme(pathname);
   return path === '/' ? '/gallery' : `/gallery${path}`;
+}
+
+// The gallery switch link: its pages are folders, and GitHub Pages answers the bare address of one with a 301 to
+// the slashed address, so the link carries the slash (gallery's own menu does the same for its links).
+export function galleryEntryFor(pathname: string): string {
+  return `${galleryPathFor(pathname)}/`;
 }
 
 export function blueprintPathFor(pathname: string): string {

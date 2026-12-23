@@ -107,12 +107,14 @@ test('rides preserve options, history state, theme links, and article scroll thr
   await expect(page.locator('#bar-section')).toHaveText('Projects');
   await expect(page.locator('.transit-theme-switch')).toHaveAttribute('href', '/projects');
   await expect(page.locator('.blueprint-theme-switch')).toHaveAttribute('href', '/blueprint/?p=%2Fblueprint%2Fprojects');
+  await expect(page.locator('.gallery-theme-switch')).toHaveAttribute('href', '/gallery/projects/');
   await checkState();
 
   await page.goBack();
   await expect(page).toHaveURL(/\/transit\/?\?desktop#map$/);
   await expect(page.locator('#bar-section')).toHaveText('');
   await expect(page.locator('.transit-theme-switch')).toHaveAttribute('href', '/');
+  await expect(page.locator('.gallery-theme-switch')).toHaveAttribute('href', '/gallery/');
   await page.goForward();
   await expect(page.locator('#bar-section')).toHaveText('Projects');
   await expect(page.locator('.transit-theme-switch')).toHaveAttribute('href', '/projects');

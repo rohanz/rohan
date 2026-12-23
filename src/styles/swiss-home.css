@@ -167,11 +167,11 @@ html.theme-swiss .sw-home .sw-home-award > :first-child { color: var(--field); }
 .sw-home .sw-home-socials a { display: flex; justify-content: space-between; align-items: center; min-height: 3.25rem; padding: .5rem 1.25rem; border-right: 1px solid var(--hair); border-bottom: 1px solid var(--hair); transition: background var(--dur-fade) ease, color var(--dur-fade) ease; }
 html.theme-swiss .sw-home .sw-home-socials a:is(:active, :focus-visible) { background: var(--ink); color: var(--paper); outline-offset: -4px; }
 @media (hover: hover) { html.theme-swiss .sw-home .sw-home-socials a:hover { background: var(--ink); color: var(--paper); } }
-/* The classic / transit / blueprint switch (SwissThemeSwitch.astro): three cells touching, the current one inked.
+/* The classic / transit / blueprint / gallery switch (SwissThemeSwitch.astro): four cells touching, the current one inked.
    It sits in the middle of the foot, on the centre line: opaque and above the line, so the line passes behind it.
    The selectors outrank the layout's own .sw-themes row. Phones and touch leave it out (here and in swiss.css). */
 .sw-home .sw-home-switch { position: relative; z-index: 1; display: flex; justify-content: center; margin-top: 2.5rem; }
-html.theme-swiss .sw-home-switch .sw-themes { display: grid; grid-template-columns: repeat(3, minmax(7.5rem, auto)); gap: 0; width: max-content; max-width: 100%; border: 1px solid var(--hair); background: var(--paper); }
+html.theme-swiss .sw-home-switch .sw-themes { display: grid; grid-template-columns: repeat(4, minmax(7.5rem, auto)); gap: 0; width: max-content; max-width: 100%; border: 1px solid var(--hair); background: var(--paper); }
 html.theme-swiss .sw-home-switch .sw-themes > * { display: flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: .5rem 1rem; border-right: 1px solid var(--hair); transition: background var(--dur-fade) ease, color var(--dur-fade) ease; }
 html.theme-swiss .sw-home-switch .sw-themes > :last-child { border-right: 0; }
 html.theme-swiss .sw-home-switch .sw-themes > a::after { content: none; } /* the cell fills instead of underlining */

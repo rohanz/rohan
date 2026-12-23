@@ -209,7 +209,7 @@ html.theme-swiss .sw-section-head > h1, html.theme-swiss .sw-section-head > h2 {
 }
 
 /* Sticky-rail links: socials + theme switch, reachable without scrolling. */
-/* Rail links as cells: socials 2x2, themes 1x3. */
+/* Rail links as cells: socials 2x2, themes 1x4. */
 html.theme-swiss .sw-rail-links { display: grid; padding: 0; border-top: 1px solid var(--tint-hair); }
 html.theme-swiss .sw-rail-socials { display: grid; grid-template-columns: 1fr 1fr; }
 html.theme-swiss .sw-rail-socials a { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .5rem 1.25rem; min-height: 2.5rem; box-sizing: border-box; border-right: 1px solid var(--tint-hair); border-bottom: 1px solid var(--tint-hair); transition: background .25s ease, color .25s ease; }
@@ -219,16 +219,16 @@ html.theme-swiss .sw-rail-socials a:active, html.theme-swiss .sw-rail-socials a:
 html.theme-swiss .sw-rail-socials a .sw-arrow { transition: transform .3s ease; }
 html.theme-swiss .sw-rail-socials a:active .sw-arrow { transform: translate(2px, -2px); }
 @media (hover: hover) { html.theme-swiss .sw-rail-socials a:hover .sw-arrow { transform: translate(2px, -2px); } }
-/* Theme switch as three equal cells (rail on projects/music, footer elsewhere);
+/* Theme switch as four equal cells (rail on projects/music, footer elsewhere);
    the current theme is the inked cell. */
-html.theme-swiss :is(.sw-rail-links, .sw-footer) nav.sw-themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; }
+html.theme-swiss :is(.sw-rail-links, .sw-footer) nav.sw-themes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; }
 html.theme-swiss :is(.sw-rail-links, .sw-footer) nav.sw-themes > * { display: flex; align-items: center; justify-content: center; padding: .5rem .25rem; min-height: 2.5rem; box-sizing: border-box; border-right: 1px solid var(--tint-hair); text-align: center; transition: background .25s ease, color .25s ease; }
 html.theme-swiss :is(.sw-rail-links, .sw-footer) nav.sw-themes > *:last-child { border-right: 0; }
 html.theme-swiss :is(.sw-rail-links, .sw-footer) nav.sw-themes > span[aria-current] { background: var(--ink); color: var(--paper); }
 html.theme-swiss :is(.sw-rail-links, .sw-footer) nav.sw-themes > a:active, html.theme-swiss :is(.sw-rail-links, .sw-footer) nav.sw-themes > a:focus-visible { background: var(--ink); color: var(--paper); }
 @media (hover: hover) { html.theme-swiss :is(.sw-rail-links, .sw-footer) nav.sw-themes > a:hover { background: var(--ink); color: var(--paper); } }
 html.theme-swiss :is(.sw-rail-links, .sw-footer) nav.sw-themes > a.sw-link::after { content: none; }
-html.theme-swiss .sw-footer nav.sw-themes { grid-template-columns: repeat(3, minmax(7.5rem, auto)); border: 1px solid var(--hair); }
+html.theme-swiss .sw-footer nav.sw-themes { grid-template-columns: repeat(4, minmax(7.5rem, auto)); border: 1px solid var(--hair); }
 html.theme-swiss .sw-footer nav.sw-themes > * { border-right-color: var(--hair); padding-inline: 1rem; }
 
 /* Sticky-rail heading shared by projects and music (projects is the reference). */

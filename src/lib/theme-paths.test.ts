@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blueprintEntryFor, blueprintPathFor, defaultPathFor, galleryPathFor, transitPathFor } from './theme-paths';
+import { blueprintEntryFor, blueprintPathFor, defaultPathFor, galleryEntryFor, galleryPathFor, transitPathFor } from './theme-paths';
 
 describe('theme route mapping', () => {
   it.each([
@@ -90,6 +90,16 @@ describe('gallery route mapping', () => {
     expect(transitPathFor('/gallery/projects/careersphere')).toBe('/transit/projects/careersphere');
     expect(blueprintPathFor('/gallery/about')).toBe('/blueprint/about');
     expect(blueprintEntryFor('/gallery/music')).toBe('/blueprint/?p=%2Fblueprint%2Fmusic');
+  });
+
+  it.each([
+    ['/', '/gallery/'],
+    ['/projects/careersphere/', '/gallery/projects/careersphere/'],
+    ['/transit/music', '/gallery/music/'],
+    ['/blueprint/about', '/gallery/about/'],
+    ['/gallery/projects', '/gallery/projects/'],
+  ])('links %s to the slashed gallery page %s', (from, to) => {
+    expect(galleryEntryFor(from)).toBe(to);
   });
 
   it('only strips a whole gallery segment', () => {

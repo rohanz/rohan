@@ -1,8 +1,9 @@
 ---
-import { blueprintEntryFor, defaultPathFor } from '../lib/theme-paths';
+import { blueprintEntryFor, defaultPathFor, galleryEntryFor } from '../lib/theme-paths';
 
 const classicHref = defaultPathFor(Astro.url.pathname);
 const blueprintHref = blueprintEntryFor(Astro.url.pathname);
+const galleryHref = galleryEntryFor(Astro.url.pathname);
 ---
 <a
   class="transit-theme-switch sign-pill"
@@ -19,3 +20,10 @@ const blueprintHref = blueprintEntryFor(Astro.url.pathname);
   data-astro-prefetch="false"
   data-ride-ignore
 >Blueprint Mode</a>
+<a
+  class="gallery-theme-switch sign-pill"
+  href={galleryHref}
+  data-theme-pref="gallery"
+  data-astro-reload
+  data-ride-ignore
+>Gallery Mode</a>

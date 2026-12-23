@@ -1,5 +1,5 @@
 ---
-import { blueprintEntryFor, transitPathFor } from '../lib/theme-paths';
+import { blueprintEntryFor, galleryEntryFor, transitPathFor } from '../lib/theme-paths';
 // The unlisted accent gallery has no counterpart in the other themes.
 const path = Astro.url.pathname.replace(/\/$/, '') === '/swatches' ? '/' : Astro.url.pathname;
 ---
@@ -7,4 +7,5 @@ const path = Astro.url.pathname.replace(/\/$/, '') === '/swatches' ? '/' : Astro
   <span class="sw-label" aria-current="true">classic</span>
   <a class="sw-label sw-link" data-detent="small" href={transitPathFor(path)} data-theme-pref="transit" data-astro-reload>transit</a>
   <a class="sw-label sw-link" data-detent="small" href={blueprintEntryFor(path)} data-theme-pref="blueprint" data-astro-reload data-astro-prefetch="false">blueprint</a>
+  <a class="sw-label sw-link" data-detent="small" href={galleryEntryFor(path)} data-theme-pref="gallery" data-astro-reload>gallery</a>
 </nav>

@@ -61,9 +61,10 @@ test('classic theme links preserve the article through transit @smoke', async ({
   await page.goto('/projects/bqst');
   const themes = page.locator('.sw-footer').getByRole('navigation', { name: 'Site themes' });
   await expect(themes.locator('[aria-current="true"]')).toHaveText('classic');
-  await expect(themes.getByRole('link')).toHaveCount(2);
+  await expect(themes.getByRole('link')).toHaveCount(3);
   await expect(themes.getByRole('link', { name: 'transit', exact: true })).toHaveAttribute('href', '/transit/projects/bqst');
   await expect(themes.getByRole('link', { name: 'blueprint', exact: true })).toHaveAttribute('href', '/blueprint/?p=%2Fblueprint%2Fprojects%2Fbqst');
+  await expect(themes.getByRole('link', { name: 'gallery', exact: true })).toHaveAttribute('href', '/gallery/projects/bqst/');
   await expect(themes.getByRole('link', { name: 'transit', exact: true })).toHaveAttribute('data-astro-reload', '');
   const classicDocument = await page.evaluate(() => performance.timeOrigin);
   await themes.getByRole('link', { name: 'transit', exact: true }).click();
@@ -91,6 +92,7 @@ test('swatches show every accent with an isolated sample and noindex metadata', 
   await expect(themes.locator('[aria-current="true"]')).toHaveText('classic');
   await expect(themes.getByRole('link', { name: 'transit', exact: true })).toHaveAttribute('href', '/transit');
   await expect(themes.getByRole('link', { name: 'blueprint', exact: true })).toHaveAttribute('href', '/blueprint/?p=%2Fblueprint');
+  await expect(themes.getByRole('link', { name: 'gallery', exact: true })).toHaveAttribute('href', '/gallery/');
   for (const accent of ACCENTS) {
     const swatch = page.locator(`[data-accent="${accent.id}"]`);
     await expect(swatch.getByRole('heading', { name: accent.label, exact: true })).toBeVisible();

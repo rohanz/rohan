@@ -63,6 +63,7 @@ test('home chips, end cards and theme switch link to the right places', async ({
   await expect(themes.locator('[aria-current="true"]')).toHaveText('classic');
   await expect(themes.getByRole('link', { name: 'transit', exact: true })).toHaveAttribute('href', '/transit');
   await expect(themes.getByRole('link', { name: 'blueprint', exact: true })).toHaveAttribute('href', '/blueprint/?p=%2Fblueprint');
+  await expect(themes.getByRole('link', { name: 'gallery', exact: true })).toHaveAttribute('href', '/gallery/');
   await expect(themes.getByRole('link', { name: 'transit', exact: true })).toHaveAttribute('data-astro-reload', '');
   // Below 900px the switch is left out by design.
   await page.setViewportSize({ width: 800, height: 900 });
