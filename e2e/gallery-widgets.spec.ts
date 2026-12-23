@@ -4,7 +4,7 @@
 // loaded and in the state every button pressed once in turn leaves (one audit at the end, not one per press: a
 // state a later press undoes is not audited); nothing overflows sideways at 1280x640, 2560x1300 and on an
 // iPhone 13. And the BQST player's failed load is told to the sound script (`gl:error`, AGENTS.md "Events").
-// Not checked here: that a widget keeps its height while its data loads (gallery reserves none yet).
+// And each widget's space is held while its mount is empty (data/gallery-widget-reserve.json), so the page does not grow.
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { PALETTES, PHONE, VIEWPORTS, contrastAudit, setPalette, usePalette } from './gallery-helpers';
@@ -130,6 +130,53 @@ for (const [name, options] of SIZES) {
         const page = await context.newPage();
         await open(page, slug, ids);
         expect(await overflow(page, ids)).toEqual([]);
+        await context.close();
+      });
+    }
+  });
+}
+
+// The space each mount takes in the page (from the end of what is before it to the start of what follows, so its
+// margins and any its widget's root carries are in it): as it was on the last frame it was empty, and once filled.
+// The scripts are held back a little so the empty mount is seen laid out. The reservations are
+// generated (tools/gallery-widget-reserve.mjs): if this fails after a widget changed, run that again.
+const GROW_SIZES = [['iPhone 13', { ...PHONE }], ['700', { viewport: { width: 700, height: 900 } }], ['1000', { viewport: { width: 1000, height: 800 } }],
+  ['1280x640', { viewport: VIEWPORTS.laptop }], ['1600', { viewport: { width: 1600, height: 900 } }], ['2560x1300', { viewport: VIEWPORTS.wide }]] as const;
+const GROW_TOLERANCE = 16; // px a mount may differ from its reservation, under a line of text (between two measured widths)
+for (const [name, options] of GROW_SIZES) {
+  test.describe(`nothing grows when the widgets arrive, at ${name}`, () => {
+    for (const [slug, ids] of ARTICLES) {
+      test(slug, { tag: name === '1280x640' ? '@core' : [] }, async ({ browser }) => {
+        const context = await browser.newContext(options);
+        const page = await context.newPage();
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.route(/\/_astro\/.*\.js$/, async (route) => {
+          await new Promise((r) => setTimeout(r, 300));
+          await route.continue();
+        });
+        await page.addInitScript((ids) => {
+          const empty: Record<string, number> = {};
+          (window as unknown as { glEmpty: typeof empty }).glEmpty = empty;
+          const space = (el: Element) => (el.nextElementSibling?.getBoundingClientRect().top ?? 0) - (el.previousElementSibling?.getBoundingClientRect().bottom ?? 0);
+          const tick = () => {
+            for (const id of ids) {
+              const el = document.getElementById(id);
+              if (el && !el.childElementCount && el.previousElementSibling && el.nextElementSibling) empty[id] = space(el);
+            }
+            requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        }, ids);
+        await open(page, slug, ids);
+        const got = await page.evaluate((ids) => {
+          const empty = (window as unknown as { glEmpty: Record<string, number> }).glEmpty;
+          const space = (el: Element) => el.nextElementSibling!.getBoundingClientRect().top - el.previousElementSibling!.getBoundingClientRect().bottom;
+          return ids.map((id) => ({ id, empty: empty[id], filled: space(document.getElementById(id)!) }));
+        }, ids);
+        for (const { id, empty, filled } of got) {
+          expect(empty, `#${id} was seen empty`).toBeDefined();
+          expect(Math.abs(filled - empty), `#${id}: held ${Math.round(empty)}px, takes ${Math.round(filled)}px`).toBeLessThanOrEqual(GROW_TOLERANCE);
+        }
         await context.close();
       });
     }

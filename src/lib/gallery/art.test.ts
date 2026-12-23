@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ART_NAMES, PREVIEW_W, samplePaper, samplePreview, widthsFor } from './art';
+import { ART_NAMES, PREVIEW_W, samplePaper, samplePreview, washOf, widthsFor } from './art';
+import { SONGS } from '../../data/music';
 
 // The paper colour under each painting, as the prototype's build sampled it (its data.js).
 const PAPER: Record<string, string> = {
@@ -57,6 +58,19 @@ describe('gallery paintings', () => {
     const webp = Buffer.from(svg.match(/base64,([^']+)'/)![1], 'base64');
     expect(webp.length).toBeLessThan(260);
     expect(css.length).toBeLessThan(700);
+  });
+
+  // A cover or a write-up's picture (washOf, public/): an opaque one keeps square edges (the blur's alpha set back
+  // to 1), one with transparency blurs into the sheet; a missing file has none.
+  it.each(SONGS.map((s) => s.cover))('the cover %s has a square-edged wash', async (cover) => {
+    const css = await washOf(cover);
+    expect(css).toMatch(/feGaussianBlur.*feFuncA/);
+    expect(css!.length).toBeLessThan(900);
+  });
+  it('a transparent picture\'s wash keeps its blur into the sheet; a missing one has none', async () => {
+    expect(await washOf('/assets/images/projects/bqst/asset-knob-large.webp')).not.toMatch(/feFuncA/);
+    expect(await washOf('/assets/images/projects/careersphere/sphere.webp?v=1')).toMatch(/feFuncA/);
+    expect(await washOf('/assets/images/nothing-here.webp')).toBeUndefined();
   });
 
   it('derives 480, 800 and the full width, skipping any not smaller than the master', () => {

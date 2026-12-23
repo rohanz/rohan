@@ -151,13 +151,21 @@ function pictures(prose: HTMLElement) {
   // the chip under a picture names the gesture: a tap on a touch screen (its button's name is "Expand image")
   const verb = matchMedia('(pointer: coarse)').matches ? 'tap' : 'click';
   const unwrap = wrapZoomableImages(prose, box, { wrapperClassName: 'pp-zoom', hintAttr: `${verb} to expand` });
+  const restore: Array<() => void> = [];
   prose.querySelectorAll<HTMLElement>('.pp-zoom').forEach((zoom) => {
     const img = zoom.querySelector('img');
     const w = Number(img?.getAttribute('width'));
     const h = Number(img?.getAttribute('height'));
     if (w) zoom.style.setProperty('--own', `${h > w * 1.3 ? Math.min(360, w) : w}px`);
+    // the picture's loading box (Prose.astro, .pp-ph) goes inside the button, round the picture, so the
+    // button is sized and placed as before; put back before unwrap, which takes the picture out of the button
+    const ph = zoom.parentElement;
+    if (ph?.classList.contains('pp-ph') && img) {
+      ph.before(zoom); zoom.append(ph); ph.append(img);
+      restore.push(() => { zoom.before(ph); ph.append(zoom); zoom.append(img); });
+    }
   });
-  cleanups.push(() => { unwrap(); box.destroy(); });
+  cleanups.push(() => { for (const fn of restore) fn(); unwrap(); box.destroy(); });
 }
 
 /** A table scrolls sideways in its own box where it cannot fit (a phone), not the page; and a box that scrolls
@@ -180,6 +188,28 @@ function tables(prose: HTMLElement) {
   cleanups.push(() => check.disconnect());
 }
 
+/** A widget fades in over its waiting box (widgets/base.css, "waiting, and arriving") when its mount fills
+ *  after the reader could have seen it empty: more than 100ms after the page started, the paintings' test for a
+ *  quick load (GalleryLayout's reveal). One that fills at once, or with reduced motion, simply appears. */
+function arrivals(prose: HTMLElement) {
+  const t0 = performance.now();
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const mounts = [...prose.querySelectorAll<HTMLElement>(':scope > div[id]:empty')];
+  if (!mounts.length) return;
+  const watch = new MutationObserver((changes) => {
+    for (const { target } of changes) {
+      const mount = target as HTMLElement;
+      if (!mount.firstElementChild || mount.dataset.in) continue;
+      mount.dataset.in = '';
+      if (still || performance.now() - t0 < 100) continue;
+      mount.classList.add('pp-w-in');
+      mount.addEventListener('animationend', () => mount.classList.remove('pp-w-in'), { once: true });
+    }
+  });
+  for (const m of mounts) watch.observe(m, { childList: true });
+  cleanups.push(() => watch.disconnect());
+}
+
 function init() {
   cleanup();
   if (!inGallery()) return;
@@ -188,7 +218,7 @@ function init() {
   const prose = sheet?.querySelector<HTMLElement>('[data-prose]');
   if (!page || !sheet || !prose) return;
   installCopyLines();
-  for (const start of [() => drawing(page), contents, () => glossary(prose), () => pictures(prose), () => tables(prose), () => cleanups.push(initGalleryWidgets(sheet, prose))]) {
+  for (const start of [() => drawing(page), contents, () => glossary(prose), () => pictures(prose), () => tables(prose), () => arrivals(prose), () => cleanups.push(initGalleryWidgets(sheet, prose))]) {
     try { start(); } catch (e) { console.error(e); }
   }
 }

@@ -26,6 +26,8 @@ import '../../../styles/gallery/widgets/mle.css';
 import '../../../styles/gallery/widgets/room.css';
 import '../../../styles/gallery/widgets/clickstream.css';
 import '../../../styles/gallery/widgets/soundfeel.css';
+// generated (tools/gallery-widget-reserve.mjs): each widget's space, held while its mount is empty
+import RESERVE from '../../../data/gallery-widget-reserve.json';
 
 // Copied exactly from classic's projects/[slug].astro: every entry gets a page (unlisted ones stay reachable by
 // URL), and `ordered`, which drives previous/next, holds listed entries only, so no listed page links an
@@ -42,6 +44,11 @@ const { project, ordered } = Astro.props;
 const { Content, headings } = await render(project);
 const { prev, next } = getProjectNav(ordered, project.id);
 const data = project.data;
+// This write-up's widget mounts' reserved space (widgets/base.css, "waiting, and arriving"), inlined: only its own,
+// and before the mounts, so the first paint has them. Only with scripts on: without them a mount stays empty.
+const reserved: Record<string, string> = RESERVE;
+const reserve = [...(project.body ?? '').matchAll(/<div id="([a-z0-9-]+)"[^>]*><\/div>/g)]
+  .filter(([, id]) => reserved[id]).map(([, id]) => `html.theme-gallery .pp-prose>#${id}:empty{${reserved[id]}}`).join('');
 
 /** The short name a project goes by (the menu bar's), as the home page and the cards use it. */
 const nameOf = async (slug: string) => {
@@ -147,6 +154,7 @@ const RIGHT = '<svg class="pg-arrow" viewBox="0 0 10 10" aria-hidden="true"><pat
           <a href="/gallery/projects/">all projects</a>
         </nav>
       </div>
+      {reserve && <style is:inline set:html={`@media (scripting:enabled){${reserve}}`} />}
       <article class="pp-prose" data-prose>
         <Prose><Content /></Prose>
       </article>

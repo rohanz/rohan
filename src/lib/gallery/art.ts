@@ -69,15 +69,40 @@ export const PREVIEW_SATURATION = 1.2;
  *   the wash is a fifth more saturated (PREVIEW_SATURATION), which is what made the swap look like one picture
  *   coming into focus rather than a change of colour (judged side by side, Dec 2026).
  */
-export async function samplePreview(file: string): Promise<string> {
+export async function samplePreview(file: string, { hard = false, saturation = PREVIEW_SATURATION } = {}): Promise<string> {
   const { width = 1, height = 1 } = await sharp(file).metadata();
-  const w = PREVIEW_W, h = Math.round((PREVIEW_W * height) / width);
+  const w = PREVIEW_W, h = Math.max(1, Math.round((PREVIEW_W * height) / width));
   const tiny = await sharp(file).resize(w, h, { fit: 'fill', kernel: 'lanczos3' })
-    .modulate({ saturation: PREVIEW_SATURATION }).webp({ quality: 70 }).toBuffer();
+    .modulate({ saturation }).webp({ quality: 70 }).toBuffer();
+  // `hard`: an opaque picture with square edges (a cover, a screenshot) keeps them: the blur's alpha is set back
+  // to 1 everywhere (feFuncA), so the wash fills its box to the edge instead of fading into what is behind it.
+  // feComponentTransfer works on unpremultiplied colour, so the edge keeps its own colour, not a darker one.
+  const opaque = hard ? `<feComponentTransfer><feFuncA type='discrete' tableValues='1 1'/></feComponentTransfer>` : '';
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${w} ${h}' preserveAspectRatio='none'>`
-    + `<filter id='b' color-interpolation-filters='sRGB'><feGaussianBlur stdDeviation='${PREVIEW_BLUR}'/></filter>`
+    + `<filter id='b' color-interpolation-filters='sRGB'><feGaussianBlur stdDeviation='${PREVIEW_BLUR}'/>${opaque}</filter>`
     + `<image width='${w}' height='${h}' preserveAspectRatio='none' filter='url(%23b)' href='data:image/webp;base64,${tiny.toString('base64')}'/></svg>`;
   return `url("data:image/svg+xml,${svg.replace(/</g, '%3C').replace(/>/g, '%3E')}")`;
+}
+
+const washes = new Map<string, Promise<string | undefined>>();
+
+/**
+ * The wash for a picture served from public/ (an album cover, a write-up's screenshot or diagram), by its site
+ * path (a query string is ignored), or undefined when there is no such file. An opaque picture keeps square
+ * edges (`hard`: all but a few pixels opaque); one with transparency (a knob drawn on nothing) blurs into the
+ * sheet, its shape kept. Not made more saturated: unlike a painting these have no paper to dull them.
+ */
+export function washOf(sitePath: string): Promise<string | undefined> {
+  const file = `public${sitePath.split('?')[0]}`;
+  let p = washes.get(file);
+  if (!p) {
+    washes.set(file, (p = sharp(file).stats().then(
+      // opaque, or nearly: a screenshot's rounded window corners are a few transparent pixels (alpha mean 253.5)
+      ({ channels }) => samplePreview(file, { hard: (channels[3]?.mean ?? 255) >= 250, saturation: 1 }),
+      () => undefined,
+    )));
+  }
+  return p;
 }
 
 export interface Art {

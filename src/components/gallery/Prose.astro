@@ -3,10 +3,21 @@
 // table in the box it scrolls sideways in (article.css .pp-table). The box is in the served page, not added by
 // article.ts: a table wider than a phone made the page overflow until the script ran, and Chromium abandoned
 // the router's view transition into the page ("Transition was aborted because of invalid state").
+// Each picture comes in a box with its wash (art.ts washOf) and data-fade, the paintings' loading (shared.css,
+// .ph; GalleryLayout's reveal). article.ts puts that box inside the button that opens the picture large.
 import { getCollection } from 'astro:content';
 import { galleryPages, galleryProseLinks } from '../../lib/gallery/prose-links';
+import { washOf } from '../../lib/gallery/art';
 
 const pages = galleryPages((await getCollection('projects')).map((p) => p.id));
-const html = await Astro.slots.render('default');
+const html = galleryProseLinks(await Astro.slots.render('default'), pages)
+  .replace(/<table\b/g, '<div class="pp-table"><table').replace(/<\/table>/g, '</table></div>');
+const tags = [...new Set(html.match(/<img\b[^>]*>/g) ?? [])];
+const washed = new Map(await Promise.all(tags.map(async (tag) => {
+  const src = tag.match(/\ssrc="(\/[^"]+)"/)?.[1];
+  const wash = src ? await washOf(src) : undefined;
+  const box = wash && `<span class="ph pp-ph" style="--ph:transparent;--ph-blur:${wash.replace(/"/g, '&quot;')}">`;
+  return [tag, box ? `${box}${tag.replace(/^<img\b/, '<img data-fade')}</span>` : tag] as const;
+})));
 ---
-<Fragment set:html={galleryProseLinks(html, pages).replace(/<table\b/g, '<div class="pp-table"><table').replace(/<\/table>/g, '</table></div>')} />
+<Fragment set:html={html.replace(/<img\b[^>]*>/g, (tag) => washed.get(tag) ?? tag)} />

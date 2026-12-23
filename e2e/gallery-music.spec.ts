@@ -526,3 +526,27 @@ test('a hovered pill on the music page fills with dark ink and its words are whi
   const [r, g, b] = (await pill.evaluate((el) => getComputedStyle(el).backgroundColor)).match(/\d+/g)!.map(Number);
   expect(Math.max(r, g, b), 'the fill is dark').toBeLessThan(90);
 });
+
+test('the cover held back: its square has the wash, edge to edge; released: it comes into focus @core', async ({ page }) => {
+  const COVERS = /\/assets\/images\/[a-z]+\.webp/;
+  const held: { continue: () => Promise<void> }[] = [];
+  await page.route(COVERS, (route) => { held.push(route); });
+  await page.setViewportSize(VIEWPORTS.laptop);
+  await page.goto(URL, { waitUntil: 'domcontentloaded' });
+  await expect.poll(() => held.length).toBeGreaterThan(0);
+  await page.waitForTimeout(400); // held long enough to be seen waiting: one quicker than 100ms is not faded
+  const cover = page.locator('.m-cover.is-in');
+  const state = () => cover.evaluate((box) => {
+    const img = box.querySelector('img')!;
+    return { cls: img.className, opacity: getComputedStyle(img).opacity, wash: getComputedStyle(box).backgroundImage, boxCls: box.className };
+  });
+  const waiting = await state();
+  expect(waiting.cls).toBe('ph-wait');
+  // an opaque cover keeps its square edges: the blur's alpha is set back to 1 (art.ts samplePreview, hard)
+  expect(waiting.wash).toMatch(/^url\("data:image\/svg\+xml,.*feGaussianBlur.*feFuncA/);
+  await page.unroute(COVERS);
+  for (const r of held) await r.continue().catch(() => {});
+  await expect(cover.locator('img')).toHaveClass('ph-fade');
+  await expect.poll(async () => (await state()).boxCls).toContain('ph-done');
+  expect((await state()).opacity).toBe('1');
+});

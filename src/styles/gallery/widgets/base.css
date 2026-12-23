@@ -44,3 +44,21 @@ html.theme-gallery .pp-prose {
   & .qlf-readout-label { color: var(--soft); }
   & .qlf-readout-value { display: inline-block; min-height: 1.3em; border-bottom: 1px solid var(--rule); font: 400 .95em var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
 }
+
+/* ---------- waiting, and arriving ----------
+   A widget is drawn by a script fetched after the page (scripts/article-widgets.ts), so its mount is empty at
+   first. Its space is held (the write-up page inlines its mounts' rules, generated into
+   data/gallery-widget-reserve.json) and shown as a quiet box where the widget will be (a hairline, the frame most
+   families draw, on the faintest tint, so a tall one reads as a panel and not a gap). When it fills, after a
+   wait a reader could see (article.ts, arrivals), the widget fades in over that box while the box fades out:
+   the paintings' timing and easing (shared.css, .ph).
+   A widget that is there at once (a warm cache) is not faded. Without scripts the mount takes no room. */
+@media (scripting: enabled) {
+  html.theme-gallery .pp-prose > div[id]:is(:empty, .pp-w-in) { position: relative; }
+  html.theme-gallery .pp-prose > div[id]:is(:empty, .pp-w-in)::after { content: ''; position: absolute; inset: 0; border: 1px solid var(--rule); background: var(--tint); pointer-events: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html.theme-gallery .pp-prose > div[id].pp-w-in > * { animation: pp-w-in .7s cubic-bezier(.4, 0, .2, 1) both; }
+  html.theme-gallery .pp-prose > div[id].pp-w-in::after { animation: pp-w-in .7s cubic-bezier(.4, 0, .2, 1) reverse both; }
+}
+@keyframes pp-w-in { from { opacity: 0; } to { opacity: 1; } }

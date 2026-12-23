@@ -518,3 +518,54 @@ test('the cover painting while it loads: its paper in its final box, then the pa
     for (const k of [0, 1]) expect(Math.abs((after[k] as number) - (before[k] as number))).toBeLessThan(0.5);
   }
 });
+
+// Pictures and widgets while they load (AGENTS.md, "Gallery theme", Paintings): a picture waits in its own box on
+// its blurred wash and comes into focus as the paintings do; a widget waits in a hairline box of its own size and
+// fades in over it.
+test.describe('pictures and widgets while they load', () => {
+  test('a picture held back: its box has its final size and the wash; released: it comes into focus, nothing moves', async ({ page }) => {
+    const PICS = /\/assets\/images\/projects\//;
+    const held: { continue: () => Promise<void> }[] = [];
+    await page.route(PICS, (route) => { held.push(route); });
+    await page.goto(url('careersphere'), { waitUntil: 'domcontentloaded' });
+    const img = page.locator('[data-prose] .pp-ph > img').first();
+    await img.scrollIntoViewIfNeeded();
+    await expect.poll(() => held.length).toBeGreaterThan(0);
+    const state = () => img.evaluate((el: HTMLImageElement) => {
+      const box = el.parentElement!;
+      const r = el.getBoundingClientRect();
+      return { cls: el.className, opacity: getComputedStyle(el).opacity, wash: getComputedStyle(box).backgroundImage, boxCls: box.className, inZoom: !!box.parentElement?.matches('.pp-zoom'), w: r.width, h: r.height, top: r.top + scrollY };
+    });
+    await expect.poll(async () => (await state()).inZoom, 'the box is inside the button that opens it large').toBe(true);
+    const waiting = await state();
+    expect(waiting.cls).toContain('ph-wait'); // and the lightbox's img-landscape
+    expect(waiting.opacity).toBe('0.01');
+    expect(waiting.wash).toMatch(/^url\("data:image\/svg\+xml,.*feGaussianBlur.*feFuncA.*data:image\/webp;base64,/);
+    expect(waiting.h / waiting.w, 'the picture\'s own shape (1670 / 3024)').toBeCloseTo(1670 / 3024, 2);
+    await page.unroute(PICS);
+    for (const r of held) await r.continue().catch(() => {});
+    await expect(img).toHaveClass(/\bph-fade\b/);
+    await expect.poll(async () => (await state()).boxCls).toContain('ph-done');
+    const shown = await state();
+    expect(shown.opacity).toBe('1');
+    for (const k of ['w', 'h', 'top'] as const) expect(Math.abs(shown[k] - waiting[k]), k).toBeLessThan(0.5);
+  });
+
+  test('a widget waits in a hairline box of its own size and fades in over it; with reduced motion it simply appears', async ({ page }) => {
+    await page.route(/\/_astro\/.*\.js$/, async (route) => { await new Promise((r) => setTimeout(r, 600)); await route.continue(); });
+    await page.goto(url('mle-agent'), { waitUntil: 'domcontentloaded' });
+    const mount = page.locator('[data-prose] #mle-replay');
+    const empty = await mount.evaluate((el) => ({ n: el.childElementCount, h: el.getBoundingClientRect().height, frame: getComputedStyle(el, '::after').borderTopStyle }));
+    expect(empty.n).toBe(0);
+    expect(empty.h, 'its space is held').toBeGreaterThan(300);
+    expect(empty.frame).toBe('solid');
+    await expect(mount).toHaveClass(/pp-w-in/);
+    await expect(mount).not.toHaveClass(/pp-w-in/);
+    expect(await mount.evaluate((el) => getComputedStyle(el, '::after').content), 'the box is gone once it has arrived').toBe('none');
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(url('mle-agent'), { waitUntil: 'domcontentloaded' });
+    await expect.poll(() => mount.evaluate((el) => el.childElementCount)).toBeGreaterThan(0);
+    expect(await mount.getAttribute('class'), 'never faded').toBeNull();
+  });
+});

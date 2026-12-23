@@ -10,7 +10,7 @@ import { SONGS, COVER_PX } from '../../data/music';
 import { STREAMS_STAT } from '../../data/stats';
 import { MUSIC_DESCRIPTION } from '../../data/page-meta';
 import { plateOf, songPainting } from '../../data/gallery';
-import { art } from '../../lib/gallery/art';
+import { art, washOf } from '../../lib/gallery/art';
 import '../../styles/gallery/music.css';
 
 const songs = await Promise.all(SONGS.map(async (song) => {
@@ -27,6 +27,7 @@ const VIZ: [string, string, string][] = [
   ['level', 'level', 'levels, left and right'],
   ['vu', 'vu', 'VU meters, left and right'],
 ];
+const washes = await Promise.all(songs.map((s) => washOf(s.cover)));
 ---
 <GalleryLayout ogImage={galleryOgImage('section-music')} title="music - rohan.jk" description={MUSIC_DESCRIPTION} page="music">
   {/* Side by side, one window-tall snap stop per song under the panels (music.css, "a stop per song"). */}
@@ -71,8 +72,9 @@ const VIZ: [string, string, string][] = [
     </section>
     <div class="m-song-col">
       <div class="m-frame" aria-hidden="true">
+        {/* each cover is a .ph box with its wash, square-edged (art.ts washOf), and fades in as the paintings do */}
         {songs.map((s, i) => (
-          <span class:list={['m-cover', { 'is-in': i === 0 }]} data-i={i}>
+          <span class:list={['m-cover', 'ph', { 'is-in': i === 0 }]} data-i={i} style={`--ph:transparent;--ph-blur:${washes[i]}`}>
             <img src={s.cover} alt="" width={COVER_PX} height={COVER_PX} draggable="false" decoding="async" data-fade fetchpriority={i ? 'low' : 'high'} />
           </span>
         ))}
