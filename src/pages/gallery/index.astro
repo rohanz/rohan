@@ -79,15 +79,18 @@ const painting = (s: (typeof stops)[number]) =>
             {s.i === 0 && (
               <div class="pic frame" data-arrive style="--i:0"><HomeCard sizes={SIZES} /></div>
             )}
-            {cover && <div class="leaf frame" data-cat={section?.id ?? 'ends'} data-arrive={s.i === 0 ? '' : undefined} style={s.i === 0 ? '--i:1' : undefined}><HomeCover of={of} /></div>}
+            {cover && s.i > 0 && <div class="leaf frame" data-cat={section?.id ?? 'ends'}><HomeCover of={of} /></div>}
             {s.i > 0 && (
               <div class="pic frame">
                 <div class="slide"><HomePainting {...painting(s)} sizes={SIZES} /></div>
               </div>
             )}
-            <div class="leaf frame" data-cat={section?.id ?? 'ends'} data-arrive={s.i === 0 ? '' : undefined} style={s.i === 0 ? '--i:2' : undefined}>
+            <div class="leaf frame" data-cat={section?.id ?? 'ends'} data-arrive={s.i === 0 ? '' : undefined} style={s.i === 0 ? '--i:1' : undefined}>
               {'k' in s ? <HomeMenu cat={section.id} entries={entriesOf(s.group)} only={s.k} /> : <HomeMenu ways={ways} />}
             </div>
+            {/* the first screen: the ways in come straight after the card, so they are on the first screen
+                (home.css, "the first screen, stacked"), and the drawings after them */}
+            {s.i === 0 && <div class="leaf frame" data-cat="ends" data-arrive style="--i:2"><HomeCover of="first" /></div>}
           </div>
         </section>
       );

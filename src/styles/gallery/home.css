@@ -161,18 +161,92 @@ html.theme-gallery .home {
   @media (max-width: 1100px), (max-height: 599px) {
     .stop { scroll-margin-top: calc(var(--bar-h) + 6px); }
   }
-  /* Stacked in a short landscape window (a phone on its side): the card's painting, 3:2 across the whole width,
-     was taller than the window, so the first screen showed no name. Here the card fills the first screen with
-     the painting beside the name, in the columns the stops use from 700px (5fr / 4fr). The name keeps its width
-     to the text: 23cqw of the card on the stage, 10cqw here of a column about 4/9 as wide. (Not a tablet
-     across, 1024x768: there the card is far taller than the painting and the columns left a large blank.) */
-  @media (orientation: landscape) and (max-height: 599px) {
+  /* ---------- the first screen, stacked ----------
+     As on the stage, the first screen is a cover with its contents: the card (painting, name, line) and the three
+     ways in, all in the window without scrolling. On a tablet (700px wide and 600 tall, or more) the ways in are
+     one row of three slim blocks, word and arrow (the line under the word only where the row is wide), 56px
+     tall, and the four drawings follow in the window. Below 900px wide the line under each word is read out,
+     not shown. On a phone the drawings are not shown (the owner's call:
+     the room goes to the ways in, which are the full blocks, stacked, filling what the card leaves; display
+     none, so nothing of the strip can be focused or read out). The full blocks also close the page.
+     The card's height is what the window leaves (--fold: what is under and over it), never more than it needs:
+     the painting gives way first (it is fitted, so it shrinks whole, painted edge and all, on its own paper).
+     svh, not vh: the window with the browser's bars shown. */
+  @media (max-width: 1100px), (max-height: 599px) {
+    .stop:first-of-type > .trio {
+      --ways-h: 56px; --draw-h: 56px;
+      --fold: calc(2 * var(--pad) + 12px + var(--ways-h));
+      grid-template-rows: fit-content(calc(100svh - var(--fold))) auto auto;
+    }
+    .stop:first-of-type > .trio > .pic { display: grid; min-height: 0; }
+    .stop:first-of-type .card { min-height: 0; }
+    .stop:first-of-type .card .view { flex: 1 1 auto; min-height: 0; }
+    .stop:first-of-type .cover-drawings { height: var(--draw-h); }
+
+    .stop:first-of-type .ways .dishes { flex-direction: row; gap: 8px; }
+    .stop:first-of-type .ways .dish {
+      flex: 1 1 0; min-width: 0; height: var(--ways-h); padding: 0 10px;
+      grid-template-columns: auto auto; align-items: center; column-gap: .4em;
+    }
+    /* the arrow beside the word, in its size (.9em of the block's, which is the word's) */
+    .stop:first-of-type .ways .dish { font-size: clamp(17px, 5.8cqw, 34px); }
+    .stop:first-of-type .ways .dish-name { font-size: 1em; line-height: 1; white-space: nowrap; }
+    .stop:first-of-type .ways .dish::after { position: static; grid-area: 1 / 2; font-size: .9em; }
+    /* the line under the word is read out but not shown (shown only where the row is wide, below) */
+    .stop:first-of-type .ways .dish-more { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  }
+  @media (max-width: 1100px) and (min-width: 621px), (max-height: 599px) and (min-width: 621px) {
+    .stop:first-of-type > .trio { --draw-h: 88px; }
+  }
+  /* wide enough for the line under each word: the word and line centred, the arrow back in the corner, as on
+     the full blocks */
+  @media (max-width: 1100px) and (min-width: 900px), (max-height: 599px) and (min-width: 900px) {
+    .stop:first-of-type > .trio { --ways-h: 76px; }
+    .stop:first-of-type .ways .dish { grid-template-columns: auto; }
+    .stop:first-of-type .ways .dish::after { position: absolute; grid-area: auto; font-size: 22px; } /* the corner, as on the full blocks */
+    .stop:first-of-type .ways .dish-more { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
+    .stop:first-of-type .ways .dish-line { margin-top: 6px; }
+  }
+  /* tall enough for the drawings too: the card leaves room for them (their panel is 24px padding each side) */
+  @media (max-width: 1100px) and (min-height: 700px) {
+    .stop:first-of-type > .trio { --fold: calc(2 * var(--pad) + 24px + var(--ways-h) + var(--draw-h) + 48px); }
+  }
+  /* A phone: no drawings. On its side (under 600px tall) the slim row stays, the only height there is. */
+  @media (max-width: 699px), (max-height: 599px) {
+    .stop:first-of-type > .trio > .leaf:has(> .cover-index) { display: none; }
+  }
+  /* Upright: the three blocks stacked under the card, sharing what it leaves, 60px each at least (72px in a
+     window 740px tall); the painting gives way to that first. Only the word shows (the owner's call); its
+     line is read out, as on the slim row. */
+  @media (max-width: 699px) and (orientation: portrait) {
+    .stop:first-of-type > .trio {
+      --way-min: 60px;
+      --fold: calc(2 * var(--pad) + 12px + 3 * var(--way-min) + 16px);
+      grid-template-rows: fit-content(calc(100svh - var(--fold))) minmax(calc(3 * var(--way-min) + 16px), 1fr);
+      min-height: calc(100svh - 2 * var(--pad));
+    }
+    .stop:first-of-type .leaf:has(> .ways) { display: grid; }
+    .stop:first-of-type .ways .dishes { flex-direction: column; }
+    .stop:first-of-type .ways .dish { height: auto; min-height: var(--way-min); padding: 0 24px; grid-template-columns: auto; font-size: clamp(30px, 12cqw, 56px); }
+    .stop:first-of-type .ways .dish-name { line-height: .9; }
+    .stop:first-of-type .ways .dish::after { position: absolute; grid-area: auto; font-size: 22px; } /* the corner, as on the full blocks */
+  }
+  @media (max-width: 699px) and (orientation: portrait) and (min-height: 740px) {
+    .stop:first-of-type > .trio { --way-min: 72px; }
+  }
+  /* Stacked in a landscape window (a phone on its side, a tablet across): a 3:2 painting across the whole width
+     left no room for the name, so the card sets the painting beside the name and line, in the columns the stops
+     use from 700px (5fr / 4fr). The name keeps its width to the text: 23cqw of the card on the stage, 9cqw here
+     of a column about 4/9 as wide. Its height is what the window leaves, at most what the painting needs (its
+     column's width, (100vw - 2 * --pad - padding and gap) * 5/9, at 3:2, plus the card's padding), so a tall
+     window does not leave a band of bare paper round it. */
+  @media (orientation: landscape) and (max-height: 599px), (orientation: landscape) and (min-width: 700px) and (max-width: 1100px) {
     .card {
       display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); grid-template-rows: 1fr auto; column-gap: 24px;
-      height: max(260px, 100svh - 2 * var(--pad));
+      height: max(200px, min(100svh - var(--fold), (100vw - 2 * var(--pad) - 68px) * 10 / 27 + 20px));
     }
     .card .view { grid-area: 1 / 1 / 3 / 2; aspect-ratio: auto; margin: -12px 0 -12px -12px; }
-    .card .name { grid-area: 1 / 2; align-self: end; font-size: 10cqw; }
+    .card .name { grid-area: 1 / 2; align-self: end; font-size: 9cqw; }
     .card .bio { grid-area: 2 / 2; font-size: clamp(17px, 2.3cqw, 27px); }
   }
 

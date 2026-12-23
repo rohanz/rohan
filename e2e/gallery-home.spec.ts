@@ -639,8 +639,66 @@ test.describe('stacked on a phone', () => {
     });
   }
 
-  test('iPhone 13: a first-screen drawing scrolls its stop in under the menu bar, not behind it', async ({ browser }) => {
-    const context = await browser.newContext({ ...PHONE });
+  // The first screen is a cover with its contents, as on the stage: the three ways in are in the window from the
+  // start, each a 44px target, and the name is still the largest type on it. PHONE's own viewport (390x664) is
+  // the iPhone 13's window with Safari's bars shown.
+  for (const [w, h] of [[390, 844], [375, 667], [360, 740], [430, 932], [844, 390], [768, 1024], [1024, 768], [390, 664], [320, 568]] as const) {
+    test(`${w}x${h}: projects, music and about are on the first screen, 44px tall, under a name larger than them`, async ({ browser }) => {
+      const context = await browser.newContext({ ...PHONE, viewport: { width: w, height: h } });
+      const page = await context.newPage();
+      await open(page);
+      const r = await page.evaluate(() => {
+        const links = [...document.querySelectorAll<HTMLElement>('.stop:first-of-type .ways .dish-name a')];
+        const size = (e: Element) => parseFloat(getComputedStyle(e).fontSize);
+        const name = document.querySelector('.stop:first-of-type .card .name')!;
+        return {
+          h: innerHeight, w: innerWidth,
+          ways: links.map((a) => {
+            const b = a.closest('.dish')!.getBoundingClientRect();
+            const x = (b.left + b.right) / 2, y = (b.top + b.bottom) / 2;
+            return { text: a.textContent, top: b.top, bottom: b.bottom, left: b.left, right: b.right, hit: document.elementFromPoint(x, y)?.closest('a') === a, size: size(a) };
+          }),
+          name: { size: size(name), bottom: name.getBoundingClientRect().bottom },
+        };
+      });
+      expect(r.ways.map((x) => x.text)).toEqual(['projects', 'music', 'about']);
+      for (const x of r.ways) {
+        expect(x.top, `${x.text} starts in the window`).toBeGreaterThanOrEqual(0);
+        expect(x.bottom, `${x.text} ends in the window`).toBeLessThanOrEqual(r.h);
+        expect(x.left).toBeGreaterThanOrEqual(0);
+        expect(x.right).toBeLessThanOrEqual(r.w);
+        expect(x.bottom - x.top, `${x.text} is a 44px target`).toBeGreaterThanOrEqual(44);
+        expect(x.hit, `a press on ${x.text}'s block reaches its link`).toBe(true);
+        expect(r.name.size, 'the name is the largest type').toBeGreaterThan(x.size);
+      }
+      expect(r.name.bottom, 'the name is on the first screen').toBeLessThanOrEqual(r.h);
+      await context.close();
+    });
+  }
+
+  test('phones show no drawings on the first screen (nothing of the strip shown, focusable or read out), and no line under the ways in', async ({ browser }) => {
+    for (const viewport of [PHONE.viewport, PHONE_LANDSCAPE.viewport, { width: 768, height: 1024 }]) {
+      const context = await browser.newContext({ ...PHONE, viewport });
+      const page = await context.newPage();
+      await open(page);
+      const strip = page.locator('.stop:first-of-type .cover-drawings');
+      // on a phone only the word shows in each way in; its line is still there for a screen reader
+      const line = page.locator('.stop:first-of-type .ways .dish-line').first();
+      await expect(line).toHaveText(/\d/);
+      const box = (await page.locator('.stop:first-of-type .ways .dish-more').first().boundingBox())!;
+      if (viewport.width < 900) expect(box.width * box.height, 'its box is clipped to a pixel').toBeLessThanOrEqual(1);
+      if (viewport.width >= 700 && viewport.height >= 600) await expect(strip, 'a tablet keeps the drawings').toBeVisible();
+      else {
+        await expect(strip).toBeHidden();
+        // display: none takes it out of the Tab order and the accessibility tree
+        expect(await page.evaluate(() => getComputedStyle(document.querySelector('.stop:first-of-type .leaf:has(> .cover-index)')!).display)).toBe('none');
+      }
+      await context.close();
+    }
+  });
+
+  test('a tablet: a first-screen drawing scrolls its stop in under the menu bar, not behind it', async ({ browser }) => {
+    const context = await browser.newContext({ ...PHONE, viewport: { width: 768, height: 1024 } });
     const page = await context.newPage();
     await open(page);
     await page.locator('.stop .cover-drawings a').first().tap();
