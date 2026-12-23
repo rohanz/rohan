@@ -3,7 +3,7 @@ title: "building a trading firm's machinery: matching engine, risk controls, liv
 barTitle: "quantlab: systems"
 summary: "The execution arm of a miniature trading firm, built to understand what happens between a signal and a fill: a deterministic C++ limit order book at 10M ops/sec, a risk-control gateway no strategy can bypass, and a live paper-trading pipeline built to measure how far live results drift from what the backtest promised."
 image: /assets/images/projects/quantlab-systems/banner.webp
-order: 8
+order: 9
 technologies:
   - C++
   - Python

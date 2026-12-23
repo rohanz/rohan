@@ -3,7 +3,7 @@ title: "an AI pipeline that finds new and planned data centers and maps them wor
 barTitle: "data center atlas"
 summary: An automated pipeline that finds new and planned data centers in industry news and broker reports, geolocates them, and merges them with public databases into one deduplicated atlas of 10,578 sites worldwide, over 4,000 of them not yet operational. Built with an AI agent, vision-based PDF extraction, and geospatial deduplication.
 image: /assets/images/projects/datacenter/banner.webp
-order: 12
+order: 5
 technologies:
   - Python
   - AI Agents
