@@ -38,7 +38,16 @@ function drawing(page: HTMLElement) {
 function contents() {
   const toc = document.getElementById('toc');
   if (!toc) return;
-  const side = toc.parentElement as HTMLElement;
+  const side = toc.closest('.pp-side') as HTMLElement;
+  // Stacked the list folds into a "contents" row (the page shuts it before the first paint); beside the text it is
+  // always open, its summary hidden. A resize across the line sets it again; choosing a section shuts it.
+  const fold = toc.closest('details');
+  const stacked = matchMedia('(max-width: 1100.98px), (max-height: 599.98px)');
+  if (fold) {
+    const fit = () => { fold.open = !stacked.matches; };
+    fit();
+    listen(stacked, 'change', fit);
+  }
   const band = toc.querySelector<HTMLElement>('.pp-toc-band');
   const pairs = [...toc.querySelectorAll<HTMLAnchorElement>('a')]
     .map((a) => ({ a, h: document.getElementById(decodeURIComponent(a.hash.slice(1))) }))
@@ -88,6 +97,8 @@ function contents() {
   listen(toc, 'click', ((e: MouseEvent) => {
     const i = marks.indexOf((e.target as Element).closest('a') as HTMLAnchorElement);
     if (i < 0) return;
+    // shut before the browser goes to the heading, so it lands where the heading is once the list is gone
+    if (fold && stacked.matches) fold.open = false;
     held = i;
     arrived = false;
     spy();

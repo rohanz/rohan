@@ -193,10 +193,28 @@ test('on a phone a table scrolls in its own box from the first paint: the page n
   await context.close();
 });
 
-test('beside the text a picture chip says click', async ({ page }) => {
+test('beside the text the contents are always open, with no "contents" row, and a picture chip says click', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS.desktop);
   await page.goto(url('bqst'));
+  await expect(page.locator('.pp-contents')).toHaveAttribute('open');
+  await expect(page.locator('.pp-contents > summary')).toBeHidden();
+  await expect(page.locator('#toc a').first()).toBeVisible();
   await expect(page.locator('[data-prose] button.pp-zoom').first()).toHaveAttribute('data-hint', 'click to expand');
+  // narrowed past the line it folds; widened again it opens
+  await page.setViewportSize({ width: 800, height: 900 });
+  await expect(page.locator('.pp-contents')).not.toHaveAttribute('open');
+  await page.setViewportSize(VIEWPORTS.desktop);
+  await expect(page.locator('.pp-contents')).toHaveAttribute('open');
+});
+
+test('without scripts the contents are an open list on a phone', async ({ browser }) => {
+  const { defaultBrowserType: _, ...phone } = PHONE;
+  const context = await browser.newContext({ ...phone, javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto(url('bqst'));
+  await expect(page.locator('.pp-contents')).toHaveAttribute('open');
+  await expect(page.locator('#toc a').first()).toBeVisible();
+  await context.close();
 });
 
 test.describe('on a phone', () => {
@@ -217,16 +235,40 @@ test.describe('on a phone', () => {
     }
   });
 
-  test('the contents are a list of 44px rows, and the ways on are left to the blocks at the end', async ({ page }) => {
+  test('the contents start as one closed row; open, a list of 44px rows; choosing a section shuts it and lands there', async ({ page }) => {
     await page.goto(url('room'));
+    const fold = page.locator('.pp-contents');
+    const summary = fold.locator('summary');
+    await expect(fold).not.toHaveAttribute('open');
+    await expect(page.locator('#toc')).toBeHidden();
+    expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect(summary).toContainText(String(await page.locator('#toc a:not(.sub)').count()));
+    // the ways on are left to the blocks at the page's end
+    await expect(page.locator('.pp-step')).toBeHidden();
+    await expect(page.locator('.pp-ends a')).toHaveCount(3);
+
+    // opened from the keyboard, it pushes the text down rather than covering it
+    const before = (await page.locator('[data-prose] h2').first().boundingBox())!.y;
+    await summary.focus();
+    await page.keyboard.press('Enter');
+    await expect(fold).toHaveAttribute('open');
     const rows = await page.locator('.pp-toc a:visible').evaluateAll((links) => links.map((a) => a.getBoundingClientRect()));
     expect(rows.length).toBeGreaterThan(3);
     for (const [i, row] of rows.entries()) {
       expect(row.height, `row ${i}`).toBeGreaterThanOrEqual(44);
       if (i) expect(row.top, `row ${i} under the one before`).toBeGreaterThanOrEqual(rows[i - 1].bottom - 1);
     }
-    await expect(page.locator('.pp-step')).toBeHidden();
-    await expect(page.locator('.pp-ends a')).toHaveCount(3);
+    expect((await page.locator('[data-prose] h2').first().boundingBox())!.y, 'the text moved down').toBeGreaterThan(before + rows.length * 40);
+
+    const link = page.locator('#toc a:not(.sub)').nth(3);
+    const id = (await link.getAttribute('href'))!.slice(1);
+    await link.click();
+    await expect(fold).not.toHaveAttribute('open');
+    await expect(page).toHaveURL(new RegExp(`#${id}$`));
+    await expect.poll(async () => {
+      const top = await page.locator(`[id="${id}"]`).evaluate((h) => h.getBoundingClientRect().top - parseFloat(getComputedStyle(h).scrollMarginTop));
+      return Math.abs(top);
+    }, { message: 'the heading is at the top' }).toBeLessThan(8);
   });
 
   test('a picture chip says tap on a touch screen', async ({ page }) => {
