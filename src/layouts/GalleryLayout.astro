@@ -56,7 +56,10 @@ const ogAbs = new URL(ogImage ?? '/assets/images/og/gallery/site.png', Astro.sit
     <meta name="twitter:image" content={ogAbs} />
 
     {/* Regular and Medium paint the first screen; without the preload the first paint was in the fallback and
-        swapped 0.2 to 0.8s later (measured on the prototype). Light and Bold load when used. */}
+        swapped 0.2 to 0.8s later (measured on the prototype). Light and Bold load when used.
+        crossorigin is right for Chromium and Firefox, which fetch fonts in CORS mode. WebKit fetches a same-origin
+        @font-face without CORS, does not match it to this preload and downloads both files again (measured Dec 2026,
+        Playwright WebKit). Without crossorigin Chromium downloads them twice instead, so it stays. */}
     <link rel="preload" as="font" type="font/otf" href="/fonts/gallery/NeueMontreal-Regular.otf" crossorigin />
     <link rel="preload" as="font" type="font/otf" href="/fonts/gallery/NeueMontreal-Medium.otf" crossorigin />
     <meta name="theme-color" content="#f4f3f1" />

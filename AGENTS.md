@@ -1001,3 +1001,6 @@ first hardening pass (Dec 2026) learned:
   `test.fail(browserName === 'webkit', …)`: expected to fail there, unchanged in
   Chromium. A `scrollIntoView` sends its scroll event a few frames late (the glossary
   test waits for four quiet frames).
+- WebKit downloads the two preloaded Neue Montreal files twice: its same-origin `@font-face` fetch is not CORS,
+  so it does not match the `crossorigin` preload. Leaving `crossorigin` out moves the double download to
+  Chromium, so the preload keeps it (GalleryLayout's comment).
