@@ -130,9 +130,11 @@ test.describe('desktop', () => {
     await page.locator('.stage .rail a').nth(1).click({ force: true });
     await restOn(page, 1);
     expect((await stopsSent(page)).length).toBe(2);
-    // from the first screen, the fourth drawing goes to audio's first project; every stroke ends drawn
+    // the first screen's drawings are decoration: no links in them (so no hover sound and nothing to click)
     await jumpTo(page, 0);
-    await page.locator('.stage .cover-drawings a').nth(3).click();
+    expect(await page.locator('.cover-drawings :is(a, button)').count()).toBe(0);
+    // from the first screen to audio's first project; every stroke ends drawn
+    await page.locator('.stage .rail a').nth(7).click({ force: true });
     await restOn(page, 7);
     const undrawn = await page.evaluate(() => [...document.querySelectorAll('.stage [data-frame="left"] > [data-at="0"] .motif > *')]
       .filter((s) => parseFloat(getComputedStyle(s).strokeDashoffset) > 0.001).length);
@@ -783,22 +785,6 @@ test.describe('stacked on a phone', () => {
     }
   });
 
-  test('a tablet: a first-screen drawing scrolls its stop in under the menu bar, not behind it', async ({ browser }) => {
-    const context = await browser.newContext({ ...PHONE, viewport: { width: 768, height: 1024 } });
-    const page = await context.newPage();
-    await open(page);
-    await page.locator('.stop .cover-drawings a').first().tap();
-    await expect(page).toHaveURL(/#home-agents$/);
-    await expect.poll(() => page.evaluate(() => scrollY), { timeout: 3000 }).toBeGreaterThan(0);
-    await page.waitForTimeout(1200); // the smooth scroll
-    const r = await page.evaluate(() => ({
-      bar: document.querySelector('.bar')!.getBoundingClientRect().bottom,
-      panel: document.querySelector('#home-agents .leaf')!.getBoundingClientRect().top,
-    }));
-    expect(r.panel).toBeGreaterThanOrEqual(r.bar);
-    expect(r.panel - r.bar, 'about the trio\'s gap under the bar').toBeLessThanOrEqual(16);
-    await context.close();
-  });
 });
 
 test.describe('stacked progress line', () => {

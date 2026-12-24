@@ -1,6 +1,7 @@
 ---
 // The left colour panel's contents on the gallery home page (home.css, "cover"): one per group. The first
-// screen: the four category drawings, each a link down to its category. A category: its drawing large, "selected
+// screen: the four category drawings, decoration only (Rohan: not links, and so silent; the rail and the menu
+// do the navigating). A category: its drawing large, "selected
 // work" and its statement. The closing screen: the four drawings two by two.
 //
 // `at` is set on the stage, where every group's cover lies in the one frame: 0 shown, -1 gone out of the top,
@@ -17,9 +18,9 @@ const cat = typeof of === 'string' ? 'ends' : of.id;
 ---
 {of === 'first' ? (
   <div class="layer cover-index" data-cat={cat} data-at={at} inert={!!at}>
-    <nav class="cover-drawings" aria-label="Selected work">
-      {HOME_SECTIONS.map((s) => <a href={`#home-${s.id}`} aria-label={s.statement}><Motif id={s.id} /></a>)}
-    </nav>
+    <div class="cover-drawings" aria-hidden="true">
+      {HOME_SECTIONS.map((s) => <span><Motif id={s.id} /></span>)}
+    </div>
   </div>
 ) : of === 'end' ? (
   <div class="layer cover-end" data-cat={cat} data-at={at} inert={!!at}>
