@@ -302,6 +302,15 @@ function init() {
   // ---------- playback: each snippet's <audio> through analysers, so the drawings read the live signal ----------
   const ctx = sharedAudioContext();
   const players: (Player | undefined)[] = [];
+  // iOS Safari plays Web Audio as ambient sound, which the ring/silent switch mutes, so a preview would show as
+  // playing and be silent. While one plays the page asks for media playback (Audio Session API, Safari 16.4+;
+  // feature-detected), and gives it back on pause, so the UI sounds stay under the switch. Not yet checked on
+  // an iPhone.
+  const session = (type: 'playback' | 'auto') => {
+    const s = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+    if (s) s.type = type;
+  };
+  teardown.push(() => session('auto'));
   // The system took the output away (an interruption on a phone): show it as paused.
   const interrupted = () => { if (ctx && ctx.state !== 'running' && playing) pause(); };
   if (ctx) on(ctx, 'statechange', interrupted);
@@ -355,6 +364,7 @@ function init() {
     if (!playing) return;
     const { i, audio } = playing;
     playing = null;
+    session('auto');
     if (away) fade(i); else audio.pause();
     setPlaying(false);
     tell(audios[cur]); // another song may be shown already (a scroll passing): the line shows that one
@@ -392,6 +402,7 @@ function init() {
     if (audio.error) audio.load();
     failNote.hidden = true;
     player(i);
+    session('playback'); // before the context resumes and the element plays: the category is set as audio starts
     ctx?.resume().catch(() => {}); // refused: play() is refused too, and its catch puts the button back
     if (!resume || audio.ended) audio.currentTime = 0;
     tell(audio);
@@ -406,6 +417,7 @@ function init() {
     if (playing?.audio === audio) return;
     pause();
     player(i);
+    session('playback'); // a song started from outside the page (start() has set it already)
     playing = { i, audio, from: audio.currentTime, sounding: false };
     setPlaying(true);
     listen(i);

@@ -99,6 +99,20 @@ test.describe('gallery music, side by side', () => {
     expect(await page.evaluate(() => document.activeElement?.closest('.m-song')?.getAttribute('data-i'))).toBe('1');
   });
 
+  test('while a preview plays the page asks for media playback (iOS silent switch), and gives it back on pause', async ({ page }) => {
+    // Chromium has no Audio Session API: a stand-in records what the page sets. Whether an iPhone then plays
+    // through the switch is not checked here.
+    await page.addInitScript(() => { Object.defineProperty(navigator, 'audioSession', { value: { type: 'auto' } }); });
+    await open(page);
+    const type = () => page.evaluate(() => (navigator as any).audioSession.type);
+    expect(await type()).toBe('auto');
+    await page.locator('[data-play]').click();
+    expect(await type()).toBe('playback');
+    await page.locator('[data-play]').click();
+    expect(await pressed(page)).toBe('false');
+    expect(await type()).toBe('auto');
+  });
+
   test('the focus handoff waits for the song\'s own visibility, not a transition that bubbles from inside it', async ({ page }) => {
     await open(page);
     // the moment song 1 is made current, a link inside it ends a transition of its own
