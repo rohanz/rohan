@@ -134,7 +134,7 @@ function contents() {
  *  sits in, each the measure wide), and never wider than that column (a phone). */
 function glossary(prose: HTMLElement) {
   if (!prose.querySelector('.gloss-term[data-gloss]')) return;
-  const handle = createGlossaryTooltip({ container: prose, columnSelector: '[data-prose] > *' });
+  const handle = createGlossaryTooltip({ container: prose, columnSelector: '[data-prose] > *', hoverable: true });
   cleanups.push(() => handle.destroy());
   const tip = document.getElementById('gloss-tooltip');
   const column = prose.querySelector<HTMLElement>(':scope > p') ?? prose;

@@ -49,6 +49,13 @@ export interface CreateGlossaryOptions {
    * so it passes that element here (see bug note above).
    */
   scrollTarget?: EventTarget;
+  /**
+   * The pointer can move from the term onto the note and stay there (WCAG 1.4.13, hoverable): leaving the
+   * term hides the note only after a moment, which the pointer reaching the note cancels. The theme's CSS
+   * must then let the note take the pointer (no `pointer-events: none`). Gallery only; the others keep
+   * the note out of the pointer's way and hide it at once.
+   */
+  hoverable?: boolean;
 }
 
 export interface GlossaryHandle {
@@ -64,6 +71,7 @@ export function createGlossaryTooltip(options: CreateGlossaryOptions): GlossaryH
     columnSelector,
     navBoundarySelector,
     scrollTarget = window,
+    hoverable = false,
   } = options;
 
   const cleanups: Array<() => void> = [];
@@ -101,6 +109,12 @@ export function createGlossaryTooltip(options: CreateGlossaryOptions): GlossaryH
 
   let activeTerm: HTMLElement | null = null;
   let activeFragTop: number | null = null;
+  // hoverable: the hide waiting while the pointer crosses the gap between the term and its note
+  const LEAVE_MS = 300;
+  let leaving: ReturnType<typeof setTimeout> | undefined;
+  const stay = () => { clearTimeout(leaving); leaving = undefined; };
+  const leaveSoon = () => { stay(); leaving = setTimeout(() => hideTooltip(), LEAVE_MS); };
+  const inTip = (el: EventTarget | null) => el instanceof Node && tooltip.contains(el);
   const isTouchLike = () => window.matchMedia('(hover: none), (pointer: coarse)').matches;
 
   const inScope = (el: Element | null) => !!el && (container === document || container.contains?.(el));
@@ -141,6 +155,7 @@ export function createGlossaryTooltip(options: CreateGlossaryOptions): GlossaryH
   function showTooltip(term: HTMLElement, y?: number | null) {
     const text = term.dataset.gloss;
     if (!text) return;
+    stay();
 
     if (activeTerm && activeTerm !== term) activeTerm.removeAttribute('aria-describedby');
     activeTerm = term;
@@ -196,6 +211,7 @@ export function createGlossaryTooltip(options: CreateGlossaryOptions): GlossaryH
 
   function hideTooltip(term: HTMLElement | null = null) {
     if (term && term !== activeTerm) return;
+    stay();
     activeTerm?.removeAttribute('aria-describedby');
     activeTerm = null;
     activeFragTop = null;
@@ -205,6 +221,7 @@ export function createGlossaryTooltip(options: CreateGlossaryOptions): GlossaryH
 
   listen(document, 'mouseover', ((event: MouseEvent) => {
     if (isTouchLike()) return;
+    if (hoverable && activeTerm && inTip(event.target)) return stay();
     const term = (event.target as HTMLElement).closest?.(termSelector) as HTMLElement | null;
     if (term && inScope(term)) showTooltip(term, event.clientY);
   }) as EventListener);
@@ -221,8 +238,14 @@ export function createGlossaryTooltip(options: CreateGlossaryOptions): GlossaryH
 
   listen(document, 'mouseout', ((event: MouseEvent) => {
     if (isTouchLike()) return;
+    if (hoverable && inTip(event.target)) {
+      if (activeTerm && !inTip(event.relatedTarget)) leaveSoon();
+      return;
+    }
     const term = (event.target as HTMLElement).closest?.(termSelector) as HTMLElement | null;
-    if (term) hideTooltip(term);
+    if (term && hoverable) {
+      if (term === activeTerm) leaveSoon();
+    } else if (term) hideTooltip(term);
   }) as EventListener);
 
   listen(document, 'focusin', ((event: FocusEvent) => {
@@ -246,6 +269,7 @@ export function createGlossaryTooltip(options: CreateGlossaryOptions): GlossaryH
   }) as EventListener);
 
   listen(document, 'click', ((event: MouseEvent) => {
+    if (hoverable && inTip(event.target)) return; // selecting the note's text keeps it
     const term = (event.target as HTMLElement).closest?.(termSelector) as HTMLElement | null;
     if (!term || !inScope(term)) {
       hideTooltip();
@@ -277,6 +301,7 @@ export function createGlossaryTooltip(options: CreateGlossaryOptions): GlossaryH
   return {
     destroy() {
       cleanups.splice(0).forEach((fn) => fn());
+      stay();
       activeTerm?.removeAttribute('aria-describedby');
       tooltip.remove();
     },

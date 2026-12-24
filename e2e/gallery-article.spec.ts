@@ -492,6 +492,30 @@ test('a glossary term inside a link is not a second tab stop; focusing the link 
   await expect(term).toHaveAttribute('aria-describedby', 'gloss-tooltip');
 });
 
+test('a glossary note can be hovered: the pointer moves onto it and it stays; Escape or leaving it hides it', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS.desktop);
+  await page.goto(url('careersphere'));
+  const term = page.locator('[data-prose] .gloss-term[data-gloss]').first();
+  const tip = page.locator('#gloss-tooltip');
+  await term.scrollIntoViewIfNeeded();
+  const t = (await term.boundingBox())!;
+  await page.mouse.move(t.x + t.width / 2, t.y + t.height / 2);
+  await expect(tip).toHaveClass(/is-visible/);
+  // across the gap and onto the note, in small steps
+  const n = (await tip.boundingBox())!;
+  await page.mouse.move(n.x + n.width / 2, n.y + n.height / 2, { steps: 12 });
+  await page.waitForTimeout(500); // longer than the hide's wait (glossary.ts LEAVE_MS)
+  await expect(tip).toHaveClass(/is-visible/);
+  await page.keyboard.press('Escape');
+  await expect(tip).not.toHaveClass(/is-visible/);
+  // shown again, then the pointer leaves the note for the page: hidden
+  await page.mouse.move(t.x + t.width / 2, t.y + t.height / 2, { steps: 12 });
+  await expect(tip).toHaveClass(/is-visible/);
+  await page.mouse.move(n.x + n.width / 2, n.y + n.height / 2, { steps: 12 });
+  await page.mouse.move(5, n.y + n.height / 2, { steps: 4 });
+  await expect(tip).not.toHaveClass(/is-visible/);
+});
+
 test('widget containers: the piano is no tab stop around its keys, and the memo pane carries no stray name', async ({ page }) => {
   await page.goto('/gallery/projects/live-chord-monitor/');
   const piano = page.getByRole('region', { name: /^Playable piano/ });
