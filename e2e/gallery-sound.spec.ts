@@ -233,6 +233,26 @@ test('the table on the projects page: the switch, hover, filters, palette, the e
   await step(page, 'the switch, turned off: a last soft toggle', () => page.locator('.bar-sound').click(), ['soundOff toggle {"off":true}']);
 });
 
+// ---------------------------------------------------------------- a page that must be fetched
+test('a page that is slow to come: its chord waits for it, not sounding long before anything moves', async ({ page }) => {
+  await setUp(page, { sound: 'on' });
+  await page.goto('/gallery/projects');
+  await wake(page);
+  await page.waitForTimeout(500); // the prefetches are done; from here the about page takes 700 ms to answer
+  await page.route(/\/gallery\/about\/?$/, async (route) => { await new Promise((r) => setTimeout(r, 700)); await route.continue(); });
+  const at = await middle(page, '.bar nav a', 2);
+  await page.mouse.move(at.x, at.y);
+  await page.waitForTimeout(350);
+  const from = await mark(page);
+  await page.mouse.down();
+  await page.mouse.up();
+  await page.waitForTimeout(400);
+  expect(await asked(page, from, { hovers: false }), 'still fetching: the strike only').toEqual([STRIKE]);
+  await expect(page).toHaveURL(/\/gallery\/about\/$/);
+  await page.waitForTimeout(400);
+  expect(await asked(page, from, { hovers: false })).toEqual([STRIKE, arrive('/gallery/about')]);
+});
+
 // ---------------------------------------------------------------- going to a page
 test('a page link strikes on button-down and the chord or bloom starts 100ms after the release', async ({ page }) => {
   await setUp(page, { sound: 'on' });

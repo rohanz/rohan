@@ -263,6 +263,7 @@ function init() {
   const shown: Signal = { live: 0, now: 0, song: 0, t: 0, restSong: 0, restT: 0, wave: new Float32Array(SCOPE_N), curve: new Float32Array(SPECTRUM.bands), side: RESTS[0].side, mid: RESTS[0].mid, trail, corr: 1, level: pair(0), peak: pair(0), vu: pair(0), lamp: pair(false) };
   let live = 0, raf = 0, last = 0;
   /** Fills `shown` `a` of the way (0..1) from the current song's resting picture to `heard`, and draws it. */
+  const scopes = main.querySelector<HTMLElement>('.m-scopes')!;
   function mix(a: number, now: number) {
     const r = RESTS[cur], audio = audios[cur], to = (rest: number, there: number) => rest + (there - rest) * a;
     shown.live = a; shown.now = now;
@@ -278,11 +279,14 @@ function init() {
     drawAll(canvases, shown, WAVES, font);
   }
   /** The resting picture, drawn once; while the loop runs it draws every frame anyway. */
-  function drawIdle() { if (!raf) mix(0, 0); }
+  function drawIdle() {
+    if (!raf) mix(0, 0);
+    scopes.classList.add('is-drawn'); // the first drawing: the canvases fade in (music.css, .is-drawn)
+  }
   // Window size, a change of layout, and the face of the meters' canvas labels: the page is set up once its HTML
   // is parsed (ready.ts), which can be before GalleryLayout's preloaded Neue Montreal has arrived.
   const sized = new ResizeObserver(() => drawIdle());
-  sized.observe(main.querySelector('.m-scopes')!);
+  sized.observe(scopes);
   on(document.fonts, 'loadingdone', () => drawIdle());
   const rows = new ResizeObserver(band); // the rows change height with the panel and when the font arrives
   rows.observe(list);

@@ -41,6 +41,22 @@ const steady = (page: Page) => page.addInitScript(() => { AnalyserNode.prototype
 test.describe('gallery music, side by side', () => {
   test.use({ viewport: VIEWPORTS.desktop });
 
+  test('the drawings are unseen until first drawn, then fade in', async ({ page }) => {
+    // the script held back: the panel is there, its canvases are not shown
+    let release!: () => void;
+    const held = new Promise<void>((r) => { release = r; });
+    await page.route(/\/_astro\/.*\.js$/, async (route) => { await held; await route.continue(); });
+    await page.goto('/gallery/music', { waitUntil: 'commit' });
+    const scopes = page.locator('.m-scopes');
+    await expect(scopes).toBeVisible();
+    const seen = () => page.evaluate(() => [...document.querySelectorAll('.m-scopes canvas')].map((c) => getComputedStyle(c).opacity));
+    expect(new Set(await seen()), 'before the script: not shown').toEqual(new Set(['0']));
+    release();
+    await expect(scopes).toHaveClass(/is-drawn/);
+    expect(await page.evaluate(() => document.querySelector('.m-scopes canvas')!.getAnimations().length), 'a fade, not a jump').toBe(1);
+    await expect.poll(async () => new Set(await seen())).toEqual(new Set(['1']));
+  });
+
   test('at rest: six drawings, no snippet fetched, the first song shown @core', async ({ page }) => {
     const fetched: string[] = [];
     page.on('request', (r) => fetched.push(r.url()));

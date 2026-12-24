@@ -3,6 +3,7 @@
    chosen song's cover over its painting, the drawings. Anywhere smaller it scrolls: one column, or two from 700px. Reads the
    shell's measure (--page-m, --page-ms, --page-gap, --music-col, --bar-h) and the tokens (--t-note, --t-small,
    --t-pill-s, --pn-pad, --dim, --hair, --drop). */
+@keyframes m-drawn { from { opacity: 0; } }
 html.theme-gallery {
   /* --dim-2: the titles that are not current; .5 is the least that gives large text 3:1 on the mint */
   & .mu {
@@ -110,6 +111,11 @@ html.theme-gallery {
   & .m-v { position: relative; min-width: 0; min-height: 0; }
   & .m-tag { position: absolute; left: 0; top: 0; font: 300 var(--small)/1.2 var(--grot); letter-spacing: -.015em; opacity: var(--dim); white-space: nowrap; }
   & .m-v canvas { position: absolute; inset: 24px 0 0 0; width: 100%; height: calc(100% - 24px); }
+  /* The drawings are made by the script, so they come after their panel: unseen until the first has been drawn
+     (music.ts adds .is-drawn), then faded in, not shown at once. An animation, since nothing transitions before
+     .is-ready. */
+  & .m-scopes:not(.is-drawn) canvas { opacity: 0; }
+  @media (prefers-reduced-motion: no-preference) { & .m-scopes.is-drawn canvas { animation: m-drawn .6s var(--ease) both; } }
 
   @media (min-width: 1101px) and (min-height: 600px) {
     /* A stop per song, as home's stops: the page is four windows tall (.m-track) and snaps to each, one flick

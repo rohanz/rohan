@@ -282,15 +282,25 @@ if (capable) {
   }, true);
 }
 
-// ---- going to another page: the chord or bloom, 100 ms after the release ----
-// The router sends this inside the link's click (the release; for Enter, the key). Only for a link pressed: not
-// Back or Forward, and not a modified or middle click (the router leaves those to the browser). It plays even if a
-// song was playing on the page left (the song stops with that page).
+// ---- going to another page: the chord or bloom, 100 ms after the release, and not before the page has come ----
+// The router sends before-preparation inside the link's click (the release; for Enter, the key), and
+// after-preparation once it holds the new page, just before it starts the change. A prefetched page is held at
+// once, so the chord comes at 100 ms. One that must be fetched (a tab left open until the prefetch went stale, a
+// slow link) would otherwise sound long before anything moved, so the chord waits for it. Only for a link
+// pressed: not Back or Forward, and not a modified or middle click (the router leaves those to the browser). It
+// plays even if a song was playing on the page left (the song stops with that page).
+let going: { go: Go; from: number } | null = null;
 listen(document, 'astro:before-preparation', (e) => {
   const { sourceElement, navigationType } = e as Event & { sourceElement?: Element; navigationType?: string };
   const a = sourceElement?.closest<HTMLAnchorElement>('a[href]');
   const go = navigationType !== 'traverse' && a ? leads(a) : null;
-  if (go && isOn()) setTimeout(() => play('arrive', TABLE.arrive(go), { always: true }), TIMING.arrive);
+  going = go && isOn() ? { go, from: performance.now() } : null;
+});
+listen(document, 'astro:after-preparation', () => {
+  if (!going) return;
+  const { go, from } = going;
+  going = null;
+  setTimeout(() => play('arrive', TABLE.arrive(go), { always: true }), Math.max(0, TIMING.arrive - (performance.now() - from)));
 });
 
 // ---- home: a change of stop is a pair, a tick at once and the stop's strike 160 ms later ----
