@@ -98,7 +98,9 @@ html.theme-gallery {
   & [data-cat="systems"] { --c: var(--cat-systems); }
   & [data-cat="audio"] { --c: var(--cat-mint); }
   & [data-cat="ends"] { --c: var(--cat-red); }
-  & [data-cat="wall"] { --c: var(--cat-blue); } /* the projects page: blue, so it and the pink about page differ */
+  /* home's first and last screens are pink, so the pages beside it take other colours */
+  & [data-cat="wall"] { --c: var(--cat-blue); } /* the projects page */
+  & [data-cat="about"] { --c: var(--cat-lavender); } /* the about page */
 
   /* Stacked by default (phones, short windows); side by side in the same windows as the home page (the media
      block at the end). The menu bar is over the top, hence the top padding. */

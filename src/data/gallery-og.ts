@@ -4,7 +4,7 @@
 //
 // Import-free, like section-og.ts: tools/og-inputs.mjs transpiles this file to hash the cards' inputs.
 
-export type GalleryOgCat = 'agents' | 'products' | 'systems' | 'audio' | 'ends' | 'wall';
+export type GalleryOgCat = 'agents' | 'products' | 'systems' | 'audio' | 'ends' | 'wall' | 'about';
 
 export interface GalleryOgSection {
   /** Manifest key and file: public/assets/images/og/<slug>.png. */
@@ -45,6 +45,6 @@ export function galleryOgSections(
       line: `${streams.value} ${streams.label}. written, produced, recorded, mixed and mastered at home.`,
       paintings: ['song-loose-ends'], cat: 'audio',
     },
-    { slug: 'gallery/section-about', card: 'section-about', word: 'about', line: intro, paintings: ['about'], cat: 'ends' },
+    { slug: 'gallery/section-about', card: 'section-about', word: 'about', line: intro, paintings: ['about'], cat: 'about' },
   ];
 }
