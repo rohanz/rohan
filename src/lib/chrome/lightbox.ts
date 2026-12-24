@@ -96,7 +96,7 @@ export function createLightbox(options: CreateLightboxOptions = {}): LightboxHan
   };
 
   const onOverlayClick = (e: Event) => {
-    if (e.target === overlay || e.target === expanded) close();
+    close(); // anywhere in it: the backdrop, the picture, and the hint, which reads as a button ("close")
   };
   const onKeydown = (e: KeyboardEvent) => {
     if (!overlay.classList.contains('is-visible')) return;

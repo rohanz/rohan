@@ -450,6 +450,11 @@ test('a picture opens large and closes on a key, giving the focus back @core', a
   await page.keyboard.press('Escape');
   await expect(box).not.toHaveClass(/is-visible/);
   await expect(zoom).toBeFocused();
+  // and on a click on its "close" label, which reads as a button
+  await zoom.click();
+  await expect(box).toHaveClass(/is-visible/);
+  await box.locator('.gl-lightbox-hint').click();
+  await expect(box).not.toHaveClass(/is-visible/);
 });
 
 test('leaving a write-up by the router takes its note and picture box with it', async ({ page }) => {

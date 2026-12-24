@@ -24,8 +24,10 @@ function refresh(e: Event) {
   const now = performance.now();
   if (now - (fetched.get(url) ?? began) < STALE_AFTER) return;
   fetched.set(url, now);
-  // The same request the router makes, so the two share one cache entry; a failure only means no head start.
-  fetch(url).catch(() => fetched.delete(url));
+  // `no-cache` asks the server even while the browser's copy is still fresh (a plain fetch would be answered from
+  // that copy and renew nothing); the answer, usually a small 304, makes the copy fresh for another ten minutes,
+  // and the router's own plain fetch then finds it. A failure only means no head start.
+  fetch(url, { cache: 'no-cache' }).catch(() => fetched.delete(url));
 }
 // pointerover and focusin bubble; the cheap checks above run for every element crossed.
 document.addEventListener('pointerover', refresh, { passive: true });

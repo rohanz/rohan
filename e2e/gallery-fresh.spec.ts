@@ -5,7 +5,12 @@ import { expect, test } from '@playwright/test';
 test('a link pointed at is fetched again only once its copy may be stale @core', async ({ page }) => {
   await page.clock.install();
   const asked: string[] = [];
-  page.on('request', (r) => { if (/\/gallery\/about\/?$/.test(new URL(r.url()).pathname)) asked.push(r.resourceType()); });
+  // Only requests that ask the server count: a plain fetch answered from the browser's fresh copy would renew
+  // nothing. A `no-cache` fetch carries cache-control: max-age=0; Astro's prefetch and the router's fetch do not.
+  page.on('request', async (r) => {
+    if (!/\/gallery\/about\/?$/.test(new URL(r.url()).pathname)) return;
+    if ((await r.allHeaders().catch(() => ({} as Record<string, string>)))['cache-control'] === 'max-age=0') asked.push(r.resourceType());
+  });
   await page.goto('/gallery/projects');
   const about = page.locator('.bar nav a[href$="/gallery/about/"], .bar nav a[href$="/gallery/about"]').first();
   await expect(about).toBeVisible();
