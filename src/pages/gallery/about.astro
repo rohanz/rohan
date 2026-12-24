@@ -49,6 +49,10 @@ const ARROW = {
   left: '<svg class="pg-arrow" viewBox="0 0 10 10" aria-hidden="true"><path d="M9.4 5H1M4.9 1.5 1.4 5l3.5 3.5"/></svg>',
   right: '<svg class="pg-arrow" viewBox="0 0 10 10" aria-hidden="true"><path d="M.6 5h8.4M5.1 1.5 8.6 5 5.1 8.5"/></svg>',
 };
+// the testimonies' pause toggle, drawn in the arrows' line: two bars while they turn, a triangle once held
+const HOLD =
+  '<svg class="pg-arrow ab-hold-pause" viewBox="0 0 10 10" aria-hidden="true"><path d="M3.3 1.5v7M6.7 1.5v7"/></svg>' +
+  '<svg class="pg-arrow ab-hold-play" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.6 1.4v7.2L8.6 5z"/></svg>';
 ---
 <GalleryLayout ogImage={galleryOgImage('section-about')} title="about - rohan.jk" description={ABOUT_DESCRIPTION} page="about">
   <div class="pg ab" data-cat="about">
@@ -88,6 +92,8 @@ const ARROW = {
               ))}
             </div>
             <p class="ab-quote-nav">
+              {/* hidden until about.ts runs, and while motion is reduced (then nothing turns) */}
+              <button type="button" data-hold aria-pressed="false" aria-label="Pause testimonies" hidden><Fragment set:html={HOLD} /></button>
               <button type="button" data-step="-1" aria-label="Previous testimony"><Fragment set:html={ARROW.left} /></button>
               <button type="button" data-step="1" aria-label="Next testimony"><Fragment set:html={ARROW.right} /></button>
             </p>

@@ -1,8 +1,8 @@
 // The gallery about page (pages/gallery/about.astro; styles/gallery/about.css):
 //  - the testimonies, one at a time: stepped by hand, or every seven seconds unless the pointer or the focus is
-//    on them, the page is hidden, or motion is reduced. A step by hand stops the turning for good (the reader
-//    has taken over; it is also the way to stop it on a touch screen or from the keyboard: there is no pause
-//    button);
+//    on them, the page is hidden, or motion is reduced. The pause toggle beside the arrows stops and restarts
+//    the turning (WCAG 2.2.2); a step by hand stops it too (the reader has taken over), and the toggle shows
+//    it held. Under reduced motion nothing turns, so the toggle is not shown;
 //  - the words panel's size (fitWords): on the three-panel layout the largest --s at which it still fits;
 //  - the cover drawing's dash (--dash), from its size on screen.
 // Attached on astro:page-load, everything taken off again on astro:before-swap (AGENTS.md, "Gallery theme").
@@ -27,7 +27,8 @@ function testimonies(box: HTMLElement) {
   let shown = list.findIndex((q) => q.dataset.at === '0');
   let pointed = false;
   let focused = false;
-  let byHand = false;
+  let byHand = false; // held: by a step or the pause toggle
+  const hold = box.querySelector<HTMLButtonElement>('[data-hold]');
   let turning = 0;
 
   // data-at: 0 shown, -1 gone up, 1 waiting below (about.css moves them). Only the one leaving and the one
@@ -47,16 +48,23 @@ function testimonies(box: HTMLElement) {
     });
   };
 
-  // Runs unless the reader has stepped by hand or asks for reduced motion; the preference is followed while the
-  // page is open (turned on, the turning stops; off again, it starts, but never after a step by hand).
+  // Runs unless the reader has held it (a step by hand, the pause toggle) or asks for reduced motion; the
+  // preference is followed while the page is open (turned on, the turning stops; off again, it starts, but
+  // never while held).
   const turn = () => {
     clearInterval(turning);
+    if (hold) { hold.hidden = calm.matches; hold.setAttribute('aria-pressed', String(byHand)); }
     turning = byHand || calm.matches ? 0 : window.setInterval(() => {
       if (!pointed && !focused && !document.hidden) show(shown + 1);
     }, TURN_MS);
   };
 
   on(box, 'click', (e) => {
+    if ((e.target as Element).closest('[data-hold]')) {
+      byHand = !byHand;
+      turn();
+      return;
+    }
     const b = (e.target as Element).closest<HTMLElement>('[data-step]');
     if (!b) return;
     byHand = true;

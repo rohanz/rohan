@@ -119,6 +119,28 @@ test('testimonies: turn every 7s, held by pointer or focus apart, stopped for go
   expect(await shownQuote(page), 'nor after reduced motion has gone on and off').toBe(was);
 });
 
+test('testimonies: the pause toggle holds and restarts the turning; a step by hand shows it held', async ({ page }) => {
+  await page.clock.install();
+  await page.goto(URL);
+  const hold = page.getByRole('button', { name: 'Pause testimonies' });
+  await expect(hold).toBeVisible();
+  await expect(hold).toHaveAttribute('aria-pressed', 'false');
+  await hold.click();
+  await expect(hold).toHaveAttribute('aria-pressed', 'true');
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  await page.mouse.move(2, 2);
+  await page.clock.runFor(30000);
+  expect(await shownQuote(page), 'held: it does not turn').toBe(0);
+  await hold.click();
+  await expect(hold).toHaveAttribute('aria-pressed', 'false');
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  await page.mouse.move(2, 2);
+  await page.clock.runFor(7100);
+  expect(await shownQuote(page), 'released: it turns again').toBe(1);
+  await page.locator('[data-step="1"]').click();
+  await expect(hold).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('testimonies: a hovered box does not turn', async ({ page }) => {
   await page.clock.install();
   await page.goto(URL);
@@ -142,7 +164,8 @@ test('reduced motion: no arrival, no turning; turned off during the visit, it tu
   // the drawing is shown whole
   const offset = await page.evaluate(() => getComputedStyle(document.querySelector('.pg-cover .motif circle')!).strokeDashoffset);
   expect(parseFloat(offset)).toBe(0);
-  // the arrows still step
+  // nothing turns, so there is nothing to pause; the arrows still step
+  await expect(page.locator('[data-hold]')).toBeHidden();
   await page.locator('[data-step="1"]').click();
   expect(await shownQuote(page)).toBe(1);
   await context.close();
