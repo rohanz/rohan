@@ -246,17 +246,26 @@ html.theme-gallery {
   }
 
   @media (min-width: 1101px) and (min-height: 600px) {
-    /* one-screen pages: fixed in the band under the panels, its words centred in it as the menu bar's are */
-    &:is([data-page="home"], [data-page="about"], [data-page="music"]) .sitefoot {
+    /* one-screen pages: fixed in the band under the panels, its words centred in it as the menu bar's are.
+       Home only with scripts: without, it is the stacked page (home.css), and its foot ends the page. */
+    &:is([data-page="about"], [data-page="music"]) .sitefoot {
       position: fixed; z-index: 5; inset: auto 0 0; height: var(--bar-h); padding-block: 0; align-items: center;
     }
-    /* home: the bar's box lies over the stage's chip, so only its controls take presses; its links keep 30px
-       clear of the first screen's "see work" chip (123px wide), wrapping onto two lines where they must */
-    &[data-page="home"] .sitefoot { pointer-events: none; }
-    &[data-page="home"] .sitefoot > * { pointer-events: auto; }
-    &[data-page="home"] .sitefoot nav { max-width: calc(50% - 92px); }
+    @media (scripting: enabled) {
+      &[data-page="home"] .sitefoot {
+        position: fixed; z-index: 5; inset: auto 0 0; height: var(--bar-h); padding-block: 0; align-items: center;
+      }
+      /* home: the bar's box lies over the stage's chip, so only its controls take presses; its links keep 30px
+         clear of the first screen's "see work" chip (123px wide), wrapping onto two lines where they must */
+      &[data-page="home"] .sitefoot { pointer-events: none; }
+      &[data-page="home"] .sitefoot > * { pointer-events: auto; }
+      &[data-page="home"] .sitefoot nav { max-width: calc(50% - 92px); }
+      &[data-page="home"] .foot-ctl {
+        width: calc((100% - var(--panel-h) * .8 - 2 * var(--page-gap)) / 2); justify-content: space-between;
+      }
+    }
 
-    &:is([data-page="home"], [data-page="about"]) .foot-ctl {
+    &[data-page="about"] .foot-ctl {
       width: calc((100% - var(--panel-h) * .8 - 2 * var(--page-gap)) / 2); justify-content: space-between;
     }
     &[data-page="music"] .foot-ctl { width: var(--music-col); justify-content: space-between; }

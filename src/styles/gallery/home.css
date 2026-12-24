@@ -18,7 +18,7 @@
 @property --reach { syntax: "<number>"; inherits: true; initial-value: 0; }
 
 html.theme-gallery {
-  @media (min-width: 1101px) and (min-height: 600px) {
+  @media (min-width: 1101px) and (min-height: 600px) and (scripting: enabled) {
     &[data-page="home"] { scroll-snap-type: y mandatory; }
   }
 }
@@ -38,6 +38,9 @@ html.theme-gallery .home {
 
   /* Stacked: a line drawing is drawn once, when its stop reaches the middle of the window (.in, home.ts). */
   .in .motif * { stroke-dashoffset: 0; transition: stroke-dashoffset 1.1s var(--out) calc(.15s + var(--k) * .08s); }
+  /* Without scripts nothing marks a stop .in: the drawings are shown whole. Nor can the stage change stop, so
+     every window, the desktop too, gets the stacked page (the "(scripting: ...)" conditions below). */
+  @media (scripting: none) { .motif * { stroke-dashoffset: 0; } }
 
   /* ---------- cover: drawing, "selected work", statement ---------- */
   .cover-of { display: grid; grid-template-columns: minmax(0, 1fr) 104px; grid-template-rows: auto 1fr; gap: 18px 16px; min-height: 120px; }
@@ -167,7 +170,7 @@ html.theme-gallery .home {
   }
   /* Stacked, a stop reached by a link (a first-screen drawing, Back) lands under the fixed menu bar, not behind
      it: the bar's height and the stop's 6px, so the panel sits 12px under the bar, the trio's own gap. */
-  @media (max-width: 1100px), (max-height: 599px) {
+  @media (max-width: 1100px), (max-height: 599px), (scripting: none) {
     .stop { scroll-margin-top: calc(var(--bar-h) + 6px); }
   }
   /* ---------- the progress line, stacked ----------
@@ -176,7 +179,7 @@ html.theme-gallery .home {
      category begins; a tick is the track's faint colour until the fill reaches it, as on the rail. Display
      only, never pressed (the left edge is the phone's back swipe, and 14px is no target). It comes and goes
      with the menu bar, so the first screen has neither. */
-  @media (max-width: 1100px), (max-height: 599px) {
+  @media (max-width: 1100px), (max-height: 599px), (scripting: none) {
     .track {
       display: block; position: fixed; z-index: 30; left: calc(var(--pad) / 2 - 5px); top: calc(var(--bar-h) + 12px); bottom: 24px;
       width: 2px; color: var(--ink); pointer-events: none; transition: opacity .3s linear;
@@ -202,7 +205,7 @@ html.theme-gallery .home {
      The card's height is what the window leaves (--fold: what is under and over it), never more than it needs:
      the painting gives way first (it is fitted, so it shrinks whole, painted edge and all, on its own paper).
      svh, not vh: the window with the browser's bars shown. */
-  @media (max-width: 1100px), (max-height: 599px) {
+  @media (max-width: 1100px), (max-height: 599px), (scripting: none) {
     .stop:first-of-type > .trio {
       --ways-h: 56px; --draw-h: 56px;
       --fold: calc(2 * var(--pad) + 12px + var(--ways-h));
@@ -225,7 +228,7 @@ html.theme-gallery .home {
     /* the line under the word is read out but not shown (shown only where the row is wide, below) */
     .stop:first-of-type .ways .dish-more { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   }
-  @media (max-width: 1100px) and (min-width: 621px), (max-height: 599px) and (min-width: 621px) {
+  @media (max-width: 1100px) and (min-width: 621px), (max-height: 599px) and (min-width: 621px), (scripting: none) and (min-width: 621px) {
     .stop:first-of-type > .trio { --draw-h: 88px; }
   }
   /* a short window wide enough for the line under each word: the word and line centred, the arrow back in the
@@ -241,7 +244,7 @@ html.theme-gallery .home {
      the name card, 160 to 220px (a fifth of the window), the word at card scale, the line under it and the
      arrow in the corner as on the full blocks. The card makes the room (the painting first); the drawings
      follow just under the first screen. */
-  @media (min-width: 700px) and (max-width: 1100px) and (min-height: 600px) {
+  @media (min-width: 700px) and (max-width: 1100px) and (min-height: 600px), (scripting: none) and (min-width: 1101px) and (min-height: 600px) {
     .stop:first-of-type > .trio { --ways-h: clamp(160px, 20svh, 220px); }
     .stop:first-of-type .ways .dishes { gap: 12px; }
     .stop:first-of-type .ways .dish { padding: 0 16px; grid-template-columns: auto; font-size: clamp(36px, 7cqw, 64px); }
@@ -279,7 +282,7 @@ html.theme-gallery .home {
      of a column about 4/9 as wide. Its height is what the window leaves, at most what the painting needs (its
      column's width, (100vw - 2 * --pad - padding and gap) * 5/9, at 3:2, plus the card's padding), so a tall
      window does not leave a band of bare paper round it. */
-  @media (orientation: landscape) and (max-height: 599px), (orientation: landscape) and (min-width: 700px) and (max-width: 1100px) {
+  @media (orientation: landscape) and (max-height: 599px), (orientation: landscape) and (min-width: 700px) and (max-width: 1100px), (scripting: none) and (orientation: landscape) and (min-width: 1101px) {
     .card {
       display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); grid-template-rows: 1fr auto; column-gap: 24px;
       height: max(200px, min(100svh - var(--fold), (100vw - 2 * var(--pad) - 68px) * 10 / 27 + 20px));
@@ -290,7 +293,7 @@ html.theme-gallery .home {
   }
 
   /* ================= side by side ================= */
-  @media (min-width: 1101px) and (min-height: 600px) {
+  @media (min-width: 1101px) and (min-height: 600px) and (scripting: enabled) {
     /* scroll-snap-stop: one flick moves one stop, so no project is flown past (delete it to let a hard flick
        travel further) */
     .stop, .stop:first-of-type, .stop:last-of-type { height: 100svh; padding: 0; scroll-snap-align: start; scroll-snap-stop: always; }

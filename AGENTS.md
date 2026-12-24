@@ -982,6 +982,8 @@ every visible text, for `page.evaluate`).
 theme's stylesheets use native CSS nesting (`&`, nested `@media`), which the build passes through unlowered,
 and an older browser drops those rules and gets a mostly unstyled page. Lowering the floor would mean a
 nesting step in the build, not a change to a stylesheet.
+Home's stage needs scripts and so the `scripting` media feature (Chrome 120, Safari 17, Firefox 113): without
+scripts, or in a browser without the feature, a desktop gets the stacked page (`gallery-nojs.spec.ts`).
 
 **Browsers.** Never run `npx playwright install` (or `install-deps`): it rewrites
 the machine's shared browser cache, and one run removed the WebKit and Firefox

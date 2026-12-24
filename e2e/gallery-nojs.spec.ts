@@ -20,6 +20,20 @@ test.describe('without scripts', () => {
     expect(reachable).toBe(true);
   });
 
+  test('home on a desktop: the stacked page, every stop readable as it scrolls, the foot at its end', async ({ page }) => {
+    // the stage cannot change stop without its script, so it would stay on the first screen (home.css)
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/gallery/');
+    await expect(page.locator('.home .stage')).toBeHidden();
+    const stops = page.locator('.home .stop');
+    expect(await stops.count()).toBeGreaterThan(2);
+    for (const stop of await stops.all()) await expect(stop.locator('> .trio')).toBeVisible();
+    const last = page.locator('.home .stop').last().locator('a').first();
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport();
+    expect(await page.evaluate(() => getComputedStyle(document.querySelector('.sitefoot')!).position)).not.toBe('fixed');
+  });
+
   test('projects: no filters, every card @core', async ({ page }) => {
     await page.goto('/gallery/projects/');
     await expect(page.locator('.pj-filters')).toBeHidden();
