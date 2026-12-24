@@ -875,6 +875,13 @@ Timing (by ear, to be confirmed on the router): a link to another page strikes
 on button-down (pointerdown; Enter strikes at the key) and the page's chord or a
 write-up's bloom starts 100 ms after the release, from the same audio context.
 
+**Fresh pages.** The host keeps a page for ten minutes and Astro prefetches each
+address once a visit, so `scripts/gallery/fresh.ts` fetches a link again on
+pointer or focus once its copy may be stale (`e2e/gallery-fresh.spec.ts`).
+Without it a tab left open pauses before every page change. The page chord
+(`sound.ts`) also waits for the router to hold the page, so it never sounds
+ahead of the change.
+
 **Sound.** `scripts/gallery/sound.ts` says when each moment happens,
 `src/data/gallery-sound.ts` what it sounds like (pinned by its test); loaded once
 by GalleryLayout and alive for the whole visit. soundfeel (the pinned npm
