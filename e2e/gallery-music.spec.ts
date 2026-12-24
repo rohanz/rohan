@@ -99,6 +99,23 @@ test.describe('gallery music, side by side', () => {
     expect(await page.evaluate(() => document.activeElement?.closest('.m-song')?.getAttribute('data-i'))).toBe('1');
   });
 
+  test('the focus handoff waits for the song\'s own visibility, not a transition that bubbles from inside it', async ({ page }) => {
+    await open(page);
+    // the moment song 1 is made current, a link inside it ends a transition of its own
+    await page.evaluate(() => {
+      const song = document.querySelector('.m-song[data-i="1"]')!;
+      new MutationObserver((_, obs) => {
+        if (song.getAttribute('data-at') !== '0') return;
+        obs.disconnect();
+        song.querySelector('.m-pill')!.dispatchEvent(new TransitionEvent('transitionend', { bubbles: true, propertyName: 'opacity' }));
+      }).observe(song, { attributes: true, attributeFilter: ['data-at'] });
+    });
+    await page.locator('.m-song[data-i="0"] .m-pill').first().focus();
+    await page.keyboard.press('PageDown');
+    await at(page, 1, 'PageDown from a song\'s link');
+    expect(await page.evaluate(() => document.activeElement?.closest('.m-song')?.getAttribute('data-i'))).toBe('1');
+  });
+
   test('keys, cover change, the player following its element, a late play, the live region, the analytics', async ({ page }) => {
     await page.addInitScript(() => {
       // every drawing clears its canvas first: a count that rises is the loop running

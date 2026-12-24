@@ -111,12 +111,19 @@ function init() {
     // start from the top: the details now shown take it, so Tab goes on into them (as home's stage does).
     // It is shown a moment later (music.css: hidden until the old one has faded), and a hidden element cannot
     // take the focus, so that waits for its visibility to change; by then it must still be the one shown.
+    // Only its own visibility counts: a child's transition bubbles up, and its opacity may end first.
+    // A cancelled change (another song chosen meanwhile) drops the wait, or it would take the focus later.
     if (focused?.inert) {
       const now = main!.querySelector<HTMLElement>(`.m-song[data-i="${cur}"]`)!;
       now.tabIndex = -1;
       const take = () => { if (!now.inert && !main!.querySelector('.m-song:focus-within')) now.focus({ preventScroll: true }); };
+      const settled = (e: TransitionEvent) => {
+        if (e.target !== now || e.propertyName !== 'visibility') return;
+        now.removeEventListener('transitionend', settled); now.removeEventListener('transitioncancel', settled);
+        if (e.type === 'transitionend') take();
+      };
       if (getComputedStyle(now).visibility === 'visible') take();
-      else now.addEventListener('transitionend', take, { once: true });
+      else { now.addEventListener('transitionend', settled); now.addEventListener('transitioncancel', settled); }
     }
     if (cur !== was) { failNote.hidden = true; say.textContent = `${SONGS[cur].title}, ${SONGS[cur].artist}`; }
     band();
