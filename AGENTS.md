@@ -978,6 +978,11 @@ test) need a fresh build. Helpers: `VIEWPORTS` (1280×640, 1440×900, 2560×1300
 (WebKit/Firefox; Chromium is muted by the config), `contrastAudit` (WCAG AA of
 every visible text, for `page.evaluate`).
 
+**Browser support.** The floor is Chrome/Edge 112, Safari 16.5 and Firefox 117 (all from mid-2023): the
+theme's stylesheets use native CSS nesting (`&`, nested `@media`), which the build passes through unlowered,
+and an older browser drops those rules and gets a mostly unstyled page. Lowering the floor would mean a
+nesting step in the build, not a change to a stylesheet.
+
 **Browsers.** Never run `npx playwright install` (or `install-deps`): it rewrites
 the machine's shared browser cache, and one run removed the WebKit and Firefox
 builds other checkouts use. Use the browsers that are there; ask the owner if
