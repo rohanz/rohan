@@ -248,7 +248,9 @@ test.describe('on a phone', () => {
     await expect(page.locator('.pp-ends a')).toHaveCount(3);
 
     // opened from the keyboard, it pushes the text down rather than covering it
-    const before = (await page.locator('[data-prose] h2').first().boundingBox())!.y;
+    // measured in the page, not the window: the browser may scroll the focused row into view as it opens
+    const firstHeading = () => page.locator('[data-prose] h2').first().evaluate((h) => h.getBoundingClientRect().y + scrollY);
+    const before = await firstHeading();
     await summary.focus();
     await page.keyboard.press('Enter');
     await expect(fold).toHaveAttribute('open');
@@ -258,7 +260,7 @@ test.describe('on a phone', () => {
       expect(row.height, `row ${i}`).toBeGreaterThanOrEqual(44);
       if (i) expect(row.top, `row ${i} under the one before`).toBeGreaterThanOrEqual(rows[i - 1].bottom - 1);
     }
-    expect((await page.locator('[data-prose] h2').first().boundingBox())!.y, 'the text moved down').toBeGreaterThan(before + rows.length * 40);
+    expect(await firstHeading(), 'the text moved down').toBeGreaterThan(before + rows.length * 40);
 
     const link = page.locator('#toc a:not(.sub)').nth(3);
     const id = (await link.getAttribute('href'))!.slice(1);
