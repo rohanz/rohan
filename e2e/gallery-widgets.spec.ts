@@ -344,7 +344,7 @@ for (const palette of PALETTES) {
 // backgrounds, outlines, box shadows); a series colour is never a text colour.
 const SLOTS: Record<string, number[]> = {
   bqst: [1, 2, 3, 5], 'quantlab-research': [5], 'quantlab-systems': [4, 5], 'quantlab-agentic': [1, 4, 5],
-  'quantlab-analyst': [4, 5], 'mle-agent': [4, 5], 'clickstream-engine': [], soundfeel: [], room: [], 'live-chord-monitor': [],
+  'quantlab-analyst': [4, 5], 'mle-agent': [4, 5], 'clickstream-engine': [], soundfeel: [], room: [], 'live-chord-monitor': [], mpst: [],
 };
 for (const palette of PALETTES) {
   for (const [slug, ids] of ARTICLES) {

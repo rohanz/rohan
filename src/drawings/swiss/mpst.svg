@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <style>
+    /* One number per band, --mpst-mix (registered, inherited, in drawing-properties.css),
+       drives that band's knob pointer, its value arc and its analyser curve together:
+       the mix knob is the curve's height. The property itself transitions, as in bqst. */
+    .swiss-mpst-band { --mpst-mix: .1; }
+    .swiss-mpst-turn { transform: rotate(calc(var(--mpst-mix) * 270deg - 135deg)); }
+    .swiss-mpst-arc { stroke-dasharray: 100 200; stroke-dashoffset: calc(100 - var(--mpst-mix) * 100); }
+    /* The curve rises rigidly out of the analyser floor (clipped there), so its stroke never distorts. */
+    .swiss-mpst-curve { transform: translateY(calc((1 - var(--mpst-mix)) * .8 * var(--mpst-h))); }
+    .swiss-mpst-turn, .swiss-mpst-arc, .swiss-mpst-curve { transition: stroke .35s ease; }
+    .swiss-card.is-hover :is(.swiss-mpst-turn, .swiss-mpst-arc, .swiss-mpst-curve) { stroke: var(--accent); }
+    @media (prefers-reduced-motion: no-preference) {
+      .swiss-mpst-band { transition: --mpst-mix .7s cubic-bezier(.2,.8,.3,1); }
+      .swiss-card.is-hover .swiss-mpst-band { --mpst-mix: var(--mpst-to); transition-delay: var(--mpst-delay); }
+    }
+  </style>
+  <clipPath id="swiss-mpst-floor"><rect x="54" y="87" width="292" height="89"/></clipPath>
+  <!-- Window: played bounds y=60..286, centre 173, header offset 23. -->
+  <rect x="46" y="60" width="308" height="226" rx="3"/>
+  <path d="M46 80h308M46 265h308"/>
+  <!-- Top strip: wordmark, preset bar, buttons. Bottom strip: dropdowns. -->
+  <g stroke-width="1.25" opacity=".5">
+    <path d="M58 70h20M92 70h3M102 70h64M173 70h3M188 70h20M300 70h16M324 70h18"/>
+    <path d="M58 275.5h50m-10-2 3 3 3-3M115 275.5h50m-10-2 3 3 3-3M172 275.5h50m-10-2 3 3 3-3M229 275.5h50m-10-2 3 3 3-3M286 275.5h56"/>
+  </g>
+  <!-- Analyser: level meters at the edges, the spectrum behind, three crossovers. -->
+  <rect x="54" y="87" width="292" height="89" stroke-width="1.25" opacity=".5"/>
+  <path d="M61 93v77M339 93v77" stroke-width="1.25" opacity=".3"/>
+  <path d="M61 130v40M339 126v44" stroke-width="2"/>
+  <path d="M70 156C82 136 96 126 110 122S128 106 142 102S160 120 176 124S200 112 216 116S248 108 266 112S300 106 314 116S326 140 330 154" stroke-width="1.25" opacity=".35"/>
+  <path d="M143 93v83M221 93v83M270 93v83" stroke-width="1.25" opacity=".45"/>
+  <path d="M143 128v9M221 128v9M270 128v9" stroke-width="3"/>
+  <!-- Columns: four bands and the master. -->
+  <path d="M112 184v76M171 184v76M229 184v76M288 184v76" stroke-width="1.25" opacity=".25"/>
+  <path d="M63 190h18" stroke-width="1.25" opacity=".5"/>
+  <path d="M68.9 230.1A20 20 0 1 1 97.1 230.1" stroke-width="1.25" opacity=".35"/>
+  <circle cx="83" cy="216" r="15"/>
+  <path d="M63 237h40v8h-40zM83 237v8" stroke-width="1.25" opacity=".6"/>
+  <rect x="63" y="237" width="20" height="8" fill="currentColor" stroke="none" opacity=".6"/>
+  <path d="M67 255h32" stroke-width="1.25" opacity=".4"/><circle cx="80" cy="255" r="2" fill="currentColor" stroke="none"/>
+  <path d="M122 190h18" stroke-width="1.25" opacity=".5"/>
+  <path d="M127.9 230.1A20 20 0 1 1 156.1 230.1" stroke-width="1.25" opacity=".35"/>
+  <circle cx="142" cy="216" r="15"/>
+  <path d="M122 237h40v8h-40zM142 237v8" stroke-width="1.25" opacity=".6"/>
+  <rect x="142" y="237" width="20" height="8" fill="currentColor" stroke="none" opacity=".6"/>
+  <path d="M126 255h32" stroke-width="1.25" opacity=".4"/><circle cx="141" cy="255" r="2" fill="currentColor" stroke="none"/>
+  <path d="M180 190h18" stroke-width="1.25" opacity=".5"/>
+  <path d="M185.9 230.1A20 20 0 1 1 214.1 230.1" stroke-width="1.25" opacity=".35"/>
+  <circle cx="200" cy="216" r="15"/>
+  <path d="M180 237h40v8h-40zM200 237v8" stroke-width="1.25" opacity=".6"/>
+  <rect x="180" y="237" width="20" height="8" fill="currentColor" stroke="none" opacity=".6"/>
+  <path d="M184 255h32" stroke-width="1.25" opacity=".4"/><circle cx="201" cy="255" r="2" fill="currentColor" stroke="none"/>
+  <path d="M238 190h18" stroke-width="1.25" opacity=".5"/>
+  <path d="M243.9 230.1A20 20 0 1 1 272.1 230.1" stroke-width="1.25" opacity=".35"/>
+  <circle cx="258" cy="216" r="15"/>
+  <path d="M238 237h40v8h-40zM258 237v8" stroke-width="1.25" opacity=".6"/>
+  <rect x="258" y="237" width="20" height="8" fill="currentColor" stroke="none" opacity=".6"/>
+  <path d="M242 255h32" stroke-width="1.25" opacity=".4"/><circle cx="261" cy="255" r="2" fill="currentColor" stroke="none"/>
+  <path d="M297 190h30" stroke-width="1.25" opacity=".5"/>
+  <path d="M302.9 230.1A20 20 0 1 1 331.1 230.1" stroke-width="1.25" opacity=".35"/>
+  <circle cx="317" cy="216" r="15"/>
+  <path d="M297 237h40v8h-40zM297 251h40v8h-40z" stroke-width="1.25" opacity=".6"/>
+  <path style="transform-origin:317px 216px; transform: rotate(-60deg)" d="M317 212v-8"/>
+  <!-- Each band group: knob pointer + value arc below, its curve above, clipped to the analyser. -->
+  <g class="swiss-mpst-band" style="--mpst-to:0.78; --mpst-delay:0.00s">
+    <path class="swiss-mpst-arc" pathLength="100" d="M68.9 230.1A20 20 0 1 1 97.1 230.1" stroke-width="1.5"/>
+    <path class="swiss-mpst-turn" style="transform-origin:83px 216px" d="M83 212v-8"/>
+    <g clip-path="url(#swiss-mpst-floor)"><g class="swiss-mpst-curve" style="--mpst-h:52px" stroke-width="1.5">
+      <path d="M70 142C88 128 104 122 120 124S150 140 174 176"/>
+    </g></g>
+  </g>
+  <g class="swiss-mpst-band" style="--mpst-to:0.95; --mpst-delay:0.07s">
+    <path class="swiss-mpst-arc" pathLength="100" d="M127.9 230.1A20 20 0 1 1 156.1 230.1" stroke-width="1.5"/>
+    <path class="swiss-mpst-turn" style="transform-origin:142px 216px" d="M142 212v-8"/>
+    <g clip-path="url(#swiss-mpst-floor)"><g class="swiss-mpst-curve" style="--mpst-h:48px" stroke-width="1.5">
+      <path d="M110 176C126 152 142 132 160 128S182 134 194 130S226 140 252 176"/>
+    </g></g>
+  </g>
+  <g class="swiss-mpst-band" style="--mpst-to:0.55; --mpst-delay:0.14s">
+    <path class="swiss-mpst-arc" pathLength="100" d="M185.9 230.1A20 20 0 1 1 214.1 230.1" stroke-width="1.5"/>
+    <path class="swiss-mpst-turn" style="transform-origin:200px 216px" d="M200 212v-8"/>
+    <g clip-path="url(#swiss-mpst-floor)"><g class="swiss-mpst-curve" style="--mpst-h:52px" stroke-width="1.5">
+      <path d="M188 176C204 152 222 126 242 124S270 142 298 176"/>
+    </g></g>
+  </g>
+  <g class="swiss-mpst-band" style="--mpst-to:0.85; --mpst-delay:0.21s">
+    <path class="swiss-mpst-arc" pathLength="100" d="M243.9 230.1A20 20 0 1 1 272.1 230.1" stroke-width="1.5"/>
+    <path class="swiss-mpst-turn" style="transform-origin:258px 216px" d="M258 212v-8"/>
+    <g clip-path="url(#swiss-mpst-floor)"><g class="swiss-mpst-curve" style="--mpst-h:46px" stroke-width="1.5">
+      <path d="M238 176C254 152 274 132 296 130S320 134 330 142"/>
+    </g></g>
+  </g>
+</svg>

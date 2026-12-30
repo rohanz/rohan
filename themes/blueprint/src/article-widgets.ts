@@ -8,6 +8,7 @@ import '../../../src/styles/qla2-widgets.css';
 import '../../../src/styles/qls-widgets.css';
 import '../../../src/styles/mle-replay.css';
 import '../../../src/styles/room-run.css';
+import '../../../src/styles/mpst-widgets.css';
 import { asset } from './base.js';
 // Interactive project-detail widgets for the blueprint article reader. Every
 // widget lives in `src/lib/visuals/` at the repo root, shared with the classic
@@ -38,6 +39,7 @@ import { initQla2Widgets } from '../../../src/lib/visuals/qla2-widgets';
 import { initQlsWidgets } from '../../../src/lib/visuals/qls-widgets';
 import { initMleReplay } from '../../../src/lib/visuals/mle-replay';
 import { initRoomRun } from '../../../src/lib/visuals/room-run';
+import { initMpstWidgets } from '../../../src/lib/visuals/mpst';
 
 // `src/scripts/chord-forks-parity.test.ts` holds this re-export to the shared
 // chord engine.
@@ -125,6 +127,7 @@ export function initWidgets(article: HTMLElement | null = document.querySelector
     initQlsWidgets({ root, palette, onThemeChange, sizeCanvas, canvasWidth, dataUrl: asset('/assets/data/quantlab-systems-data.json') }),
     initMleReplay({ root, palette, onThemeChange, dataUrl: asset('/assets/data/mle-agent-run.json') }),
     initRoomRun({ root, palette, onThemeChange }),
+    initMpstWidgets({ root, palette, onThemeChange, sizeCanvas }),
   );
   initThemePalette({ root });
 }

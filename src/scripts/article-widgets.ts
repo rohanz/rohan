@@ -59,6 +59,7 @@ export const FAMILIES: Array<{ mounts: string[]; start: Start }> = [
     mounts: ['bqst-audio-demo'],
     start: async (o) => (await import('../lib/visuals/bqst-widgets')).initBqstAudioDemo({ root: o.root, palette: o.palette, dpr: deviceDpr, playhead: true, onLoadError: o.onLoadError, errorText: o.bqstErrorText, ...(o.paletteSwitches ? { onThemeChange: o.onThemeChange } : {}) }),
   },
+  { mounts: ['mpst-why-bands', 'mpst-parallel', 'mpst-flow'], start: async ({ root, palette, onThemeChange }) => (await import('../lib/visuals/mpst')).initMpstWidgets({ root, palette, onThemeChange, sizeCanvas }) },
   { mounts: ['lcm-demo'], start: async ({ root }) => (await import('../lib/visuals/lcm-demo')).initLcmDemo({ root }) },
   {
     mounts: ['qla-compound-visual', 'qla-gate-visual', 'qla-judge-visual', 'qla-roster-visual', 'qla-quant-visual'],

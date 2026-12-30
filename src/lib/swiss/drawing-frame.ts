@@ -13,6 +13,7 @@ export const HEADER_OFFSET: Record<string, number> = {
   'clickstream-engine': 21, // Played bounds y=107..235, centred at 171.
   careersphere: 37, room: 27, bqst: 26, 'mle-agent': 23, yourcast: 4, 'datacenter-atlas': -1,
   soundfeel: 20, // Played bounds y=120..220, centred at 170.
+  mpst: 23, // Played bounds y=60..286, centred at 173.
   patentease: 5, 'live-chord-monitor': 10, 'tesla-feed': 29,
   'this-website': 25, // Played bounds y=82..268 (two by two), centred at 175.
 };

@@ -679,7 +679,7 @@ switches stay paper with an accent border when selected; one rule in
 `swiss-widgets.css`. Sliders are Swiss-styled (hairline track, accent fill,
 square thumb, 44px hit area). Newer widgets live as shared modules used by
 every theme (`src/lib/visuals/qla2-widgets.ts`, `qls-widgets.ts`,
-`mle-replay.ts`, `room-run.ts`, `soundfeel.ts` (the soundfeel article's demos: they take a sound apart,
+`mle-replay.ts`, `room-run.ts`, `mpst/` (the MPST article's two tanh demos and its signal-flow drawing), `soundfeel.ts` (the soundfeel article's demos: they take a sound apart,
 which soundfeel's public API does not offer, so they play a copy of its model in `src/lib/sound/` through
 their own small player, never the site's sound or its switch; `src/lib/sound/sound.test.ts` fails if the
 copy stops rendering what the pinned soundfeel renders, so re-check it when upgrading soundfeel), each with its own stylesheet); older ones
@@ -792,7 +792,7 @@ never copy their data (`src/data/shared-data.test.ts` fails on a copied literal)
   A picture in a layout CSS hides must be `loading="lazy"`, except two copies
   that share `sizes` and so one file (home's kite, the LCP in every window).
   `fetchpriority="high"` only on a page's largest first-screen picture. Each
-  painting costs build time (about 27 s cold for all 24).
+  painting costs build time (about 27 s cold for all 25).
 - Data: `src/data/gallery.ts` (painting titles, project and song paintings,
   categories, card lines), every lookup tolerant of a missing entry. Tolerant at run
   time only: `gallery.test.ts` fails for a listed project missing any of them (a new
@@ -938,13 +938,13 @@ colours (where everything reads as the system text colour) still separate series
 One meaning per colour per write-up, listed in `SLOTS` in gallery-widgets.spec.ts
 (bqst: 2 cream, 5 grit, 3 bloom, 1 above Nyquist; research: 5 flawed; systems: 4 buy,
 5 sell and rejected; agentic: 1 FP8, 4/5 pass/fail; analyst, mle: 4/5 good/bad; the
-rest none), which reads every mark on the page, canvas pixels included: a new use of
+rest, mpst included, none), which reads every mark on the page, canvas pixels included: a new use of
 a colour goes in that list first. The order book follows the buy/sell convention (green
 filled, red outlined), the one place a page uses red for two meanings, told apart by form:
 a sell is an outlined bar, a rejection a pale wash behind its word. `gallery-series.test.ts` pins each colour 3:1 on its
 sheet and every pair apart under protan/deutan/tritan simulation; change the hexes
 only with it passing. Monochrome on purpose: bqst EQ, qla2-ladder, qla2-ratchet,
-qla-compound, qla-quant, qls-books, soundfeel, clickstream, lcm, room. Print: widgets
+qla-compound, qla-quant, qls-books, soundfeel, clickstream, lcm, room, mpst. Print: widgets
 print with exact colours and dusk prints whole (shell.css). `qla2-costs` is mounted in
 no write-up. The BQST visualizer's control is the plugin's
 own knob art on the stage classic and transit use.

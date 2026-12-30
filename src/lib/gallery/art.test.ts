@@ -14,6 +14,7 @@ const PAPER: Record<string, string> = {
   'kites-home': '#f6cf9f',
   'live-chord-monitor': '#fdd8aa',
   'mle-agent': '#fbce9d',
+  'mpst': '#f9debb', // sampled by samplePaper itself (Dec 2026), after the prototype
   'patentease': '#fcd7a2',
   'quantlab-agentic': '#fbdaaa',
   'quantlab-analyst': '#fbe2c1',
@@ -31,7 +32,7 @@ const PAPER: Record<string, string> = {
 };
 
 describe('gallery paintings', () => {
-  it('has exactly the 24 paintings the pages use', () => {
+  it('has exactly the 25 paintings the pages use', () => {
     expect(ART_NAMES).toEqual(Object.keys(PAPER).sort());
   });
 

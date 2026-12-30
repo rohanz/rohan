@@ -3,7 +3,7 @@ title: "one set of content, four ways to explore it"
 barTitle: "this website"
 summary: "My portfolio, rebuilt from a single vanilla-JS page into an Astro site with four complete themes over one source of content: an editorial grid, a metro map, a three.js floor plan and a set of painted panels. More than twenty interactive article widgets on a shared rendering library, line drawings and paintings for every project, synthesised interface sounds, real-time audio meters, and a test suite that keeps all of it honest."
 image: /assets/images/projects/website/banner.webp
-order: 15
+order: 16
 technologies:
   - Astro
   - TypeScript

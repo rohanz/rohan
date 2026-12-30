@@ -1,0 +1,27 @@
+/* gallery: the MPST write-up (src/lib/visuals/mpst/): why split into bands (#mpst-why-bands), dry plus what was
+   added (#mpst-parallel), both in bqst.css's frame, toggles and slider; and one band's signal path (#mpst-flow), a
+   static drawing in hairlines. See base.css for the rules. Monochrome: the canvases draw in ink and --soft. */
+html.theme-gallery .pp-prose {
+  & .mpst-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 14px 16px 0; }
+  & .mpst-toggle { width: auto; max-width: 100%; }
+  & .mpst-toggle button { padding-inline: 13px; white-space: nowrap; }
+  & :is(.mpst-why-plot, .mpst-parallel-plot) { margin: 14px 16px 0; }
+
+  /* ---------- the flow: one row where the column holds it, the tall drawing otherwise ---------- */
+  & > #mpst-flow { margin-block: 2.2rem; }
+  & .mpst-flow { container-type: inline-size; margin: 0; }
+  & .mpst-flow-svg { display: block; width: 100%; height: auto; color: var(--sheet-ink); }
+  & .mpst-flow-svg text { stroke: none; fill: currentColor; font-family: var(--grot); text-anchor: middle; }
+  & .mpst-flow-title { font-size: 13px; font-weight: 500; }
+  & :is(.mpst-flow-sub, .mpst-flow-note) { font-size: 11px; fill: var(--soft); }
+  & .mpst-flow-svg :is(.mpst-flow-note, .mpst-flow-start) { text-anchor: start; }
+  & .mpst-flow-svg .mpst-flow-end { text-anchor: end; }
+  & .mpst-flow-dry { stroke: var(--soft); }
+  & .mpst-flow-wide { display: none; }
+  & .mpst-flow-tall { max-width: 340px; margin-inline: auto; }
+  @container (min-width: 600px) {
+    & .mpst-flow-wide { display: block; }
+    & .mpst-flow-tall { display: none; }
+  }
+  & .mpst-flow figcaption { margin-top: 10px; color: var(--soft); font-size: .83em; text-align: center; }
+}

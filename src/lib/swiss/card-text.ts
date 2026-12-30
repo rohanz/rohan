@@ -3,6 +3,7 @@
 // line drawing. Missing slug -> the card shows no wordmark.
 export const CARD_TEXT: Record<string, string> = {
   bqst: 'bqst',
+  mpst: 'mpst',
   'clickstream-engine': 'clickstream engine',
   'quantlab-research': '[quantlab]:research',
   'quantlab-analyst': '[quantlab]:analyst',

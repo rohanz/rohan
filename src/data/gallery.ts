@@ -15,6 +15,7 @@ export const PAINTING_TITLES: Record<string, string> = {
   'kites-home': 'curtain call',
   soundfeel: 'the lock-keeper',
   bqst: 'finishing touches',
+  mpst: 'to each its own',
   'live-chord-monitor': 'birds on wires',
   'this-website': 'a little to the left',
   'clickstream-engine': 'oranges and lemons',
@@ -71,6 +72,7 @@ export const ELSEWHERE: Record<string, HomeSectionId> = {
   'datacenter-atlas': 'systems',
   'tesla-feed': 'systems',
   'live-chord-monitor': 'audio',
+  mpst: 'audio',
 };
 
 export const categoryOf = (slug: string): HomeSectionId =>
@@ -88,6 +90,7 @@ export const CARD_LINES: Record<string, string> = {
   'datacenter-atlas': 'an automated pipeline that finds new and planned data centers in news and reports and maps 10,578 sites worldwide.',
   'tesla-feed': 'a data pipeline that snapshots all 10,000+ tesla supercharger sites and logs exactly what changed at each one between runs.',
   'this-website': 'my portfolio as an astro site with four complete themes over one source of content: an editorial grid, a metro map, a three.js floor plan and painted panels.',
+  mpst: "a four-band parallel saturation plugin in c++/juce, built on bqst's cream, grit and bloom, with per-band mix and mid/side focus.",
   'live-chord-monitor': 'names the chord you play in real time, with correct enharmonic spelling, as a signed macos app.',
 };
 

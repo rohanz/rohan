@@ -1,0 +1,29 @@
+/* MPST write-up widgets (src/lib/visuals/mpst/) for classic, transit and blueprint; gallery has its own sheet
+   (styles/gallery/widgets/mpst.css). The frame, header, toggles, slider and caption reuse the BQST widget classes
+   and each theme's skin of them; this file adds only the layout and the flow drawing. */
+.mpst-widget { container-type: inline-size; }
+.mpst-widget .bqst-lab-header { display: flex; flex-wrap: wrap; gap: .35rem 1rem; padding: .9rem 1rem .75rem; align-items: baseline; }
+.mpst-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .85rem; padding: .9rem 1rem .4rem; }
+.mpst-toggle { width: auto; height: 44px; max-width: 100%; }
+.mpst-toggle button { padding: 0 .8rem; white-space: nowrap; }
+.mpst-widget button:focus-visible { outline: 2px solid var(--w-accent, currentColor); outline-offset: 2px; }
+.mpst-why-plot, .mpst-parallel-plot { margin: .6rem 1rem 0; }
+.mpst-why-plot canvas, .mpst-parallel-plot canvas { display: block; }
+
+/* The flow: hairlines in the text colour. One row where the column is wide enough to read it, the tall drawing
+   (kept narrow) otherwise; a container query, as the columns differ by theme. */
+.mpst-flow { container-type: inline-size; margin: 1.6rem 0 2rem; }
+.mpst-flow-svg { display: block; width: 100%; height: auto; color: inherit; }
+.mpst-flow-svg text { stroke: none; fill: currentColor; font-family: inherit; text-anchor: middle; }
+.mpst-flow-title { font-size: 13px; font-weight: 600; }
+.mpst-flow-sub, .mpst-flow-note { font-size: 11px; fill-opacity: .62; }
+.mpst-flow-svg :is(.mpst-flow-note, .mpst-flow-start) { text-anchor: start; }
+.mpst-flow-svg .mpst-flow-end { text-anchor: end; }
+.mpst-flow-dry { stroke-opacity: .55; }
+.mpst-flow-wide { display: none; }
+.mpst-flow-tall { max-width: 340px; margin-inline: auto; }
+@container (min-width: 600px) {
+  .mpst-flow-wide { display: block; }
+  .mpst-flow-tall { display: none; }
+}
+.mpst-flow figcaption { margin-top: .6rem; font-size: .92rem; color: var(--w-muted, inherit); text-align: center; }
